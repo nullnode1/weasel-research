@@ -6,7 +6,7 @@
 from urllib.parse import urljoin, urlparse
 from bs4 import BeautifulSoup
 from core.security import sanitize_text
-from tools.common import safe_get
+from tools.common import safe_get, last_error
 
 
 SCHEMA = {
@@ -35,7 +35,7 @@ def run(args: dict) -> str:
 
     resp = safe_get(url)
     if resp is None:
-        return f"Page blocked or failed: {url}"
+        return f"Page failed: {url} ({last_error() or 'no response'})"
     if resp.status_code != 200:
         return f"HTTP {resp.status_code}: {url}"
 

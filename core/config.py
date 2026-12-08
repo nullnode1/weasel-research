@@ -24,13 +24,34 @@ CONFIG_FILE = CONFIG_DIR / "config.json"
 # -----------------------------------------------------------------------------
 # Load provider registry
 # -----------------------------------------------------------------------------
+# -----------------------------------------------------------------------------
+# Diagnostics: reason the last config/provider load failed (None on success)
+# -----------------------------------------------------------------------------
+_LAST_ERROR = None
+
+
+def last_error():
+    """Return why the last config/provider load failed, or None on success."""
+    return _LAST_ERROR
+
+
 def load_providers() -> dict:
     """Read providers from data/providers.json."""
+    global _LAST_ERROR
     try:
         raw = json.loads(PROVIDERS_FILE.read_text(encoding="utf-8"))
-        return raw.get("providers", {})
-    except Exception:
-# Return empty dict if missing/broken
+        providers = raw.get("providers", {})
+        if not providers:
+            _LAST_ERROR = "providers.json has no 'providers' entry"
+        return providers
+    except FileNotFoundError:
+        _LAST_ERROR = f"provider registry not found: {PROVIDERS_FILE}"
+        return {}
+    except json.JSONDecodeError as e:
+        _LAST_ERROR = f"providers.json is invalid JSON ({e.msg} at line {e.lineno})"
+        return {}
+    except Exception as e:
+        _LAST_ERROR = f"could not read providers.json: {type(e).__name__}: {e}"
         return {}
 
 
@@ -68,12 +89,18 @@ DEFAULTS = {
 
 
 def load_config() -> dict:
-    """Load the config file."""
+    """Load the config file (falls back to defaults on error, recording why)."""
+    global _LAST_ERROR
+    _LAST_ERROR = None
     data = {}
     if CONFIG_FILE.exists():
         try:
             data = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
-        except Exception:
+        except json.JSONDecodeError as e:
+            _LAST_ERROR = f"config.json is invalid JSON ({e.msg} at line {e.lineno}); using defaults"
+            data = {}
+        except Exception as e:
+            _LAST_ERROR = f"could not read config.json: {type(e).__name__}: {e}"
             data = {}
     config = dict(DEFAULTS)
     config.update(data)

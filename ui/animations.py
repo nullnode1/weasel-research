@@ -1,6 +1,6 @@
 # =============================================================================
 # ui/animations.py - CLI animations
-# Spinner / boot sequence / typing effect. Monochrome.
+# Boot sequence (monochrome). Kept intentionally small.
 # =============================================================================
 
 import time
@@ -8,14 +8,6 @@ from rich.live import Live
 from rich.spinner import Spinner
 from rich.text import Text
 from ui.console import console
-
-
-def typewriter(text: str, delay: float = 0.004) -> None:
-    """Print text character by character."""
-    for ch in text:
-        console.print(ch, end="", style="bold bright_white", soft_wrap=True)
-        time.sleep(delay)
-    console.print()
 
 
 def boot_sequence() -> None:

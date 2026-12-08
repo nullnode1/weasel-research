@@ -27,6 +27,7 @@ class AgentUI:
         self.logs = []
         self.tool_count = 0
         self.started = time.time()
+        self.last_render_error = None
         self._live = Live(self._render(), console=console, refresh_per_second=10)
 
     def _render(self) -> Panel:
@@ -58,8 +59,9 @@ class AgentUI:
     def _refresh(self):
         try:
             self._live.update(self._render())
-        except Exception:
-            pass
+        except Exception as e:
+            # Never let a render glitch crash the run; keep the reason visible.
+            self.last_render_error = f"{type(e).__name__}: {e}"
 
     def start(self):
         self._live.start()
@@ -68,8 +70,9 @@ class AgentUI:
     def stop(self):
         try:
             self._live.stop()
-        except Exception:
-            pass
+        except Exception as e:
+            # Surface (do not swallow) a failure to tear down the live panel.
+            console.print(f"[yellow]live panel stop failed: {type(e).__name__}: {e}[/yellow]")
 
     def status(self, msg: str):
         self.phase = msg

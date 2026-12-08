@@ -73,9 +73,21 @@ def sites_dict() -> dict:
 
 
 def get_site(name_or_domain: str) -> dict:
-    """Find a site by name or domain."""
-    q = name_or_domain.lower()
-    for s in load_sites().values():
-        if q in s["name"].lower() or s["domain"].lower() == q or q in s["domain"].lower():
+    """Find a site by name or domain.
+
+    Matching precedence: exact domain > exact name > substring (name/domain),
+    so a short query like "in" cannot shadow a more specific exact match.
+    """
+    q = (name_or_domain or "").lower().strip()
+    if not q:
+        return {}
+    sites = load_sites().values()
+    # 1) exact domain / name
+    for s in sites:
+        if q == s["domain"].lower() or q == s["name"].lower():
+            return s
+    # 2) substring fallback
+    for s in sites:
+        if q in s["name"].lower() or q in s["domain"].lower():
             return s
     return {}

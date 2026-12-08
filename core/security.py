@@ -83,13 +83,15 @@ def sanitize_text(text: str, max_len: int = 20000) -> str:
 # -----------------------------------------------------------------------------
 def safe_write_report(filename: str, content: str) -> str:
     """Write a report only into the reports folder (path-traversal safe)."""
-    REPORTS_DIR.mkdir(exist_ok=True)
+    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
     safe_name = re.sub(r"[^A-Za-z0-9_.\-]", "_", filename)
     if not safe_name.endswith(".md"):
         safe_name += ".md"
 
     target = (REPORTS_DIR / safe_name).resolve()
-    if REPORTS_DIR.resolve() not in target.parents:
+    # The file must live *directly* inside the reports folder (defeats ".." tricks
+    # and any symlink whose parent is not exactly REPORTS_DIR).
+    if target.parent != REPORTS_DIR.resolve():
         raise ValueError("Security: cannot write outside the reports folder.")
     target.write_text(content, encoding="utf-8")
     return str(target)

@@ -32,18 +32,23 @@ SCHEMA = {
 
 
 def _probe_json(url: str, want_keys=None) -> tuple:
-    """GET a JSON API; decide EXISTS/NOT FOUND from status + shape."""
-    resp = safe_get(url, headers={"Accept": "application/json"})
+    """GET a JSON API; decide EXISTS/NOT FOUND from status + shape.
+
+    Uses a per-call ``diag`` dict (not the global last_error) so concurrent
+    probes in the thread pool cannot cross-contaminate their failure reasons.
+    """
+    diag = {}
+    resp = safe_get(url, headers={"Accept": "application/json"}, diag=diag)
     if resp is None:
-        return "no response", {}
+        return f"no response ({diag.get('error', 'unknown')})", {}
     if resp.status_code == 404:
         return "NOT FOUND", {}
     if resp.status_code != 200:
         return f"HTTP {resp.status_code}", {}
     try:
         data = json.loads(resp.text)
-    except Exception:
-        return "NOT FOUND", {}
+    except Exception as e:
+        return f"invalid JSON ({type(e).__name__})", {}
     if isinstance(data, dict) and data.get("error"):
         return "NOT FOUND", {}
     if want_keys and not any(k in data for k in want_keys):
@@ -108,9 +113,10 @@ VERIFIERS = {
 def _http_check(name, template, uname):
     """HTTP-only check -> UNVERIFIED (a 200 is not proof)."""
     url = template.replace("{u}", uname)
-    resp = safe_get(url)
+    diag = {}
+    resp = safe_get(url, diag=diag)
     if resp is None:
-        return name, "no response", "", url
+        return name, f"no response ({diag.get('error', 'unknown')})", "", url
     if resp.status_code == 404:
         return name, "NOT FOUND", "", url
     if resp.status_code == 200:

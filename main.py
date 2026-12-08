@@ -25,8 +25,10 @@ def show_help(lang: str):
     """Help screen."""
     screens.clear()
     screens.banner(lang)
-    tools = "web_search · read_page · search_site · snapshot_page · list_sites\n" \
-            "  user_posts · multi_identity · forum_search · wikipedia · file_search · torrent_search"
+    tools = ("search:    web_search · search_site · list_sites · wikipedia · file_search\n"
+             "reading:   read_page · snapshot_page · archive_lookup · extract_links\n"
+             "people:    multi_identity · user_posts · forum_search · discourse_profile\n"
+             "            username_variants · compare_profiles · topic_hunt · torrent_search")
     body = (
         f"[bright_white]{t('help.modes', lang)}[/bright_white]\n"
         f"  {t('mode.chat', lang)}\n  {t('mode.normal', lang)}\n  {t('mode.site', lang)}\n"
@@ -65,8 +67,8 @@ def show_reports(lang: str):
             try:
                 console.print(Panel(files[int(pick)-1].read_text(encoding="utf-8"),
                                     title=files[int(pick)-1].name, border_style=BORDER))
-            except Exception:
-                pass
+            except Exception as e:
+                console.print(f"[yellow]{t('reports.open_failed', lang)}: {type(e).__name__}: {e}[/yellow]")
     Prompt.ask("", default="")
 
 
@@ -257,11 +259,17 @@ def main():
     from core import vault
     config = load_config()
 
-    # Always restore remembered session fields (provider/model/language) unless overridden
+    # Restore the remembered session. Provider and language are safe to restore
+    # as-is; the model is only restored when it still matches the provider we
+    # are about to use (otherwise an old model from another provider would be
+    # forced onto the current one and cause 404 "model not found" errors).
     last = vault.last_session()
-    for k in ("provider", "model", "language"):
-        if last.get(k):
-            config[k] = last[k]
+    if last.get("provider"):
+        config["provider"] = last["provider"]
+    if last.get("language"):
+        config["language"] = last["language"]
+    if last.get("model") and last.get("provider") == config.get("provider"):
+        config["model"] = last["model"]
 
     lang = config.get("language", "en")
     screens.clear()

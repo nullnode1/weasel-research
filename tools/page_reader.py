@@ -3,7 +3,7 @@
 # =============================================================================
 
 from core.security import sanitize_text        # Sanitize
-from tools.common import safe_get, html_to_text  # Shared helpers
+from tools.common import safe_get, html_to_text, last_error  # Shared helpers
 
 
 SCHEMA = {
@@ -33,7 +33,7 @@ def run(args: dict) -> str:
         cap = 6000
     resp = safe_get(url)
     if resp is None:
-        return f"Page blocked or failed: {url}"
+        return f"Page failed: {url} ({last_error() or 'no response'})"
     if resp.status_code != 200:
         return f"HTTP {resp.status_code}: {url}"
     title, text = html_to_text(resp.text)

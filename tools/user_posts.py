@@ -1,5 +1,5 @@
 # =============================================================================
-# tools/user_posts.py - Fetch a user's public posts (bluesky
+# tools/user_posts.py - Fetch a user's public posts (Bluesky / Reddit / Mastodon)
 # All are public official APIs.
 # =============================================================================
 
@@ -7,7 +7,7 @@ import json
 from urllib.parse import quote_plus
 from bs4 import BeautifulSoup
 from core.security import sanitize_text
-from tools.common import safe_get
+from tools.common import safe_get, last_error
 
 
 SCHEMA = {
@@ -31,12 +31,14 @@ SCHEMA = {
 def _bluesky(user: str, limit: int) -> str:
     handle = user if "." in user else f"{user}.bsky.social"
     info = safe_get(f"https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile?actor={quote_plus(handle)}")
-    if info is None or info.status_code != 200:
-        return f"Bluesky: '{user}' not found."
+    if info is None:
+        return f"Bluesky: could not reach API for '{user}' ({last_error() or 'no response'})."
+    if info.status_code != 200:
+        return f"Bluesky: '{user}' not found (HTTP {info.status_code})."
     try:
         prof = json.loads(info.text)
-    except Exception:
-        return "Bluesky: bad response."
+    except Exception as e:
+        return f"Bluesky: invalid JSON response ({type(e).__name__})."
     feed = safe_get(f"https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed"
                     f"?actor={quote_plus(prof.get('did',''))}&limit={limit}")
     out = [f"Bluesky @{prof.get('handle')} | followers: {prof.get('followersCount','?')}"]
@@ -53,17 +55,23 @@ def _bluesky(user: str, limit: int) -> str:
 
 def _reddit(user: str, limit: int) -> str:
     data = None
+    last_reason = ""
     for host in ("https://old.reddit.com", "https://www.reddit.com"):
         resp = safe_get(f"{host}/user/{quote_plus(user)}/submitted.json?limit={limit}")
-        if resp is None or resp.status_code != 200:
+        if resp is None:
+            last_reason = last_error() or "no response"
+            continue
+        if resp.status_code != 200:
+            last_reason = f"HTTP {resp.status_code}"
             continue
         try:
             data = json.loads(resp.text)
             break
-        except Exception:
+        except Exception as e:
+            last_reason = f"invalid JSON ({type(e).__name__})"
             continue
     if data is None:
-        return f"Reddit: could not read '{user}' (may be blocked)."
+        return f"Reddit: could not read '{user}' ({last_reason or 'blocked'})."
     out = [f"Reddit u/{user} posts:"]
     for child in data.get("data", {}).get("children", [])[:limit]:
         d = child.get("data", {})
@@ -77,12 +85,14 @@ def _mastodon(user: str, limit: int) -> str:
     if "@" in name:
         name, inst = name.split("@", 1)
     acc = safe_get(f"https://{inst}/api/v1/accounts/lookup?acct={quote_plus(name)}")
-    if acc is None or acc.status_code != 200:
-        return f"Mastodon ({inst}): '{name}' not found."
+    if acc is None:
+        return f"Mastodon ({inst}): could not reach server ({last_error() or 'no response'})."
+    if acc.status_code != 200:
+        return f"Mastodon ({inst}): '{name}' not found (HTTP {acc.status_code})."
     try:
         aid = json.loads(acc.text).get("id")
-    except Exception:
-        return "Mastodon: bad response."
+    except Exception as e:
+        return f"Mastodon: invalid JSON response ({type(e).__name__})."
     statuses = safe_get(f"https://{inst}/api/v1/accounts/{aid}/statuses?limit={limit}&exclude_replies=true")
     out = [f"Mastodon @{name}@{inst} posts:"]
     if statuses and statuses.status_code == 200:
@@ -90,8 +100,12 @@ def _mastodon(user: str, limit: int) -> str:
             for s in json.loads(statuses.text)[:limit]:
                 txt = BeautifulSoup(s.get("content", ""), "html.parser").get_text(" ", strip=True)
                 out.append(f"- {txt[:220]}")
-        except Exception:
-            pass
+        except Exception as e:
+            out.append(f"  (could not parse posts: {type(e).__name__})")
+    elif statuses is None:
+        out.append(f"  (statuses request failed: {last_error() or 'no response'})")
+    else:
+        out.append(f"  (statuses request failed: HTTP {statuses.status_code})")
     return sanitize_text("\n".join(out), 5000)
 
 

@@ -11,15 +11,17 @@ dropping JSON / Markdown files — no backend rewrite needed.
 ## ✨ Features
 
 - **6 modes**: `chat` (fully automatic, multi-turn), `normal`, `site`, `compare`, `deep`, `person`.
-- **11 English tools** — `web_search`, `read_page`, `search_site`, `snapshot_page`, `list_sites`,
-  `user_posts`, `multi_identity`, `forum_search`, `wikipedia`, `file_search`, `torrent_search`.
+- **17 English tools** — `web_search`, `read_page`, `search_site`, `snapshot_page`, `list_sites`,
+  `user_posts`, `multi_identity`, `forum_search`, `wikipedia`, `file_search`, `torrent_search`,
+  `extract_links`, `username_variants`, `discourse_profile`, `topic_hunt`, `compare_profiles`,
+  `archive_lookup`.
 - **177 site modules** in `sites/` (search engines, news, code, education, forums, shopping,
   data, papers, media, platforms...). Sites + platforms are one system (tagged modules).
 - **50 languages** in `languages/*.json` (UI text; agent answers in the chosen language).
 - **Modular English prompts** in `prompts/` (`base.md` + one per mode).
 - **Auto chat** — remembers context across turns; decides itself when to use tools.
-- **Vault** — `~/.deep_research/user.json`: API keys with SHA-256 fingerprints (tamper detection),
-  last session + preferences remembered on startup.
+- **Vault** — `~/.deep_research/user.json`: API keys with SHA-256 integrity fingerprints (detect
+  accidental corruption), last session + preferences remembered on startup.
 - **Default model**: `deepseek-ai/DeepSeek-V4.1-Flash-1017` (DeepInfra) — smart & cheap.
 - **Lively CLI**: big WEASEL logo, animated boot, live panel (elapsed time, tool count, token bar).
 - **Monochrome**, aligned layout with a clean "page" feel (screen clears between views).
@@ -124,12 +126,13 @@ python3 main.py
 
 ## ⚙️ Settings & Vault
 - `~/.deep_research/config.json` (600): provider, model, language, limits
-- `~/.deep_research/user.json` (600): API keys (+ SHA-256 fingerprints), last session, stats
+- `~/.deep_research/user.json` (600): API keys (+ SHA-256 integrity fingerprints), last session, stats
 
 ## 🔒 Security
 - http/https only · localhost/private/DNS-rebinding blocked (SSRF)
 - sanitized downloads · reports only in `raporlar/` (path-traversal safe)
-- keys 600-protected with tamper-detecting fingerprints
+- keys 600-protected; SHA-256 fingerprints detect accidental key-file corruption
+  (they are an integrity check, not a tamper-proof boundary — file permission is the real guard)
 - prompt-injection guidance in every prompt
 
 ## ℹ️ Notes

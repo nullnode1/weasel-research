@@ -17,13 +17,22 @@ from tools.registry import execute
 MAX_TOOL_RESULT_CHARS = 6000   # cap each tool result
 
 
-def _safe_args(raw) -> dict:
-    """Parse tool-call arguments safely (dict or JSON string)."""
+def _safe_args(raw, ui=None, name: str = "") -> dict:
+    """Parse tool-call arguments safely (dict or JSON string).
+
+    On a parse failure, return {} but surface the reason to the UI so a broken
+    tool call is visible instead of silently running with empty arguments.
+    """
     if isinstance(raw, dict):
         return raw
+    if not raw:
+        return {}
     try:
-        return json.loads(raw) if raw else {}
-    except Exception:
+        parsed = json.loads(raw)
+        return parsed if isinstance(parsed, dict) else {}
+    except Exception as e:
+        if ui:
+            ui.warn(f"invalid arguments for {name or 'tool'} ({type(e).__name__}); using empty args")
         return {}
 
 
@@ -32,7 +41,7 @@ def _run_tool_calls(tool_calls: list, messages: list, ui=None) -> None:
     for tc in tool_calls:
         fn = tc.get("function", {})
         name = fn.get("name", "")
-        args = _safe_args(fn.get("arguments", "{}"))
+        args = _safe_args(fn.get("arguments", "{}"), ui=ui, name=name)
         if ui:
             ui.tool_call(name, args)
         result = sanitize_text(execute(name, args), MAX_TOOL_RESULT_CHARS)
@@ -89,8 +98,11 @@ def run_agent(settings: dict, mode_key: str, question: str, ui=None) -> str:
             try:
                 text, _, tokens = call_model(settings, messages, system_prompt)
                 total_tokens += tokens
-            except Exception:
-                pass
+            except Exception as e:
+                # Report the reason instead of hiding it.
+                if ui:
+                    ui.error(f"synthesis failed: {e}")
+                text = text or ""
             if ui:
                 ui.update_tokens(total_tokens, budget)
                 ui.done(text)
@@ -121,19 +133,31 @@ def run_agent(settings: dict, mode_key: str, question: str, ui=None) -> str:
         return f"ERROR: {e}"
 
 
-def _trim_history(messages: list, ui=None, lang: str = "en") -> list:
-    """Trim old tool results when the context grows too large."""
+def _trim_history(messages: list, ui=None, lang: str = "en",
+                  max_chars: int = 120_000) -> list:
+    """Shrink old tool results when the context grows too large.
+
+    Keeps log: system/user/assistant(tool_calls)/tool  messages consistent —
+    an assistant turn that carries ``tool_calls`` must always be followed by a
+    ``tool`` reply for each call. We therefore trim content *in place* (never
+    drop messages) so the OpenAI message schema stays valid.
+    """
     total = sum(len(str(m.get("content", ""))) for m in messages)
-    if total < 120_000:
+    if total < max_chars:
         return messages
     if ui:
         ui.warn(t("agent.compressing", lang))
+
+    # Keep the system + first user message intact, then shorten every long tool
+    # result. The assistant(tool_calls) <-> tool pairing is preserved because we
+    # never remove messages, only cap their content length.
     trimmed = []
     for i, m in enumerate(messages):
-        if m.get("role") in ("system", "user") and i < 2:
+        content = str(m.get("content", ""))
+        if i < 2 and m.get("role") in ("system", "user"):
             trimmed.append(m)
-        elif m.get("role") == "tool" and len(str(m.get("content", ""))) > 500:
-            trimmed.append({**m, "content": str(m["content"])[:500] + "…(trimmed)"})
+        elif m.get("role") == "tool" and len(content) > 500:
+            trimmed.append({**m, "content": content[:500] + "…(trimmed)"})
         else:
             trimmed.append(m)
     return trimmed

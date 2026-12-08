@@ -4,7 +4,7 @@
 
 import time
 from core.security import sanitize_text, safe_write_report
-from tools.common import safe_get, html_to_text
+from tools.common import safe_get, html_to_text, last_error
 
 
 SCHEMA = {
@@ -29,7 +29,7 @@ def run(args: dict) -> str:
     url = args.get("url", "")
     resp = safe_get(url)
     if resp is None:
-        return f"Snapshot failed: {url}"
+        return f"Snapshot failed: {url} ({last_error() or 'no response'})"
     title, text = html_to_text(resp.text)
     text = sanitize_text(text, max_len=40000)
 

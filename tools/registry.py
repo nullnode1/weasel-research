@@ -5,6 +5,8 @@
 # and a run(args) function. Tool names are in English.
 # =============================================================================
 
+import traceback
+
 from tools import (
     web_search,
     page_reader,
@@ -54,14 +56,20 @@ def get_schemas() -> list:
 
 
 def execute(name: str, args: dict) -> str:
-    """Run a tool by name. Never crashes the agent."""
+    """Run a tool by name. Never crashes the agent.
+
+    On failure, return the exception type and the failing source line so the
+    reason is visible (still a short, LLM-friendly string).
+    """
     module = _MODULES.get(name)
     if module is None:
-        return f"Unknown tool: {name}"
+        return f"Unknown tool: {name} (available: {', '.join(_MODULES)})"
     try:
         return module.run(args or {})
     except Exception as e:
-        return f"TOOL ERROR ({name}): {e}"
+        tb = traceback.extract_tb(e.__traceback__)
+        where = f" at {tb[-1].filename.split('/')[-1]}:{tb[-1].lineno}" if tb else ""
+        return f"TOOL ERROR ({name}) {type(e).__name__}{where}: {e}"
 
 
 def list_tool_names() -> list:

@@ -80,5 +80,6 @@
   "mode.chat": "General Chat (auto)",
   "chat.hint": "type 'exit' to leave",
   "reports.open": "open # (empty = back)",
+  "reports.open_failed": "could not open report",
   "common.back_hint": "empty line = back"
 }
