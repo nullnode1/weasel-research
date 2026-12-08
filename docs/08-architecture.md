@@ -13,12 +13,12 @@ build on it.
         │                      │                             ▲                 │
         │                      │ tool calls                  │ answer+tools    │
         │                      ▼                             │                 │
-        │              tools/registry.py → tool.run()  ─────┘                 │
-        │                      │                                             │
-        │                      ▼                                             │
+        │              tools/registry.py → tool.run()  ─────┘                  │
+        │                      │                                               │
+        │                      ▼                                               │
         │              tools/common.py → HTTP ─────────▶ internet             │
-        │                                                                     │
-        ▼                                                                     ▼
+        │                                                                      │
+        ▼                                                                      ▼
    ui/widgets.py (live panel)  ◀────────────────────────────────── result
 ```
 
