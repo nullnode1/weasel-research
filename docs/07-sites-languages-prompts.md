@@ -1,5 +1,8 @@
 # Chapter 7 — Sites, Languages, Prompts
 
+> **Weasel Research documentation** · [Documentation index](README.md)
+
+
 Weasel Research is **data-driven**: many behaviours come from small data files,
 not code. You can add or edit sites, languages, and prompts **without touching
 Python**. This chapter explains each system.
@@ -161,4 +164,6 @@ All three are **drop-in**: add a file and it works; broken files are skipped.
 
 ---
 
-Next: [Chapter 8 — Architecture](08-architecture.md).
+---
+
+[← Previous: 06 Settings](06-settings.md) · [Documentation index](README.md) · [Next: Architecture →](08-architecture.md)

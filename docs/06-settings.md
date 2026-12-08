@@ -1,5 +1,8 @@
 # Chapter 6 — Settings & Data Files
 
+> **Weasel Research documentation** · [Documentation index](README.md)
+
+
 This chapter explains the **Settings** menu and **where the app stores data** on
 your computer.
 
@@ -123,4 +126,6 @@ See [Chapter 7](07-sites-languages-prompts.md) to add or edit a language.
 
 ---
 
-Next: [Chapter 7 — Sites, Languages, Prompts](07-sites-languages-prompts.md).
+---
+
+[← Previous: 05 Providers](05-providers.md) · [Documentation index](README.md) · [Next: Sites, Languages & Prompts →](07-sites-languages-prompts.md)

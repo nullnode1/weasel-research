@@ -1,5 +1,8 @@
 # Chapter 10 — Troubleshooting
 
+> **Weasel Research documentation** · [Documentation index](README.md)
+
+
 Something not working? Find your problem below. Each entry says what you see and
 how to fix it.
 
@@ -155,4 +158,6 @@ site blocking you, not about your install.
 
 ---
 
-Next: [Chapter 11 — FAQ](11-faq.md).
+---
+
+[← Previous: 09 Developer Guide](09-developer-guide.md) · [Documentation index](README.md) · [Next: FAQ →](11-faq.md)

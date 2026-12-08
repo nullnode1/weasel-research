@@ -1,5 +1,8 @@
 # Chapter 4 — Tools
 
+> **Weasel Research documentation** · [Documentation index](README.md)
+
+
 A **tool** is a small helper the agent can run to get real information (search
 the web, read a page, query an API...). The agent decides which tools to use,
 based on the mode and your question. You do not call tools yourself.
@@ -268,5 +271,6 @@ records the reason of the last failed HTTP request (see
 
 ---
 
-Next: [Chapter 5 — Providers & Models](05-providers.md).
+---
 
+[← Previous: 03 Modes](03-modes.md) · [Documentation index](README.md) · [Next: Providers & Models →](05-providers.md)

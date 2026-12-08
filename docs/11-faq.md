@@ -1,5 +1,8 @@
 # Chapter 11 — FAQ
 
+> **Weasel Research documentation** · [Documentation index](README.md)
+
+
 Frequently asked questions, in plain words.
 
 ---
@@ -113,4 +116,6 @@ See [Chapter 12 — License & Contributing](12-license.md) and
 
 ---
 
-Next: [Chapter 12 — License & Contributing](12-license.md).
+---
+
+[← Previous: 10 Troubleshooting](10-troubleshooting.md) · [Documentation index](README.md) · [Next: License & Contributing →](12-license.md)

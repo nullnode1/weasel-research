@@ -1,5 +1,8 @@
 # Chapter 3 — Modes
 
+> **Weasel Research documentation** · [Documentation index](README.md)
+
+
 A **mode** tells the agent **how** to answer. Different questions need different
 strategies: a quick fact, a deep report, a comparison, a person search, etc.
 
@@ -143,4 +146,6 @@ instructions the agent follows.
 | investigate a complex topic thoroughly | `deep` |
 | find a person's accounts | `person` |
 
-Next: [Chapter 4 — Tools](04-tools.md).
+---
+
+[← Previous: 02 Getting Started](02-getting-started.md) · [Documentation index](README.md) · [Next: Tools →](04-tools.md)

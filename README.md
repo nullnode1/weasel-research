@@ -1,150 +1,233 @@
-# 🔍 Weasel Research (v1)
+<div align="center">
 
-> A modular, multi-provider, multi-language terminal research agent with a clean monochrome CLI.
-> Modüler, çok sağlayıcılı, çok dilli terminal araştırma ajanı.
+<img src="Logo.png" alt="Weasel Research" width="180">
 
-Everything is **data-driven & moddable**: add providers, sites, languages and prompts by
-dropping JSON / Markdown files — no backend rewrite needed.
+# Weasel Research
 
-📚 **Full documentation (beginner-friendly, in English): [`docs/`](docs/README.md)**
+**A modular, multi-provider research agent for the terminal.**
 
----
+Search the web, inspect sources, investigate public profiles, and produce structured, source-aware research — all from a clean, multilingual CLI.
 
-## ✨ Features
+[![Python](https://img.shields.io/badge/Python-3.9%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg?style=flat-square)](LICENSE)
+[![Tools](https://img.shields.io/badge/Tools-17-555555?style=flat-square)](docs/04-tools.md)
+[![Site modules](https://img.shields.io/badge/Site%20modules-151-555555?style=flat-square)](docs/07-sites-languages-prompts.md)
+[![Languages](https://img.shields.io/badge/Languages-50-555555?style=flat-square)](docs/07-sites-languages-prompts.md)
+[![Providers](https://img.shields.io/badge/Providers-22-555555?style=flat-square)](docs/05-providers.md)
 
-- **6 modes**: `chat` (fully automatic, multi-turn), `normal`, `site`, `compare`, `deep`, `person`.
-- **17 English tools** — `web_search`, `read_page`, `search_site`, `snapshot_page`, `list_sites`,
-  `user_posts`, `multi_identity`, `forum_search`, `wikipedia`, `file_search`, `torrent_search`,
-  `extract_links`, `username_variants`, `discourse_profile`, `topic_hunt`, `compare_profiles`,
-  `archive_lookup`.
-- **151 site modules** in `sites/` (search engines, news, code, education, forums, shopping,
-  data, papers, media, platforms...). Sites + platforms are one system (tagged modules).
-- **50 languages** in `languages/*.json` (UI text; agent answers in the chosen language).
-- **Modular English prompts** in `prompts/` (`base.md` + one per mode).
-- **Auto chat** — remembers context across turns; decides itself when to use tools.
-- **Vault** — `~/.deep_research/user.json`: API keys with SHA-256 integrity fingerprints (detect
-  accidental corruption), last session + preferences remembered on startup.
-- **Default model**: `deepseek-ai/DeepSeek-V4.1-Flash-1017` (DeepInfra) — smart & cheap.
-- **Lively CLI**: big WEASEL logo, animated boot, live panel (elapsed time, tool count, token bar).
-- **Monochrome**, aligned layout with a clean "page" feel (screen clears between views).
+[Documentation](docs/README.md) · [Installation](docs/01-installation.md) · [Getting started](docs/02-getting-started.md) · [Developer guide](docs/09-developer-guide.md)
+
+</div>
 
 ---
 
-## 🧭 Modes
-| Mode | Does |
-|------|------|
-| `chat` | Automatic conversation, remembers context, uses tools only when useful |
-| `normal` | Sourced answer to a question |
-| `site` | Deep search within one site/domain |
-| `compare` | Side-by-side table + verdict |
-| `deep` | Multi-step sourced report |
-| `person` | Find a username's accounts across forums & platforms (handles profile URLs) |
+## Overview
 
----
+Weasel Research is a Python-based research assistant that runs in your terminal. Give it a question and it can search the web, read pages, query configured sites, consult selected public data sources, and assemble an answer using the AI provider you configure.
 
-## 🛠️ Tools (`tools/`) — 17 tools
-| Tool | Purpose |
-|------|---------|
-| `web_search` | Web search (DDG + Bing) with **relevance filtering** (drops unrelated hits) |
-| `read_page` | Read a URL's text |
-| `search_site` | Search within a site module or domain |
-| `snapshot_page` | Save a clean text snapshot |
-| `list_sites` | List site modules |
-| `user_posts` | Bluesky / Reddit / Mastodon public posts |
-| `multi_identity` | **Verify** a username (real APIs = verified; others = unverified) |
-| `forum_search` | Search username/topic across forums |
-| `wikipedia` | Wikipedia summary |
-| `file_search` | Files via GitHub + Internet Archive + web |
-| `torrent_search` | 1337x metadata |
-| `extract_links` | Pull all links/emails from a page (profiling) |
-| `username_variants` | Generate handle guesses from a real name |
-| `discourse_profile` | Read a profile on a Discourse forum via JSON (works when HTML is 403) |
-| **`topic_hunt`** | 🆕 Find **other sites/pages** that host the same title/quote (multi-site sweep) |
-| **`compare_profiles`** | 🆕 Score name/bio/link overlap between two profiles → same person? |
-| **`archive_lookup`** | 🆕 Read a page from the Wayback Machine (when live is 403/Cloudflare) |
+The project is **modular and data-driven**. Providers, site definitions, interface languages, and mode-specific prompts are maintained in separate files, so many customizations do not require changes to the application code.
 
-Add a tool: `tools/<name>.py` with `SCHEMA` + `run(args)`, register in `tools/registry.py`.
+> **Important:** Weasel Research is a research aid, not an identity-verification service or a substitute for source evaluation. Public-profile matching is probabilistic, and search results may be incomplete or inaccurate. Review important findings against their original sources.
 
-> **Accuracy features:**
-> - `web_search` filters out unrelated results (no more ClassDojo/Lidl noise).
-> - `multi_identity` splits **VERIFIED** (real API) vs **UNVERIFIED** (HTTP only, placeholders).
-> - `compare_profiles` uses keyword + link overlap to separate "same username, different people".
-> - `topic_hunt` finds where a title/quote appears on other sites; `archive_lookup` rescues blocked pages.
-> - **Person/topic search** uses multiple keys (username, real name, bio, thread title/phrases).
+## Highlights
 
+| Area | Capabilities |
+|---|---|
+| Research modes | Six modes: `chat`, `normal`, `site`, `compare`, `deep`, and `person` |
+| Research tools | 17 tools for web search, page reading, site search, public-profile research, archives, and more |
+| Site catalogue | 151 JSON-based site modules, including forums, news, code, education, shopping, and research sources |
+| Interface languages | 50 language files, with English fallback for missing strings |
+| AI providers | 22 configurable providers, including hosted APIs and local model servers |
+| Prompt system | Shared base instructions plus a separate prompt file for each mode |
+| Reports | Research results can be saved as Markdown files |
+| Terminal UI | Rich-powered interface with status information and live research activity |
+| Extensibility | Add site definitions, languages, providers, and prompts without redesigning the core |
 
+## Research modes
 
+| Mode | Purpose |
+|---|---|
+| `chat` | Multi-turn conversation with automatic tool selection. Chat sessions are not saved as research reports. |
+| `normal` | Answer a question with relevant research and sources. |
+| `site` | Focus research on a particular site or domain. |
+| `compare` | Compare subjects and present the findings side by side. |
+| `deep` | Perform a broader, multi-step research task and produce a structured report. |
+| `person` | Explore publicly available usernames, profiles, posts, and related topics. Results are leads, not proof of identity. |
 
----
+See [Modes](docs/03-modes.md) for detailed behaviour and usage guidance.
 
-## 🗂️ Sites (`sites/`) — single source of truth
-One JSON per site:
-```json
-{ "name": "Reddit", "domain": "reddit.com", "engine": "site",
-  "search": "https://www.reddit.com/search/?q={q}",
-  "profile": "https://www.reddit.com/user/{u}",
-  "tags": ["forum", "platform"] }
-```
-- `search` uses `{q}` (query), `profile` uses `{u}` (username).
-- `multi_identity` reads every site tagged `platform` (with a `profile`).
-- `forum_search` reads sites tagged `forum` or `tr`.
-- Drop a new JSON file → it works everywhere automatically.
+## Quick start
 
----
+### Requirements
 
-## 🌍 Languages (`languages/`)
-Flat JSON maps of UI strings + `_meta`. Missing keys fall back to English.
+- Python 3.9 or newer
+- Internet access for web-based research and hosted AI providers
+- An API key for the hosted provider you choose, or a running local model server
 
----
+### 1. Get the project
 
-## 📝 Prompts (`prompts/`, English, modular)
-`base.md` + `chat.md` + `normal.md` + `site.md` + `compare.md` + `deep.md` + `person.md`.
-`build_prompt(mode, lang)` = base + mode (+ a one-line "answer in <language>" when lang≠en).
+Clone the repository or download and extract its ZIP archive. Open a terminal in the project directory — the directory containing `main.py`.
 
----
-
-## 📁 Layout
-```
-Weasel/ (Arastirma/)
-├── main.py
-├── core/      config · prompts · llm · agent · chat · security · i18n · sites · vault
-├── tools/     one file per tool + registry.py + common.py
-├── ui/        console · theme · widgets · screens · animations
-├── prompts/   base.md + <mode>.md
-├── data/      providers.json
-├── languages/ 50 files
-├── sites/     151 files
-├── docs/      full beginner-friendly documentation
-├── tests/     unit tests (python3 -m unittest discover -s tests -v)
-├── LICENSE    GPL-3.0
-├── requirements.txt
-└── raporlar/  reports (report_<mode>_<date>_<lang>.md)
-```
-
----
-
-## 🚀 Run
 ```bash
-python3 -m pip install -r requirements.txt      # rich, requests, beautifulsoup4
+git clone <repository-url>
+cd weasel-research-main
+```
+
+Replace `<repository-url>` with the repository's actual clone URL.
+
+### 2. Create an isolated environment (recommended)
+
+```bash
+python3 -m venv .venv
+```
+
+Activate it:
+
+```bash
+# Linux / macOS
+source .venv/bin/activate
+
+# Windows PowerShell
+.venv\Scripts\Activate.ps1
+```
+
+### 3. Install dependencies
+
+```bash
+python3 -m pip install -r requirements.txt
+```
+
+### 4. Launch
+
+```bash
 python3 main.py
 ```
 
-## ⚙️ Settings & Vault
-- `~/.deep_research/config.json` (600): provider, model, language, limits
-- `~/.deep_research/user.json` (600): API keys (+ SHA-256 integrity fingerprints), last session, stats
+Open **Settings** in the application to select a provider, model, language, and API key. Then choose **Research** and select a mode.
 
-## 🔒 Security
-- http/https only · localhost/private/DNS-rebinding blocked (SSRF)
-- sanitized downloads · reports only in `raporlar/` (path-traversal safe)
-- keys 600-protected; SHA-256 fingerprints detect accidental key-file corruption
-  (they are an integrity check, not a tamper-proof boundary — file permission is the real guard)
-- prompt-injection guidance in every prompt
+> New to terminals or Python? Follow the complete [Installation guide](docs/01-installation.md), then continue with [Getting Started](docs/02-getting-started.md).
 
-## ℹ️ Notes
-- Local providers (Ollama/LM Studio) need `base_url`, no key.
-- `torrent_search` is metadata only; Cloudflare-blocked mirrors fall back to web search.
-- Public data only; identity matches are **not** definitive.
+## Tools
 
-## 📄 License
-This project is licensed under the **GNU General Public License v3.0 (GPL-3.0)**.
-See [`LICENSE`](LICENSE) for the full text.
+The agent exposes 17 tools through a central registry.
+
+| Tool | Description |
+|---|---|
+| `web_search` | Search the web using multiple search sources and relevance filtering |
+| `read_page` | Retrieve and extract readable page text |
+| `search_site` | Search a configured site module or domain |
+| `snapshot_page` | Save a cleaned text snapshot of a page |
+| `list_sites` | Browse available site modules |
+| `user_posts` | Retrieve publicly available posts from supported platforms |
+| `multi_identity` | Check usernames across configured platforms, separating verified API results from unverified HTTP responses |
+| `forum_search` | Search configured forums for usernames or topics |
+| `wikipedia` | Retrieve a Wikipedia summary |
+| `file_search` | Search for files through supported online sources |
+| `torrent_search` | Retrieve torrent listing metadata only; it does not download files |
+| `extract_links` | Extract links and email addresses from a page |
+| `username_variants` | Generate possible username variants from supplied terms |
+| `discourse_profile` | Read public Discourse profile data through its JSON endpoint |
+| `topic_hunt` | Look for other pages containing a matching title or quotation |
+| `compare_profiles` | Compare public profile text and links for overlap |
+| `archive_lookup` | Look up an archived page through the Wayback Machine |
+
+See the [Tools reference](docs/04-tools.md) for limitations and implementation details.
+
+## Providers and models
+
+The provider registry currently contains 22 entries. It includes hosted services such as OpenAI, Anthropic, DeepSeek, Google Gemini, Groq, OpenRouter, and DeepInfra, as well as local or self-hosted options such as Ollama, LM Studio, and compatible endpoints.
+
+- Provider definitions live in `data/providers.json`.
+- The active model and connection settings are managed through the application settings.
+- Hosted providers may charge for API usage; pricing and availability are controlled by each provider.
+- Local inference requires the relevant model server to be installed and running.
+
+See [Providers & Models](docs/05-providers.md) for setup details.
+
+## Configuration and data
+
+| Location | Purpose |
+|---|---|
+| `data/providers.json` | Provider definitions and default model information |
+| `~/.deep_research/config.json` | User configuration such as provider, model, language, and limits |
+| `~/.deep_research/user.json` | Stored API keys, integrity fingerprints, and remembered session data |
+| `languages/` | Interface translation files |
+| `sites/` | JSON site and platform definitions |
+| `prompts/` | Shared and mode-specific model instructions |
+| `raporlar/` | Markdown research reports created by the application |
+
+The application stores user configuration under the home directory. API-key files are written with restrictive permissions where the operating system supports them. SHA-256 fingerprints help detect accidental file corruption; they are **not** a tamper-proof security mechanism.
+
+For details, see [Settings & Data Files](docs/06-settings.md).
+
+## Project structure
+
+```text
+weasel-research-main/
+├── main.py              # Application entry point
+├── core/                # Configuration, agent, chat, LLM, security, and vault
+├── tools/               # Research tools and tool registry
+├── ui/                  # Terminal screens, widgets, theme, and animations
+├── data/                # Provider registry
+├── languages/           # Interface language files
+├── sites/               # Site and platform definitions
+├── prompts/             # Base prompt and mode-specific prompts
+├── docs/                # User and developer documentation
+├── tests/               # Unit tests
+├── raporlar/            # Generated Markdown reports
+├── requirements.txt     # Python dependencies
+└── LICENSE              # GNU GPL v3.0
+```
+
+## Development
+
+Run the test suite from the project root:
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+The current tests cover local application logic. Network-dependent behaviour may still depend on connectivity, provider availability, rate limits, and the policies of external websites.
+
+For extension points and contribution workflow, see the [Developer Guide](docs/09-developer-guide.md) and [License & Contributing](docs/12-license.md).
+
+## Security and responsible use
+
+Weasel Research includes safeguards such as HTTP/HTTPS-only URL handling, checks against localhost and private-network targets, download sanitization, and path-safe report writing. These controls reduce risk but do not make every external source or operation risk-free.
+
+- Respect website terms, robots policies, rate limits, and applicable laws.
+- Use public information only where you have a legitimate reason to access it.
+- Do not treat username matches or profile similarity scores as definitive identity evidence.
+- Verify important claims with the original source and independent references.
+- Never share your API-key vault or commit secrets to version control.
+
+## Documentation
+
+The documentation is organised as a step-by-step handbook, from first installation to development.
+
+| Chapter | Topic |
+|---|---|
+| [01 · Installation](docs/01-installation.md) | Python, dependencies, virtual environments, and first launch |
+| [02 · Getting Started](docs/02-getting-started.md) | First run, settings, API keys, and first research task |
+| [03 · Modes](docs/03-modes.md) | How the six operating modes differ |
+| [04 · Tools](docs/04-tools.md) | Reference for all 17 tools |
+| [05 · Providers & Models](docs/05-providers.md) | Hosted and local model providers |
+| [06 · Settings & Data Files](docs/06-settings.md) | Configuration, vault, reports, and language |
+| [07 · Sites, Languages & Prompts](docs/07-sites-languages-prompts.md) | Data-driven customisation |
+| [08 · Architecture](docs/08-architecture.md) | Internal modules and request flow |
+| [09 · Developer Guide](docs/09-developer-guide.md) | Adding tools, providers, sites, languages, and modes |
+| [10 · Troubleshooting](docs/10-troubleshooting.md) | Common errors and diagnostics |
+| [11 · FAQ](docs/11-faq.md) | Frequently asked questions |
+| [12 · License & Contributing](docs/12-license.md) | License information and contribution workflow |
+
+## License
+
+Weasel Research is distributed under the **GNU General Public License v3.0**. See [`LICENSE`](LICENSE) for the complete license text.
+
+---
+
+<div align="center">
+
+**Weasel Research** · Modular by design. Research with sources.
+
+</div>

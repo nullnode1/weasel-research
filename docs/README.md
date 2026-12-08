@@ -1,62 +1,77 @@
-# Weasel Research — Documentation
+<div align="center">
 
-Welcome! This folder is a **complete, beginner-friendly guide** to Weasel Research.
-It starts from zero and explains **everything**, step by step, in plain English.
+# Weasel Research Documentation
 
-If you have never used a terminal or Python before, this is the right place.
-Read the chapters in order the first time. Each chapter only uses words that
-were explained earlier.
+**User handbook · Reference · Developer guide**
 
----
+A practical guide to installing, configuring, using, and extending Weasel Research.
 
-## What is Weasel Research?
+[Project overview](../README.md) · [Quick installation](01-installation.md) · [Developer guide](09-developer-guide.md)
 
-Weasel Research is a **research agent that runs in your terminal** (the text
-window where you type commands). You ask it a question. It can then:
-
-- search the web,
-- open web pages and read them,
-- search inside a specific website,
-- check a username across many platforms,
-- read Wikipedia, forums, files and more,
-
-and then it writes a **sourced answer** for you.
-
-It works with many AI providers (OpenAI, Anthropic, DeepSeek, Groq, Ollama and
-more), so you can choose the model you like.
+</div>
 
 ---
 
-## How to read this documentation
+## Welcome
 
-| # | Chapter | What you will learn |
-|---|---------|---------------------|
-| 1 | [Installation](01-installation.md) | Install Python, the libraries, and start the app |
-| 2 | [Getting Started](02-getting-started.md) | Your first run, the menu, adding an API key, first research |
-| 3 | [Modes](03-modes.md) | The 6 research modes and when to use each |
-| 4 | [Tools](04-tools.md) | The 17 tools the agent can use |
-| 5 | [Providers & Models](05-providers.md) | AI providers, models and API keys |
-| 6 | [Settings & Data Files](06-settings.md) | The settings menu and where data is stored |
-| 7 | [Sites, Languages, Prompts](07-sites-languages-prompts.md) | Add sites, languages and prompt files |
-| 8 | [Architecture](08-architecture.md) | How the code is organised, file by file |
-| 9 | [Developer Guide](09-developer-guide.md) | Add your own tool, site, language or provider |
-| 10 | [Troubleshooting](10-troubleshooting.md) | Fix common problems and read error messages |
-| 11 | [FAQ](11-faq.md) | Frequently asked questions |
-| 12 | [License & Contributing](12-license.md) | The GPL-3.0 license and how to contribute |
+Weasel Research is a modular research assistant that runs in a terminal. It can use an AI provider together with a collection of research tools to search the web, read pages, query configured sites, and organise findings into answers and Markdown reports.
 
----
+This handbook is written for both first-time users and developers. It starts with the basics, then moves into the application's modes, tools, configuration files, architecture, and extension points.
 
-## A 10-second summary
+## Choose your starting point
 
-```text
-1. Install:   python3 -m pip install -r requirements.txt
-2. Start:     python3 main.py
-3. Settings:  add an API key (menu -> 3 Settings)
-4. Research:  menu -> 1 Start research -> choose a mode -> type a question
+| If you want to… | Start here |
+|---|---|
+| Install and launch the application | [Chapter 1 — Installation](01-installation.md) |
+| Configure a provider and run your first query | [Chapter 2 — Getting Started](02-getting-started.md) |
+| Understand which research mode to use | [Chapter 3 — Modes](03-modes.md) |
+| Learn what each research tool does | [Chapter 4 — Tools](04-tools.md) |
+| Configure hosted or local AI models | [Chapter 5 — Providers & Models](05-providers.md) |
+| Understand settings, stored data, and reports | [Chapter 6 — Settings & Data Files](06-settings.md) |
+| Add or edit site definitions, languages, and prompts | [Chapter 7 — Sites, Languages & Prompts](07-sites-languages-prompts.md) |
+| Understand the source code and request flow | [Chapter 8 — Architecture](08-architecture.md) |
+| Extend the application | [Chapter 9 — Developer Guide](09-developer-guide.md) |
+| Diagnose an error | [Chapter 10 — Troubleshooting](10-troubleshooting.md) |
+| Find a quick answer | [Chapter 11 — FAQ](11-faq.md) |
+| Review the license or contribute | [Chapter 12 — License & Contributing](12-license.md) |
+
+## Complete chapter index
+
+| # | Chapter | Coverage |
+|---:|---|---|
+| 01 | [Installation](01-installation.md) | Python, project files, dependencies, virtual environments, and launch |
+| 02 | [Getting Started](02-getting-started.md) | First run, settings, API keys, research, reports, and chat |
+| 03 | [Modes](03-modes.md) | The six modes and their intended use cases |
+| 04 | [Tools](04-tools.md) | All 17 registered research tools, their purpose, and limitations |
+| 05 | [Providers & Models](05-providers.md) | Provider types, built-in entries, API keys, and local models |
+| 06 | [Settings & Data Files](06-settings.md) | User configuration, vault storage, reports, and language settings |
+| 07 | [Sites, Languages & Prompts](07-sites-languages-prompts.md) | Data-driven project customisation |
+| 08 | [Architecture](08-architecture.md) | Project layout, core modules, and the agent request lifecycle |
+| 09 | [Developer Guide](09-developer-guide.md) | Adding tools, sites, languages, providers, and modes; testing |
+| 10 | [Troubleshooting](10-troubleshooting.md) | Common setup, provider, network, and data errors |
+| 11 | [FAQ](11-faq.md) | Common usage and capability questions |
+| 12 | [License & Contributing](12-license.md) | GPL-3.0, copyright notices, and contribution workflow |
+
+## Quick launch reference
+
+From the project root — the directory containing `main.py` — run:
+
+```bash
+python3 -m pip install -r requirements.txt
+python3 main.py
 ```
 
-That is the whole idea. The rest of these docs explain every part in detail.
+For a clean installation, a Python virtual environment is recommended. The full walkthrough is in [Chapter 1](01-installation.md).
+
+## Documentation conventions
+
+- **Commands** are shown in fenced code blocks and should be run from the stated directory.
+- **File paths** are written relative to the project root unless a home-directory path is shown (for example, `~/.deep_research/`).
+- **Optional steps** are labelled as optional.
+- **External services** may change their APIs, access rules, or pricing independently of this project.
+
+> **Accuracy note:** This documentation describes the project as represented by the accompanying source tree. Provider availability, website behaviour, and third-party service policies can change over time.
 
 ---
 
-> License: GPL-3.0. See the [`LICENSE`](../LICENSE) file in the project root.
+[Back to the project README](../README.md) · [License](../LICENSE)

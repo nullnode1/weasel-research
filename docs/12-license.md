@@ -1,5 +1,8 @@
 # Chapter 12 — License & Contributing
 
+> **Weasel Research documentation** · [Documentation index](README.md)
+
+
 ## License
 
 Weasel Research is released under the **GNU General Public License v3.0**
@@ -89,3 +92,7 @@ Contributions are welcome. A simple workflow:
 
 Thank you for using Weasel Research. Go back to the
 [documentation index](README.md).
+
+---
+
+[← Previous: 11 Faq](11-faq.md) · [Documentation index](README.md)

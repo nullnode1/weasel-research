@@ -1,5 +1,8 @@
 # Chapter 9 — Developer Guide
 
+> **Weasel Research documentation** · [Documentation index](README.md)
+
+
 This chapter shows how to **extend** Weasel Research. Everything here is
 optional; the app works without it. We go from the easiest changes to the most
 involved.
@@ -233,4 +236,6 @@ Use these in your own tools/modules so failures stay explainable.
 
 ---
 
-Next: [Chapter 10 — Troubleshooting](10-troubleshooting.md).
+---
+
+[← Previous: 08 Architecture](08-architecture.md) · [Documentation index](README.md) · [Next: Troubleshooting →](10-troubleshooting.md)

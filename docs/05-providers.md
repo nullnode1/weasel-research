@@ -1,5 +1,8 @@
 # Chapter 5 — Providers & Models
 
+> **Weasel Research documentation** · [Documentation index](README.md)
+
+
 Weasel Research does not contain an AI model itself. It talks to an **AI
 provider** over the internet. A provider gives you access to one or more
 **models**.
@@ -143,5 +146,6 @@ including the HTTP code and a short body, so you can see what went wrong.
 
 ---
 
-Next: [Chapter 6 — Settings & Data Files](06-settings.md).
+---
 
+[← Previous: 04 Tools](04-tools.md) · [Documentation index](README.md) · [Next: Settings & Data Files →](06-settings.md)

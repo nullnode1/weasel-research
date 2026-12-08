@@ -1,5 +1,8 @@
 # Chapter 1 — Installation
 
+> **Weasel Research documentation** · [Documentation index](README.md)
+
+
 This chapter explains how to get Weasel Research running on your computer.
 We assume you have **nothing installed yet**. If you already use Python,
 you can jump to [step 3](#step-3--install-the-libraries).
@@ -151,3 +154,7 @@ If something went wrong, see [Chapter 10 — Troubleshooting](10-troubleshooting
 4. Start the app → `python3 main.py`
 
 Now go to [Chapter 2 — Getting Started](02-getting-started.md).
+
+---
+
+[Documentation index](README.md) · [Next: Getting Started →](02-getting-started.md)

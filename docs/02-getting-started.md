@@ -1,5 +1,8 @@
 # Chapter 2 — Getting Started
 
+> **Weasel Research documentation** · [Documentation index](README.md)
+
+
 This chapter walks you through your **first session** from start to finish.
 We assume you finished [Chapter 1](01-installation.md).
 
@@ -113,4 +116,6 @@ To go back from any sub-screen, type `0` (or open an empty line where prompted).
 2. Settings (3) → provider (1) → key (2) → back (0)
 3. Research (1) → mode → question → read answer.
 
-Next: [Chapter 3 — Modes](03-modes.md).
+---
+
+[← Previous: 01 Installation](01-installation.md) · [Documentation index](README.md) · [Next: Modes →](03-modes.md)

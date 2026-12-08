@@ -1,5 +1,8 @@
 # Chapter 8 — Architecture
 
+> **Weasel Research documentation** · [Documentation index](README.md)
+
+
 This chapter explains **how the code is organised** so you can read, understand
 and modify it. You do not need this to use the app, but it helps if you want to
 build on it.
@@ -178,7 +181,6 @@ the app forces a synthesis.
 
 ---
 
-Next: [Chapter 9 — Developer Guide](09-developer-guide.md).
 
 ### `core/llm.py` — talking to the AI
 
@@ -188,3 +190,7 @@ Next: [Chapter 9 — Developer Guide](09-developer-guide.md).
   tool calls, return `(text, tool_calls, tokens)`.
 - `estimate_tokens()` — rough token count (4 chars ≈ 1 token) when the provider
   does not report usage.
+
+---
+
+[← Previous: 07 Sites Languages Prompts](07-sites-languages-prompts.md) · [Documentation index](README.md) · [Next: Developer Guide →](09-developer-guide.md)
