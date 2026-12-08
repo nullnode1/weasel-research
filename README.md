@@ -6,6 +6,8 @@
 Everything is **data-driven & moddable**: add providers, sites, languages and prompts by
 dropping JSON / Markdown files — no backend rewrite needed.
 
+📚 **Full documentation (beginner-friendly, in English): [`docs/`](docs/README.md)**
+
 ---
 
 ## ✨ Features
@@ -15,7 +17,7 @@ dropping JSON / Markdown files — no backend rewrite needed.
   `user_posts`, `multi_identity`, `forum_search`, `wikipedia`, `file_search`, `torrent_search`,
   `extract_links`, `username_variants`, `discourse_profile`, `topic_hunt`, `compare_profiles`,
   `archive_lookup`.
-- **177 site modules** in `sites/` (search engines, news, code, education, forums, shopping,
+- **151 site modules** in `sites/` (search engines, news, code, education, forums, shopping,
   data, papers, media, platforms...). Sites + platforms are one system (tagged modules).
 - **50 languages** in `languages/*.json` (UI text; agent answers in the chosen language).
 - **Modular English prompts** in `prompts/` (`base.md` + one per mode).
@@ -111,7 +113,10 @@ Weasel/ (Arastirma/)
 ├── prompts/   base.md + <mode>.md
 ├── data/      providers.json
 ├── languages/ 50 files
-├── sites/     177 files
+├── sites/     151 files
+├── docs/      full beginner-friendly documentation
+├── tests/     unit tests (python3 -m unittest discover -s tests -v)
+├── LICENSE    GPL-3.0
 ├── requirements.txt
 └── raporlar/  reports (report_<mode>_<date>_<lang>.md)
 ```
@@ -139,3 +144,7 @@ python3 main.py
 - Local providers (Ollama/LM Studio) need `base_url`, no key.
 - `torrent_search` is metadata only; Cloudflare-blocked mirrors fall back to web search.
 - Public data only; identity matches are **not** definitive.
+
+## 📄 License
+This project is licensed under the **GNU General Public License v3.0 (GPL-3.0)**.
+See [`LICENSE`](LICENSE) for the full text.

@@ -1,0 +1,126 @@
+# Chapter 6 — Settings & Data Files
+
+This chapter explains the **Settings** menu and **where the app stores data** on
+your computer.
+
+---
+
+## The Settings menu
+
+Main menu → `3` opens Settings. Every change is **saved immediately**.
+
+| Key | Setting | What it means |
+|-----|---------|---------------|
+| `1` | provider | Which AI provider to use (see [Chapter 5](05-providers.md)) |
+| `2` | api key | Your secret key for the current provider (hidden input) |
+| `3` | model | The exact model name to use |
+| `4` | base url | API address override (empty = provider default) |
+| `5` | language | Interface + answer language (50 languages) |
+| `6` | temperature | 0.0–1.0. Lower = more focused, higher = more creative |
+| `7` | max tokens | Max length of a single model reply |
+| `8` | token budget | Total token budget per research run |
+| `0` | back | Return to the main menu |
+
+### What each number setting does
+
+- **temperature** (default `0.3`): controls randomness. `0.0` = very
+  deterministic and factual; `1.0` = more varied. For research, keep it low.
+- **max tokens** (default `3000`): the longest single answer the model may
+  produce. Larger = longer answers, more cost.
+- **token budget** (default `80000`): across a whole research run (all tool
+  rounds), the app tracks token usage. When the budget is exceeded, it warns and
+  moves toward finishing so cost stays controlled.
+
+---
+
+## Where data is stored
+
+The app keeps two kinds of data:
+
+1. **Project data** — inside the project folder (sites, languages, prompts,
+   reports).
+2. **Your personal data** — in your home directory, in a hidden folder
+   `~/.deep_research/`.
+
+`~` means your home folder. On Linux/macOS it is `/home/you` or `/Users/you`.
+On Windows it is `C:\Users\you`. `.deep_research` is a hidden folder (the dot at
+the start hides it).
+
+### `~/.deep_research/config.json`
+
+Stores your **settings**: provider, model, base_url, temperature, max_tokens,
+language, limits. Created/updated automatically when you change settings.
+
+File permission is set to **600** (only your user can read/write it).
+
+### `~/.deep_research/user.json` (the "vault")
+
+Stores:
+
+- **api_keys** — your API keys (needed to actually call the provider).
+- **key_fingerprints** — a SHA-256 fingerprint of each key. It is an
+  **integrity check** (detects a corrupted key file). It is **not** a
+  tamper-proof seal: anyone who can write the file can also rewrite the
+  fingerprint. The real protection is the `600` file permission.
+- **last** — remembered last session: provider, model, language (so the app
+  greets you with your setup).
+- **stats** — simple usage counters.
+
+File permission is also **600**.
+
+> You almost never edit these files by hand. Use the Settings menu instead. If a
+> file gets corrupted, the app falls back to defaults and records the reason
+> (see [Chapter 10](10-troubleshooting.md)).
+
+---
+
+## Project folders
+
+| Folder/File | Contents |
+|-------------|----------|
+| `main.py` | The program entry point and menus |
+| `core/` | Logic: config, prompts, LLM calls, agent, chat, security, i18n, sites, vault |
+| `tools/` | One file per tool + `registry.py` + `common.py` |
+| `ui/` | Terminal interface: console, theme, widgets, screens, animations |
+| `prompts/` | Prompt files: `base.md` + one per mode |
+| `data/` | `providers.json` (provider registry) |
+| `languages/` | One JSON per language (50 files) |
+| `sites/` | One JSON per site module (151 files) |
+| `raporlar/` | Saved reports (`report_<mode>_<date>_<lang>.md`) |
+| `tests/` | Unit tests |
+| `requirements.txt` | The Python libraries needed |
+| `LICENSE` | The GPL-3.0 license |
+
+### `raporlar/` (reports)
+
+Every research answer is saved here as a Markdown file, for example:
+
+```text
+report_normal_20251208_143015_en.md
+```
+
+The name includes the mode, a timestamp, and the language. You can open reports
+from the menu (`4` = Saved reports) or with any text editor.
+
+### `raporlar/` is path-traversal safe
+
+Reports can **only** be written directly inside `raporlar/`. The app sanitizes
+the filename and verifies the final path is exactly inside that folder. This
+prevents tricks like `../../etc/passwd`.
+
+---
+
+## Language
+
+Changing the language (`Settings → 5`):
+
+- Changes the **interface** text (menus, labels).
+- Changes the **answer language**: the agent is instructed to answer in the
+  chosen language (code, URLs and proper nouns stay unchanged).
+
+There are **50 languages**. Missing translations fall back to English.
+See [Chapter 7](07-sites-languages-prompts.md) to add or edit a language.
+
+---
+
+Next: [Chapter 7 — Sites, Languages, Prompts](07-sites-languages-prompts.md).
