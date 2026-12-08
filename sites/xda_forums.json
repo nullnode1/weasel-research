@@ -1,0 +1,9 @@
+{
+  "name": "XDA Forums",
+  "domain": "xdaforums.com",
+  "engine": "site",
+  "search": "https://xdaforums.com/search/?q={q}",
+  "tags": [
+    "forum"
+  ]
+}

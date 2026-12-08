@@ -1,0 +1,9 @@
+{
+  "name": "BBC",
+  "domain": "bbc.co.uk",
+  "engine": "site",
+  "search": "https://www.bbc.co.uk/search?q={q}",
+  "tags": [
+    "news"
+  ]
+}

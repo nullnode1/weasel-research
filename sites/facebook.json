@@ -1,0 +1,11 @@
+{
+  "name": "Facebook",
+  "domain": "facebook.com",
+  "engine": "site",
+  "search": "https://www.facebook.com/search/top?q={q}",
+  "profile": "https://www.facebook.com/{u}",
+  "tags": [
+    "global",
+    "platform"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "name": "Pexels",
+  "domain": "pexels.com",
+  "engine": "site",
+  "search": "https://www.pexels.com/search/{q}/",
+  "tags": [
+    "media"
+  ]
+}

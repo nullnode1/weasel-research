@@ -1,0 +1,10 @@
+{
+  "name": "n11",
+  "domain": "n11.com",
+  "engine": "site",
+  "search": "https://www.n11.com/arama?q={q}",
+  "tags": [
+    "shopping",
+    "tr"
+  ]
+}

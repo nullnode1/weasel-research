@@ -1,0 +1,9 @@
+{
+  "name": "Amazon",
+  "domain": "amazon.com",
+  "engine": "site",
+  "search": "https://www.amazon.com/s?k={q}",
+  "tags": [
+    "shopping"
+  ]
+}

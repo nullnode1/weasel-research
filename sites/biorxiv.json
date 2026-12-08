@@ -1,0 +1,9 @@
+{
+  "name": "bioRxiv",
+  "domain": "biorxiv.org",
+  "engine": "site",
+  "search": "https://www.biorxiv.org/search/{q}",
+  "tags": [
+    "papers"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "name": "eBay",
+  "domain": "ebay.com",
+  "engine": "site",
+  "search": "https://www.ebay.com/sch/i.html?_nkw={q}",
+  "tags": [
+    "shopping"
+  ]
+}

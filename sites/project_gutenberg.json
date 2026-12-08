@@ -1,0 +1,9 @@
+{
+  "name": "Project Gutenberg",
+  "domain": "gutenberg.org",
+  "engine": "site",
+  "search": "https://www.gutenberg.org/ebooks/search/?query={q}",
+  "tags": [
+    "books"
+  ]
+}

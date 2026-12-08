@@ -1,0 +1,10 @@
+{
+  "name": "Trendyol",
+  "domain": "trendyol.com",
+  "engine": "site",
+  "search": "https://www.trendyol.com/sr?q={q}",
+  "tags": [
+    "shopping",
+    "tr"
+  ]
+}

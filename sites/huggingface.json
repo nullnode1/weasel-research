@@ -1,0 +1,11 @@
+{
+  "name": "Hugging Face",
+  "domain": "huggingface.co",
+  "engine": "site",
+  "search": "https://huggingface.co/search/full-text?q={q}",
+  "profile": "https://huggingface.co/{u}",
+  "tags": [
+    "global",
+    "platform"
+  ]
+}

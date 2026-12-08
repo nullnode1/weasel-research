@@ -1,0 +1,9 @@
+{
+  "name": "Kızlar Soruyor",
+  "domain": "kizlarsoruyor.com",
+  "engine": "site",
+  "search": "https://www.kizlarsoruyor.com/arama?q={q}",
+  "tags": [
+    "tr"
+  ]
+}

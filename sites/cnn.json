@@ -1,0 +1,9 @@
+{
+  "name": "CNN",
+  "domain": "cnn.com",
+  "engine": "site",
+  "search": "https://edition.cnn.com/search?q={q}",
+  "tags": [
+    "news"
+  ]
+}

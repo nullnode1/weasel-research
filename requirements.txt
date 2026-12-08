@@ -1,0 +1,7 @@
+# ---------------------------------------------------------------------------
+# Deep Research CLI - gerekli paketler / required packages
+# Kurulum / install:  pip install -r requirements.txt
+# ---------------------------------------------------------------------------
+rich>=13.7.0          # Canlı terminal GUI / live terminal GUI
+requests>=2.31.0      # HTTP istekleri / HTTP requests
+beautifulsoup4>=4.12.0  # HTML ayrıştırma / HTML parsing

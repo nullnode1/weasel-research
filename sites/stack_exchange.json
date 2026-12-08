@@ -1,0 +1,9 @@
+{
+  "name": "Stack Exchange",
+  "domain": "stackexchange.com",
+  "engine": "site",
+  "search": "https://stackexchange.com/search?q={q}",
+  "tags": [
+    "forum"
+  ]
+}

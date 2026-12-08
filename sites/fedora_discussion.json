@@ -1,0 +1,9 @@
+{
+  "name": "Fedora Discussion",
+  "domain": "discussion.fedoraproject.org",
+  "engine": "site",
+  "search": "https://discussion.fedoraproject.org/search?q={q}",
+  "tags": [
+    "forum"
+  ]
+}

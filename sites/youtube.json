@@ -1,0 +1,11 @@
+{
+  "name": "YouTube",
+  "domain": "youtube.com",
+  "engine": "site",
+  "search": "https://www.youtube.com/results?search_query={q}",
+  "profile": "https://www.youtube.com/@{u}",
+  "tags": [
+    "global",
+    "platform"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "name": "Unsplash",
+  "domain": "unsplash.com",
+  "engine": "site",
+  "search": "https://unsplash.com/s/photos/{q}",
+  "tags": [
+    "media"
+  ]
+}

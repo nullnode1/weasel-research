@@ -1,0 +1,9 @@
+{
+  "name": "Mojeek",
+  "domain": "mojeek.com",
+  "engine": "site",
+  "search": "https://www.mojeek.com/search?q={q}",
+  "tags": [
+    "searchengine"
+  ]
+}

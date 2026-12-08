@@ -1,0 +1,10 @@
+{
+  "name": "ZDNet",
+  "domain": "zdnet.com",
+  "engine": "site",
+  "search": "https://www.zdnet.com/search/?q={q}",
+  "tags": [
+    "news",
+    "tech"
+  ]
+}

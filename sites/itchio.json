@@ -1,0 +1,11 @@
+{
+  "name": "itch.io",
+  "domain": "itch.io",
+  "engine": "site",
+  "search": "https://itch.io/search?q={q}",
+  "profile": "https://{u}.itch.io",
+  "tags": [
+    "global",
+    "platform"
+  ]
+}

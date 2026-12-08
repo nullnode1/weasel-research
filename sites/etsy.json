@@ -1,0 +1,9 @@
+{
+  "name": "Etsy",
+  "domain": "etsy.com",
+  "engine": "site",
+  "search": "https://www.etsy.com/search?q={q}",
+  "tags": [
+    "shopping"
+  ]
+}

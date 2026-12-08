@@ -1,0 +1,11 @@
+{
+  "name": "Letterboxd",
+  "domain": "letterboxd.com",
+  "engine": "site",
+  "search": "https://letterboxd.com/search/{q}/",
+  "profile": "https://letterboxd.com/{u}/",
+  "tags": [
+    "global",
+    "platform"
+  ]
+}

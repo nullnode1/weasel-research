@@ -1,0 +1,10 @@
+{
+  "name": "TechCrunch",
+  "domain": "techcrunch.com",
+  "engine": "site",
+  "search": "https://techcrunch.com/?s={q}",
+  "tags": [
+    "news",
+    "tech"
+  ]
+}

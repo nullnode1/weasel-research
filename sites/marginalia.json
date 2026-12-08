@@ -1,0 +1,9 @@
+{
+  "name": "Marginalia",
+  "domain": "search.marginalia.nu",
+  "engine": "site",
+  "search": "https://search.marginalia.nu/search?query={q}",
+  "tags": [
+    "searchengine"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "name": "Wayback Machine",
+  "domain": "web.archive.org",
+  "engine": "site",
+  "search": "https://web.archive.org/web/*/{q}",
+  "tags": [
+    "global"
+  ]
+}

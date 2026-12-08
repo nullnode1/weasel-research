@@ -1,0 +1,9 @@
+{
+  "name": "V2EX",
+  "domain": "v2ex.com",
+  "engine": "site",
+  "search": "https://www.v2ex.com/?q={q}",
+  "tags": [
+    "forum"
+  ]
+}

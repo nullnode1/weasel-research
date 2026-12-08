@@ -1,0 +1,11 @@
+{
+  "name": "Product Hunt",
+  "domain": "producthunt.com",
+  "engine": "site",
+  "search": "https://www.producthunt.com/search?q={q}",
+  "profile": "https://www.producthunt.com/@{u}",
+  "tags": [
+    "global",
+    "platform"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "name": "Crunchbase",
+  "domain": "crunchbase.com",
+  "engine": "site",
+  "search": "https://www.crunchbase.com/textsearch?q={q}",
+  "tags": [
+    "global"
+  ]
+}

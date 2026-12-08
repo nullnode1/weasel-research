@@ -1,0 +1,11 @@
+{
+  "name": "Medium",
+  "domain": "medium.com",
+  "engine": "site",
+  "search": "https://medium.com/search?q={q}",
+  "profile": "https://medium.com/@{u}",
+  "tags": [
+    "global",
+    "platform"
+  ]
+}

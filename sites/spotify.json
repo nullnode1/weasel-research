@@ -1,0 +1,11 @@
+{
+  "name": "Spotify",
+  "domain": "spotify.com",
+  "engine": "site",
+  "search": "https://open.spotify.com/search/{q}",
+  "profile": "https://open.spotify.com/user/{u}",
+  "tags": [
+    "global",
+    "platform"
+  ]
+}

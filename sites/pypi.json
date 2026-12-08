@@ -1,0 +1,11 @@
+{
+  "name": "PyPI",
+  "domain": "pypi.org",
+  "engine": "site",
+  "search": "https://pypi.org/search/?q={q}",
+  "profile": "https://pypi.org/user/{u}/",
+  "tags": [
+    "global",
+    "platform"
+  ]
+}

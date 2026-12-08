@@ -1,0 +1,11 @@
+{
+  "name": "LinkedIn",
+  "domain": "linkedin.com",
+  "engine": "site",
+  "search": "https://www.linkedin.com/search/results/all/?keywords={q}",
+  "profile": "https://www.linkedin.com/in/{u}",
+  "tags": [
+    "global",
+    "platform"
+  ]
+}

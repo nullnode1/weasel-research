@@ -1,0 +1,9 @@
+{
+  "name": "Wikipedia",
+  "domain": "wikipedia.org",
+  "engine": "site",
+  "search": "https://en.wikipedia.org/w/index.php?search={q}",
+  "tags": [
+    "global"
+  ]
+}

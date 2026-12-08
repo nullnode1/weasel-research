@@ -1,0 +1,9 @@
+{
+  "name": "Internet Archive",
+  "domain": "archive.org",
+  "engine": "site",
+  "search": "https://archive.org/search?query={q}",
+  "tags": [
+    "global"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "name": "Wired",
+  "domain": "wired.com",
+  "engine": "site",
+  "search": "https://www.wired.com/search/?q={q}",
+  "tags": [
+    "news",
+    "tech"
+  ]
+}

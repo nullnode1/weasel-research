@@ -1,0 +1,10 @@
+{
+  "name": "Hepsiburada",
+  "domain": "hepsiburada.com",
+  "engine": "site",
+  "search": "https://www.hepsiburada.com/ara?q={q}",
+  "tags": [
+    "shopping",
+    "tr"
+  ]
+}

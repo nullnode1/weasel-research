@@ -1,0 +1,9 @@
+{
+  "name": "Google News",
+  "domain": "news.google.com",
+  "engine": "site",
+  "search": "https://news.google.com/search?q={q}",
+  "tags": [
+    "news"
+  ]
+}

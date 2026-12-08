@@ -1,0 +1,11 @@
+{
+  "name": "Mastodon",
+  "domain": "mastodon.social",
+  "engine": "site",
+  "search": "https://mastodon.social/search?q={q}",
+  "profile": "https://mastodon.social/@{u}",
+  "tags": [
+    "global",
+    "platform"
+  ]
+}

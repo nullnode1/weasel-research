@@ -1,0 +1,11 @@
+{
+  "name": "Pinterest",
+  "domain": "pinterest.com",
+  "engine": "site",
+  "search": "https://www.pinterest.com/search/pins/?q={q}",
+  "profile": "https://www.pinterest.com/{u}/",
+  "tags": [
+    "global",
+    "platform"
+  ]
+}

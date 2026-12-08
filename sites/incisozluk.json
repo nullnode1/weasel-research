@@ -1,0 +1,9 @@
+{
+  "name": "İnci Sözlük",
+  "domain": "incisozluk.com.tr",
+  "engine": "site",
+  "search": "https://incisozluk.com.tr/?q={q}",
+  "tags": [
+    "tr"
+  ]
+}

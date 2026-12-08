@@ -1,0 +1,11 @@
+{
+  "name": "Substack",
+  "domain": "substack.com",
+  "engine": "site",
+  "search": "https://substack.com/search/{q}",
+  "profile": "https://{u}.substack.com",
+  "tags": [
+    "global",
+    "platform"
+  ]
+}

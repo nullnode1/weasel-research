@@ -1,0 +1,9 @@
+{
+  "name": "Brave Search",
+  "domain": "search.brave.com",
+  "engine": "site",
+  "search": "https://search.brave.com/search?q={q}",
+  "tags": [
+    "searchengine"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "name": "IMDb",
+  "domain": "imdb.com",
+  "engine": "site",
+  "search": "https://www.imdb.com/find/?q={q}",
+  "profile": "https://www.imdb.com/user/{u}/",
+  "tags": [
+    "global",
+    "platform"
+  ]
+}

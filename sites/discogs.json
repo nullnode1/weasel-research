@@ -1,0 +1,9 @@
+{
+  "name": "Discogs",
+  "domain": "discogs.com",
+  "engine": "site",
+  "search": "https://www.discogs.com/search/?q={q}",
+  "tags": [
+    "music"
+  ]
+}

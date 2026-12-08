@@ -1,0 +1,11 @@
+{
+  "name": "GitHub",
+  "domain": "github.com",
+  "engine": "site",
+  "search": "https://github.com/search?q={q}",
+  "profile": "https://github.com/{u}",
+  "tags": [
+    "global",
+    "platform"
+  ]
+}

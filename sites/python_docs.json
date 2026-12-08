@@ -1,0 +1,9 @@
+{
+  "name": "Python Docs",
+  "domain": "docs.python.org",
+  "engine": "site",
+  "search": "https://docs.python.org/3/search.html?q={q}",
+  "tags": [
+    "docs"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "name": "OurWorldInData",
+  "domain": "ourworldindata.org",
+  "engine": "site",
+  "search": "https://ourworldindata.org/search?q={q}",
+  "tags": [
+    "data"
+  ]
+}

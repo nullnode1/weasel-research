@@ -1,0 +1,9 @@
+{
+  "name": "Discord",
+  "domain": "discord.com",
+  "engine": "site",
+  "search": "https://discord.com/search?q={q}",
+  "tags": [
+    "global"
+  ]
+}

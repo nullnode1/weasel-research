@@ -1,0 +1,9 @@
+{
+  "name": "Habr",
+  "domain": "habr.com",
+  "engine": "site",
+  "search": "https://habr.com/en/search/?q={q}",
+  "tags": [
+    "forum"
+  ]
+}

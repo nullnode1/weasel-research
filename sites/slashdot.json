@@ -1,0 +1,9 @@
+{
+  "name": "Slashdot",
+  "domain": "slashdot.org",
+  "engine": "site",
+  "search": "https://slashdot.org/index2.pl?fhfilter={q}",
+  "tags": [
+    "forum"
+  ]
+}

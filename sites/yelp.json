@@ -1,0 +1,9 @@
+{
+  "name": "Yelp",
+  "domain": "yelp.com",
+  "engine": "site",
+  "search": "https://www.yelp.com/search?find_desc={q}",
+  "tags": [
+    "local"
+  ]
+}

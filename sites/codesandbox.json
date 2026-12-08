@@ -1,0 +1,9 @@
+{
+  "name": "CodeSandbox",
+  "domain": "codesandbox.io",
+  "engine": "site",
+  "search": "https://codesandbox.io/search?query={q}",
+  "tags": [
+    "code"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "name": "DEV Community",
+  "domain": "dev.to",
+  "engine": "site",
+  "search": "https://dev.to/search?q={q}",
+  "profile": "https://dev.to/{u}",
+  "tags": [
+    "global",
+    "platform"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "name": "TripAdvisor",
+  "domain": "tripadvisor.com",
+  "engine": "site",
+  "search": "https://www.tripadvisor.com/Search?q={q}",
+  "tags": [
+    "local"
+  ]
+}

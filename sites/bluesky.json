@@ -1,0 +1,11 @@
+{
+  "name": "Bluesky",
+  "domain": "bsky.app",
+  "engine": "site",
+  "search": "https://bsky.app/search?q={q}",
+  "profile": "https://bsky.app/profile/{u}.bsky.social",
+  "tags": [
+    "global",
+    "platform"
+  ]
+}

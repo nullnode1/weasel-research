@@ -1,0 +1,9 @@
+{
+  "name": "NYTimes",
+  "domain": "nytimes.com",
+  "engine": "site",
+  "search": "https://www.nytimes.com/search?query={q}",
+  "tags": [
+    "news"
+  ]
+}

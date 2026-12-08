@@ -1,0 +1,9 @@
+{
+  "name": "Webmaster Forum",
+  "domain": "webmasterforum.net",
+  "engine": "site",
+  "search": "https://www.webmasterforum.net/search?q={q}",
+  "tags": [
+    "tr"
+  ]
+}

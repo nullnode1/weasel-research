@@ -1,0 +1,9 @@
+{
+  "name": "Imgur",
+  "domain": "imgur.com",
+  "engine": "site",
+  "search": "https://imgur.com/search?q={q}",
+  "tags": [
+    "media"
+  ]
+}

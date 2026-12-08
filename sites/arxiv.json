@@ -1,0 +1,9 @@
+{
+  "name": "arXiv",
+  "domain": "arxiv.org",
+  "engine": "site",
+  "search": "https://arxiv.org/search/?query={q}",
+  "tags": [
+    "global"
+  ]
+}

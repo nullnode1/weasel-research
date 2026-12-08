@@ -1,0 +1,9 @@
+{
+  "name": "Google",
+  "domain": "google.com",
+  "engine": "site",
+  "search": "https://www.google.com/search?q={q}",
+  "tags": [
+    "searchengine"
+  ]
+}

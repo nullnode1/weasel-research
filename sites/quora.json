@@ -1,0 +1,11 @@
+{
+  "name": "Quora",
+  "domain": "quora.com",
+  "engine": "site",
+  "search": "https://www.quora.com/search?q={q}",
+  "profile": "https://www.quora.com/profile/{u}",
+  "tags": [
+    "global",
+    "platform"
+  ]
+}

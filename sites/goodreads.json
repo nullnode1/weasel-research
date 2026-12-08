@@ -1,0 +1,11 @@
+{
+  "name": "Goodreads",
+  "domain": "goodreads.com",
+  "engine": "site",
+  "search": "https://www.goodreads.com/search?q={q}",
+  "profile": "https://www.goodreads.com/{u}",
+  "tags": [
+    "global",
+    "platform"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "name": "Twitch",
+  "domain": "twitch.tv",
+  "engine": "site",
+  "search": "https://www.twitch.tv/search?term={q}",
+  "profile": "https://www.twitch.tv/{u}",
+  "tags": [
+    "global",
+    "platform"
+  ]
+}

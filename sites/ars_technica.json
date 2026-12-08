@@ -1,0 +1,10 @@
+{
+  "name": "Ars Technica",
+  "domain": "arstechnica.com",
+  "engine": "site",
+  "search": "https://arstechnica.com/search/?q={q}",
+  "tags": [
+    "news",
+    "tech"
+  ]
+}

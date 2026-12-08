@@ -1,0 +1,9 @@
+{
+  "name": "Startpage",
+  "domain": "startpage.com",
+  "engine": "site",
+  "search": "https://www.startpage.com/sp/search?query={q}",
+  "tags": [
+    "searchengine"
+  ]
+}

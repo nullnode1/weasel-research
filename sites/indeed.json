@@ -1,0 +1,9 @@
+{
+  "name": "Indeed",
+  "domain": "indeed.com",
+  "engine": "site",
+  "search": "https://www.indeed.com/jobs?q={q}",
+  "tags": [
+    "jobs"
+  ]
+}

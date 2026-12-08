@@ -1,0 +1,11 @@
+{
+  "name": "Hashnode",
+  "domain": "hashnode.com",
+  "engine": "site",
+  "search": "https://hashnode.com/search?q={q}",
+  "profile": "https://hashnode.com/@{u}",
+  "tags": [
+    "global",
+    "platform"
+  ]
+}

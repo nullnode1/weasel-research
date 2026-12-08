@@ -1,0 +1,9 @@
+{
+  "name": "Google Scholar",
+  "domain": "scholar.google.com",
+  "engine": "site",
+  "search": "https://scholar.google.com/scholar?q={q}",
+  "tags": [
+    "global"
+  ]
+}

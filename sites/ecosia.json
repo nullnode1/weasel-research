@@ -1,0 +1,9 @@
+{
+  "name": "Ecosia",
+  "domain": "ecosia.org",
+  "engine": "site",
+  "search": "https://www.ecosia.org/search?q={q}",
+  "tags": [
+    "searchengine"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "name": "Steam",
+  "domain": "steamcommunity.com",
+  "engine": "site",
+  "search": "https://steamcommunity.com/search/users/?q={q}",
+  "profile": "https://steamcommunity.com/id/{u}",
+  "tags": [
+    "global",
+    "platform"
+  ]
+}

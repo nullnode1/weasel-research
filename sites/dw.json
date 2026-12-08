@@ -1,0 +1,9 @@
+{
+  "name": "DW",
+  "domain": "dw.com",
+  "engine": "site",
+  "search": "https://www.dw.com/search/?languageCode=en&item={q}",
+  "tags": [
+    "news"
+  ]
+}

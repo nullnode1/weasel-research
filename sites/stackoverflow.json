@@ -1,0 +1,11 @@
+{
+  "name": "Stack Overflow",
+  "domain": "stackoverflow.com",
+  "engine": "site",
+  "search": "https://stackoverflow.com/search?q={q}",
+  "profile": "https://stackoverflow.com/users?tab=Reputation&filter=all&search={u}",
+  "tags": [
+    "global",
+    "platform"
+  ]
+}

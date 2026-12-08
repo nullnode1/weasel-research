@@ -1,0 +1,9 @@
+{
+  "name": "Semantic Scholar",
+  "domain": "semanticscholar.org",
+  "engine": "site",
+  "search": "https://www.semanticscholar.org/search?q={q}",
+  "tags": [
+    "global"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "name": "Threads",
+  "domain": "threads.net",
+  "engine": "site",
+  "search": "https://www.threads.net/search?q={q}",
+  "profile": "https://www.threads.net/@{u}",
+  "tags": [
+    "global",
+    "platform"
+  ]
+}

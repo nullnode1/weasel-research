@@ -1,0 +1,9 @@
+{
+  "name": "PubMed",
+  "domain": "pubmed.ncbi.nlm.nih.gov",
+  "engine": "site",
+  "search": "https://pubmed.ncbi.nlm.nih.gov/?term={q}",
+  "tags": [
+    "global"
+  ]
+}

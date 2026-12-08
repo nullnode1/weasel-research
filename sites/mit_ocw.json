@@ -1,0 +1,9 @@
+{
+  "name": "MIT OCW",
+  "domain": "ocw.mit.edu",
+  "engine": "site",
+  "search": "https://ocw.mit.edu/search/?q={q}",
+  "tags": [
+    "education"
+  ]
+}

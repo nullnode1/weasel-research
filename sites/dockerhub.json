@@ -1,0 +1,11 @@
+{
+  "name": "Docker Hub",
+  "domain": "hub.docker.com",
+  "engine": "site",
+  "search": "https://hub.docker.com/search?q={q}",
+  "profile": "https://hub.docker.com/u/{u}",
+  "tags": [
+    "global",
+    "platform"
+  ]
+}

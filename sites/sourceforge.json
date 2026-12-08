@@ -1,0 +1,9 @@
+{
+  "name": "SourceForge",
+  "domain": "sourceforge.net",
+  "engine": "site",
+  "search": "https://sourceforge.net/directory/?q={q}",
+  "tags": [
+    "code"
+  ]
+}

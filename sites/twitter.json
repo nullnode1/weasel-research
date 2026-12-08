@@ -1,0 +1,11 @@
+{
+  "name": "X (Twitter)",
+  "domain": "x.com",
+  "engine": "site",
+  "search": "https://x.com/search?q={q}",
+  "profile": "https://x.com/{u}",
+  "tags": [
+    "global",
+    "platform"
+  ]
+}

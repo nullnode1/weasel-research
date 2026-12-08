@@ -1,0 +1,11 @@
+{
+  "name": "Hacker News",
+  "domain": "news.ycombinator.com",
+  "engine": "site",
+  "search": "https://hn.algolia.com/?q={q}",
+  "profile": "https://news.ycombinator.com/user?id={u}",
+  "tags": [
+    "global",
+    "platform"
+  ]
+}

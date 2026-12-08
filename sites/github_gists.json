@@ -1,0 +1,9 @@
+{
+  "name": "GitHub Gists",
+  "domain": "gist.github.com",
+  "engine": "site",
+  "profile": "https://gist.github.com/{u}",
+  "tags": [
+    "platform"
+  ]
+}

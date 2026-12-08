@@ -1,0 +1,8 @@
+{
+  "_comment": "1337x torrent arama modülü / 1337x torrent search module",
+  "name": "1337x",
+  "domain": "1337x.to",
+  "engine": "site",
+  "search": "https://1337x.to/search/{q}/1/",
+  "tags": []
+}

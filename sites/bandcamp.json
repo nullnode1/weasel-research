@@ -1,0 +1,11 @@
+{
+  "name": "Bandcamp",
+  "domain": "bandcamp.com",
+  "engine": "site",
+  "search": "https://bandcamp.com/search?q={q}",
+  "profile": "https://bandcamp.com/{u}",
+  "tags": [
+    "global",
+    "platform"
+  ]
+}

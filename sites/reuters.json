@@ -1,0 +1,9 @@
+{
+  "name": "Reuters",
+  "domain": "reuters.com",
+  "engine": "site",
+  "search": "https://www.reuters.com/site-search/?query={q}",
+  "tags": [
+    "news"
+  ]
+}

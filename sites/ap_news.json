@@ -1,0 +1,9 @@
+{
+  "name": "AP News",
+  "domain": "apnews.com",
+  "engine": "site",
+  "search": "https://apnews.com/search?q={q}",
+  "tags": [
+    "news"
+  ]
+}

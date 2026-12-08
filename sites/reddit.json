@@ -1,0 +1,11 @@
+{
+  "name": "Reddit",
+  "domain": "reddit.com",
+  "engine": "site",
+  "search": "https://www.reddit.com/search/?q={q}",
+  "profile": "https://www.reddit.com/user/{u}",
+  "tags": [
+    "global",
+    "platform"
+  ]
+}

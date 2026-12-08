@@ -1,0 +1,11 @@
+{
+  "name": "Instagram",
+  "domain": "instagram.com",
+  "engine": "site",
+  "search": "https://www.instagram.com/explore/search/keyword/?q={q}",
+  "profile": "https://www.instagram.com/{u}/",
+  "tags": [
+    "global",
+    "platform"
+  ]
+}

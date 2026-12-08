@@ -1,0 +1,9 @@
+{
+  "name": "edX",
+  "domain": "edx.org",
+  "engine": "site",
+  "search": "https://www.edx.org/search?q={q}",
+  "tags": [
+    "education"
+  ]
+}

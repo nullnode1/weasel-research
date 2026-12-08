@@ -1,0 +1,11 @@
+{
+  "name": "GitLab",
+  "domain": "gitlab.com",
+  "engine": "site",
+  "search": "https://gitlab.com/search?search={q}",
+  "profile": "https://gitlab.com/{u}",
+  "tags": [
+    "global",
+    "platform"
+  ]
+}

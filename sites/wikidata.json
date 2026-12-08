@@ -1,0 +1,9 @@
+{
+  "name": "Wikidata",
+  "domain": "wikidata.org",
+  "engine": "site",
+  "search": "https://www.wikidata.org/w/index.php?search={q}",
+  "tags": [
+    "wiki"
+  ]
+}

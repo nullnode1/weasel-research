@@ -1,0 +1,9 @@
+{
+  "name": "Gitea",
+  "domain": "gitea.com",
+  "engine": "site",
+  "search": "https://gitea.com/explore/repos?q={q}",
+  "tags": [
+    "code"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "name": "OpenLibrary",
+  "domain": "openlibrary.org",
+  "engine": "site",
+  "search": "https://openlibrary.org/search?q={q}",
+  "tags": [
+    "books"
+  ]
+}

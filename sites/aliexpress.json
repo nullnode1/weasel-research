@@ -1,0 +1,9 @@
+{
+  "name": "AliExpress",
+  "domain": "aliexpress.com",
+  "engine": "site",
+  "search": "https://www.aliexpress.com/wholesale?SearchText={q}",
+  "tags": [
+    "shopping"
+  ]
+}

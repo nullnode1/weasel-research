@@ -1,0 +1,9 @@
+{
+  "name": "ClinicalTrials",
+  "domain": "clinicaltrials.gov",
+  "engine": "site",
+  "search": "https://clinicaltrials.gov/search?term={q}",
+  "tags": [
+    "papers"
+  ]
+}

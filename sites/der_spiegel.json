@@ -1,0 +1,9 @@
+{
+  "name": "Der Spiegel",
+  "domain": "spiegel.de",
+  "engine": "site",
+  "search": "https://www.spiegel.de/suche/?q={q}",
+  "tags": [
+    "news"
+  ]
+}
