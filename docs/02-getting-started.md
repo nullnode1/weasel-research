@@ -38,7 +38,7 @@ The status bar looks like this:
 An **API key** is a secret password that lets the app talk to an AI provider.
 Without it, the AI cannot think and cannot answer.
 
-1. In the main menu, type `3` and press Enter → opens **Settings**.
+1. In the main menu, type `4` and press Enter → opens **Settings**.
 2. Type `1` to choose a **provider** (or keep the default).
 3. Type `2` to enter your **API key**. Paste the key and press Enter.
    The key is hidden while you type.
@@ -89,12 +89,14 @@ The main menu has two ways in:
 
 ## Step 4 — Read and save
 
-- The answer is automatically saved as a **report** file in the `raporlar/`
-  folder. The path is printed under the answer.
+- In **Start research** (`2`) the answer is automatically saved as a **report**
+  file in the `raporlar/` folder, and the path is printed under the answer.
+- In **Quick answer** (`1`) and **Chat** (`3`) nothing is written unless you ask
+  for it — say *"save this as a report"* and the agent saves it.
 - Press Enter to return to the question prompt, or press Enter on an empty line
   to go back to the menu.
 
-To read saved reports later: main menu → `4` (Saved reports).
+To read saved reports later: main menu → `5` (Saved reports).
 
 ---
 
@@ -102,32 +104,45 @@ To read saved reports later: main menu → `4` (Saved reports).
 
 | Key | Option | What it does |
 |-----|--------|--------------|
-| `1` | Start research | Pick a mode and ask a question |
-| `2` | Chat (auto) | Free conversation; remembers context across turns |
-| `3` | Settings | Provider, key, model, language, limits |
-| `4` | Saved reports | List and open saved reports |
-| `5` | Help | Show modes, tools, security tips |
+| `1` | Quick answer | Fastest path: a small tool set, no browser window, 3 tool rounds |
+| `2` | Start research | Full research run; the answer is saved as a Markdown report |
+| `3` | Chat | Multi-turn conversation; remembers context, saves only when you ask |
+| `4` | Settings | Provider, key, model, language, limits |
+| `5` | Saved reports | List and open saved reports |
+| `6` | Help | Menu map, all seven modes, all 32 tools, security tips |
 | `0` | Quit | Exit the app |
 
 To go back from any sub-screen, type `0` (or open an empty line where prompted).
 
 ---
 
-## Chat vs Research
+## Quick answer vs Research vs Chat
 
-- **Research** (menu `1`): you pick a **mode**, each question is answered with
-  that mode's strategy and saved as a report.
-- **Chat** (menu `2`): one continuous conversation. The agent remembers what you
-  said before, and decides on its own when to use tools. Chat is **not** saved as
-  reports. Type `exit` (or an empty line) to leave chat.
+All three ask the agent a question; they differ in **budget** and **saving**.
+
+- **Quick answer** (menu `1`) → the `simple` mode. Eleven tools, **no browser**,
+  at most 3 tool rounds. It is a chat, so the conversation keeps its context and
+  nothing is written to disk unless you ask. Best for a first try and for
+  questions that one search can settle.
+- **Start research** (menu `2`) → the `deep` mode in autopilot. The full tool set,
+  the agent decides how deep to go, and **each answer is saved as a report** under
+  `raporlar/`. Best when you want evidence you can re-read later.
+- **Chat** (menu `3`) → the `chat` mode. The full tool set and up to 20 tool
+  rounds, so you can chain open → read → click → back → another site across
+  several turns. It remembers what you said before and is **not** saved
+  automatically — ask "save this as a report" when you want a file.
+
+There is **no mode picker** any more. The remaining modes (`normal`, `site`,
+`compare`, `person`) are still available to the agent and are described in
+[Chapter 3 — Modes](03-modes.md).
 
 ---
 
 ## Summary
 
 1. `python3 main.py`
-2. Settings (3) → provider (1) → key (2) → back (0)
-3. Research (1) → mode → question → read answer.
+2. Settings (`4`) → provider → key → back
+3. Quick answer (`1`) for a fast try, Start research (`2`) for a saved report.
 
 ---
 

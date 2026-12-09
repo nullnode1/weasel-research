@@ -2590,6 +2590,67 @@ class TestDocsAccuracy(unittest.TestCase):
             text = pathlib.Path(path).read_text(encoding="utf-8", errors="ignore")
             self.assertIsNone(bad.search(text), f"{path} contains a real e-mail")
 
+    def test_shields_badges_match_reality(self):
+        """README badges are the first numbers a visitor sees.
+
+        The shields were wrong twice (Tools-31 while 32 tools shipped,
+        Modes-6 while seven shipped) because the grep-based count check only
+        looked at prose. A badge is `.../badge/<Label>-<N>-<color>...`.
+        """
+        import pathlib
+        import re
+        from core.prompts import MODES
+        from core.sites import list_sites
+        from tools.registry import list_tool_names
+        real = {
+            "Tools": len(list_tool_names()),
+            "Modes": len(MODES),
+            "Site%20modules": len(list_sites()),
+        }
+        text = pathlib.Path("README.md").read_text(encoding="utf-8")
+        for label, expected in real.items():
+            hits = re.findall(rf"badge/{label}-(\d+)-", text)
+            self.assertTrue(hits, f"README.md has no {label} badge")
+            for claimed in hits:
+                self.assertEqual(int(claimed), expected,
+                                 f"README badge {label}-{claimed}, real is {expected}")
+
+    def test_every_mode_row_in_readme_table(self):
+        """The README mode table is the public list; it lost `simple` once.
+
+        Each row is `| ![<mode>](...badge/-<mode>-...` so the badge name is the
+        mode name. Count the rows, then check every real mode has one.
+        """
+        import pathlib
+        import re
+        from core.prompts import MODES
+        text = pathlib.Path("README.md").read_text(encoding="utf-8")
+        rows = set(re.findall(r"^\| !\[([a-z_]+)\]\(https://img\.shields\.io/badge/-",
+                              text, re.M))
+        self.assertEqual(rows, set(MODES),
+                         f"README mode table rows {sorted(rows)} != {sorted(MODES)}")
+
+    def test_prose_mode_list_matches_modes(self):
+        """A sentence like "Six modes: `chat`, `normal`..." must list them all."""
+        import pathlib
+        import re
+        from core.prompts import MODES
+        words = {"four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8}
+        pattern = re.compile(r"\b(\w+) modes:\s*((?:`[a-z_]+`[,\s]*(?:and\s*)?)+)",
+                             re.I)
+        for path in self._docs():
+            text = pathlib.Path(path).read_text(encoding="utf-8", errors="ignore")
+            for m in pattern.finditer(text):
+                word, listing = m.group(1).lower(), m.group(2)
+                named = re.findall(r"`([a-z_]+)`", listing)
+                if word in words:
+                    self.assertEqual(words[word], len(named),
+                                     f"{path} says '{word} modes' but names "
+                                     f"{len(named)}: {named}")
+                self.assertEqual(set(named), set(MODES),
+                                 f"{path} mode list {sorted(set(named))} != "
+                                 f"{sorted(MODES)}")
+
 
 if __name__ == "__main__":
     unittest.main()

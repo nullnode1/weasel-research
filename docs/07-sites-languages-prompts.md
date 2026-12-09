@@ -147,12 +147,13 @@ back to English automatically.
 A **prompt** is the set of instructions given to the AI before it answers.
 Prompts are plain Markdown files, all in **English**.
 
-There are **7 prompt files**:
+There are **8 prompt files** — one shared base plus one per mode:
 
 | File | Purpose |
 |------|---------|
 | `base.md` | Rules shared by every mode (evidence-based, cite sources, prompt-injection defense...) |
-| `chat.md` | Chat mode strategy |
+| `simple.md` | Quick answer: small tool set, stop as soon as the question is settled |
+| `chat.md` | Chat mode strategy (multi-turn, up to 20 tool rounds) |
 | `normal.md` | Normal research strategy |
 | `site.md` | Deep site search strategy |
 | `compare.md` | Comparison strategy |
@@ -194,7 +195,7 @@ If a mode file is missing, it falls back to `normal`.
 |--------|--------|-------|------------|
 | Sites | `sites/` | 153 | add/fix a searchable site |
 | Languages | `languages/` | 50 | translate or add a language |
-| Prompts | `prompts/` | 7 | change how modes behave |
+| Prompts | `prompts/` | 8 | change how modes behave |
 
 All three are **drop-in**: add a file and it works; broken files are skipped.
 

@@ -97,6 +97,20 @@ Set the mode (each mode has a strategy) and edit the matching prompt file in
 
 ---
 
+**Q: What is the difference between Quick answer, Start research, and Chat?**
+The main menu offers three ways in:
+
+- **`1` Quick answer** — the `simple` mode. Eleven tools, **no browser**, at most
+  3 tool rounds. Fastest, and nothing is saved unless you ask.
+- **`2` Start research** — the `deep` mode in autopilot. The full tool set, and
+  every answer is saved as a report in `raporlar/`.
+- **`3` Chat** — the `chat` mode. Full tool set, up to 20 tool rounds, keeps
+  context across turns, saves only when you ask.
+
+See [Chapter 3 — Modes](03-modes.md) for the full list of seven modes.
+
+---
+
 **Q: Something failed — where is the reason?**
 Every failure carries a **reason** now (e.g. "timeout", "HTTP 403", "invalid
 JSON"). See [Chapter 10 — Troubleshooting](10-troubleshooting.md) and the

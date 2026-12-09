@@ -384,10 +384,15 @@ A mode = a prompt file + an entry in two lists.
    ```
 
 2. Add `"mymode"` to `MODES` in `core/prompts.py`.
-3. Add a display name for the mode to the language files under the key
+3. Add the mode to the relevant sets in `registry._MODE_TOOLS` (`tools/registry.py`),
+   otherwise no tool is visible to the agent in that mode.
+4. Add a display name for the mode to the language files under the key
    `"mode.mymode"` (e.g. in `languages/en.json`).
 
-The mode now appears in the mode picker and uses your prompt.
+The mode is now selectable programmatically (`ChatSession(mode="mymode")`,
+`run_agent(..., mode="mymode")`) and uses your prompt. Note that there is **no
+mode picker in the main menu** — the menu exposes only `simple` (1), `deep` (2)
+and `chat` (3). The other modes are reached from code.
 
 ---
 
