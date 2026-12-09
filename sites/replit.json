@@ -1,0 +1,12 @@
+{
+  "name": "Replit",
+  "domain": "replit.com",
+  "engine": "site",
+  "search": "https://replit.com/search?q={q}",
+  "tags": [
+    "code"
+  ],
+  "url_patterns": {
+    "search": "https://replit.com/search?q={q}"
+  }
+}

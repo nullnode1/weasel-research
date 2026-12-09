@@ -1,0 +1,17 @@
+{
+  "name": "Docker Hub",
+  "domain": "hub.docker.com",
+  "engine": "site",
+  "search": "https://hub.docker.com/search?q={q}",
+  "profile": "https://hub.docker.com/u/{u}",
+  "tags": [
+    "global",
+    "platform"
+  ],
+  "url_patterns": {
+    "search": "https://hub.docker.com/search?q={q}",
+    "profile": "https://hub.docker.com/u/{u}",
+    "image": "https://hub.docker.com/r/{owner}/{repo}",
+    "user": "https://hub.docker.com/u/{u}"
+  }
+}

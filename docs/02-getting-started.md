@@ -1,0 +1,134 @@
+# Chapter 2 — Getting Started
+
+> **Weasel Research documentation** · [Documentation index](README.md)
+
+
+This chapter walks you through your **first session** from start to finish.
+We assume you finished [Chapter 1](01-installation.md).
+
+---
+
+## Step 1 — Start the app
+
+```bash
+python3 main.py
+```
+
+You will see:
+
+1. The **WEASEL logo**.
+2. A short **boot animation** (loading security, providers, tools, languages).
+3. A **status bar** showing your provider, model, whether you have a key, and
+   your language.
+4. The **main menu**.
+
+The status bar looks like this:
+
+```text
+◆ provider DeepInfra   ● model deepseek-ai/DeepSeek-V4.1-Flash-1017   ● key ✔   ● lang EN
+```
+
+- `key ✔` means you have a working API key for the current provider.
+- `key ✘` means you still need to add one (Step 2).
+
+---
+
+## Step 2 — Add an API key
+
+An **API key** is a secret password that lets the app talk to an AI provider.
+Without it, the AI cannot think and cannot answer.
+
+1. In the main menu, type `3` and press Enter → opens **Settings**.
+2. Type `1` to choose a **provider** (or keep the default).
+3. Type `2` to enter your **API key**. Paste the key and press Enter.
+   The key is hidden while you type.
+4. Press `0` to go back.
+
+Where do I get a key?
+- Each provider's website gives you a key. See [Chapter 5 — Providers](05-providers.md).
+- If you use a **local** provider (Ollama or LM Studio), you may not need a key.
+
+> The key is saved in a private file (`~/.deep_research/user.json`) that only
+> your user account can read. See [Chapter 6](06-settings.md).
+
+---
+
+## Step 3 — Run your first research
+
+The main menu has two ways in:
+
+```text
+  1    Quick answer      ← fast: no browser window opens
+  2    Start research    ← full research, saves a report
+  3    Chat (automatic)  ← multi-turn conversation
+```
+
+1. Type `1` for a **quick answer** (recommended for a first try). It uses a small
+   tool set and never opens a browser window.
+2. Type your question, for example:
+
+   ```text
+   What is quantum computing?
+   ```
+
+3. Press Enter. A **live panel** appears showing:
+   - a spinner and the current phase ("Thinking…"),
+   - elapsed time and tool count,
+   - a token usage bar,
+   - a log of the tools the agent uses (e.g. `▸ web_search (query=...)`).
+4. When finished, the panel closes and the **answer** is shown as formatted
+   text (headings, lists, tables). Sources (URLs) are included.
+5. Type another question, or type `exit` to return to the menu.
+
+> There is **no mode picker**: the agent decides how deep to research. "Start
+> research" (`2`) saves each answer as a Markdown report; "Quick answer" (`1`) and
+> "Chat" (`3`) keep the conversation and save only when you ask
+> ("save this as a report"). See [Chapter 3 — Modes](03-modes.md).
+
+---
+
+## Step 4 — Read and save
+
+- The answer is automatically saved as a **report** file in the `raporlar/`
+  folder. The path is printed under the answer.
+- Press Enter to return to the question prompt, or press Enter on an empty line
+  to go back to the menu.
+
+To read saved reports later: main menu → `4` (Saved reports).
+
+---
+
+## The main menu
+
+| Key | Option | What it does |
+|-----|--------|--------------|
+| `1` | Start research | Pick a mode and ask a question |
+| `2` | Chat (auto) | Free conversation; remembers context across turns |
+| `3` | Settings | Provider, key, model, language, limits |
+| `4` | Saved reports | List and open saved reports |
+| `5` | Help | Show modes, tools, security tips |
+| `0` | Quit | Exit the app |
+
+To go back from any sub-screen, type `0` (or open an empty line where prompted).
+
+---
+
+## Chat vs Research
+
+- **Research** (menu `1`): you pick a **mode**, each question is answered with
+  that mode's strategy and saved as a report.
+- **Chat** (menu `2`): one continuous conversation. The agent remembers what you
+  said before, and decides on its own when to use tools. Chat is **not** saved as
+  reports. Type `exit` (or an empty line) to leave chat.
+
+---
+
+## Summary
+
+1. `python3 main.py`
+2. Settings (3) → provider (1) → key (2) → back (0)
+3. Research (1) → mode → question → read answer.
+
+---
+
+[← Previous: 01 Installation](01-installation.md) · [Documentation index](README.md) · [Next: Modes →](03-modes.md)

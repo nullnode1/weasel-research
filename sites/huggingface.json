@@ -1,0 +1,18 @@
+{
+  "name": "Hugging Face",
+  "domain": "huggingface.co",
+  "engine": "site",
+  "search": "https://huggingface.co/search/full-text?q={q}",
+  "profile": "https://huggingface.co/{u}",
+  "tags": [
+    "global",
+    "platform"
+  ],
+  "url_patterns": {
+    "search": "https://huggingface.co/search/full-text?q={q}",
+    "profile": "https://huggingface.co/{u}",
+    "model": "https://huggingface.co/{owner}/{repo}",
+    "dataset": "https://huggingface.co/datasets/{owner}/{repo}",
+    "user": "https://huggingface.co/{u}"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "Telegram",
+  "domain": "t.me",
+  "engine": "site",
+  "search": "https://t.me/search?q={q}",
+  "profile": "https://t.me/{u}",
+  "tags": [
+    "global",
+    "platform"
+  ],
+  "url_patterns": {
+    "search": "https://t.me/search?q={q}",
+    "profile": "https://t.me/{u}",
+    "channel": "https://t.me/{u}"
+  }
+}

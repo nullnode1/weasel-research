@@ -1,0 +1,13 @@
+{
+  "name": "OpenStreetMap",
+  "domain": "openstreetmap.org",
+  "engine": "site",
+  "search": "https://www.openstreetmap.org/search?query={q}",
+  "tags": [
+    "local",
+    "maps"
+  ],
+  "url_patterns": {
+    "search": "https://www.openstreetmap.org/search?query={q}"
+  }
+}

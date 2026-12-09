@@ -1,0 +1,17 @@
+{
+  "name": "GitLab",
+  "domain": "gitlab.com",
+  "engine": "site",
+  "search": "https://gitlab.com/search?search={q}",
+  "profile": "https://gitlab.com/{u}",
+  "tags": [
+    "global",
+    "platform"
+  ],
+  "url_patterns": {
+    "search": "https://gitlab.com/search?search={q}",
+    "profile": "https://gitlab.com/{u}",
+    "search_code": "https://gitlab.com/search?search={q}&scope=blobs",
+    "project": "https://gitlab.com/{owner}/{repo}"
+  }
+}

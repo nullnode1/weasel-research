@@ -1,0 +1,12 @@
+{
+  "name": "Udemy",
+  "domain": "udemy.com",
+  "engine": "site",
+  "search": "https://www.udemy.com/courses/search/?q={q}",
+  "tags": [
+    "education"
+  ],
+  "url_patterns": {
+    "search": "https://www.udemy.com/courses/search/?q={q}"
+  }
+}

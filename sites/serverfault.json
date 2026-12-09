@@ -1,0 +1,12 @@
+{
+  "name": "Server Fault",
+  "domain": "serverfault.com",
+  "engine": "site",
+  "search": "https://serverfault.com/search?q={q}",
+  "tags": [
+    "global"
+  ],
+  "url_patterns": {
+    "search": "https://serverfault.com/search?q={q}"
+  }
+}

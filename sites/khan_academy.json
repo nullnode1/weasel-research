@@ -1,0 +1,12 @@
+{
+  "name": "Khan Academy",
+  "domain": "khanacademy.org",
+  "engine": "site",
+  "search": "https://www.khanacademy.org/search?page_search_query={q}",
+  "tags": [
+    "education"
+  ],
+  "url_patterns": {
+    "search": "https://www.khanacademy.org/search?page_search_query={q}"
+  }
+}

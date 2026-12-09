@@ -1,0 +1,15 @@
+{
+  "name": "Ekşi Sözlük",
+  "domain": "eksisozluk.com",
+  "engine": "site",
+  "search": "https://eksisozluk.com/?q={q}",
+  "profile": "https://eksisozluk.com/biri/{u}",
+  "tags": [
+    "platform",
+    "tr"
+  ],
+  "url_patterns": {
+    "search": "https://eksisozluk.com/?q={q}",
+    "profile": "https://eksisozluk.com/biri/{u}"
+  }
+}

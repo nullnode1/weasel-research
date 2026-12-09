@@ -1,0 +1,47 @@
+# =============================================================================
+# tools/search_engines/bing.py - Bing HTML backend (no API key)
+# =============================================================================
+
+import base64
+from urllib.parse import urlencode, urlparse, parse_qs
+from bs4 import BeautifulSoup
+from tools.common import safe_get
+from tools.search_engines.base import SearchEngine
+
+
+def _decode_bing_url(href: str) -> str:
+    """Decode a Bing redirect URL (bing.com/ck/a?u=a1<b64>) to the real address."""
+    try:
+        if "bing.com/ck/a" not in href:
+            return href
+        qs = parse_qs(urlparse(href).query)
+        u = qs.get("u", [""])[0]
+        if u.startswith("a1"):
+            raw = u[2:] + "=" * (-len(u[2:]) % 4)
+            return base64.urlsafe_b64decode(raw).decode("utf-8", "ignore")
+    except Exception:
+        pass
+    return href
+
+
+class Bing(SearchEngine):
+    NAME = "bing"
+
+    def search(self, query: str, count: int = 5) -> list:
+        out = []
+        try:
+            url = "https://www.bing.com/search?" + urlencode({"q": query, "count": count})
+            resp = safe_get(url)
+            if resp is not None and resp.status_code == 200:
+                soup = BeautifulSoup(resp.text, "html.parser")
+                for li in soup.select("li.b_algo")[:count]:
+                    a = li.select_one("h2 a")
+                    p = li.select_one("p")
+                    if not a:
+                        continue
+                    out.append(self.result(a.get_text(strip=True),
+                                           _decode_bing_url(a.get("href", "")),
+                                           p.get_text(strip=True) if p else ""))
+        except Exception:
+            pass
+        return out

@@ -1,0 +1,12 @@
+{
+  "name": "PubMed Central",
+  "domain": "ncbi.nlm.nih.gov",
+  "engine": "site",
+  "search": "https://www.ncbi.nlm.nih.gov/search/all/?term={q}",
+  "tags": [
+    "papers"
+  ],
+  "url_patterns": {
+    "search": "https://www.ncbi.nlm.nih.gov/search/all/?term={q}"
+  }
+}

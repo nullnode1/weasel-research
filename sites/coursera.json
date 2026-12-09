@@ -1,0 +1,12 @@
+{
+  "name": "Coursera",
+  "domain": "coursera.org",
+  "engine": "site",
+  "search": "https://www.coursera.org/search?query={q}",
+  "tags": [
+    "education"
+  ],
+  "url_patterns": {
+    "search": "https://www.coursera.org/search?query={q}"
+  }
+}

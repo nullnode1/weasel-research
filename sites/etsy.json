@@ -1,0 +1,14 @@
+{
+  "name": "Etsy",
+  "domain": "etsy.com",
+  "engine": "site",
+  "search": "https://www.etsy.com/search?q={q}",
+  "tags": [
+    "shopping"
+  ],
+  "url_patterns": {
+    "search": "https://www.etsy.com/search?q={q}",
+    "search_sorted": "https://www.etsy.com/search?q={q}&order={sort}",
+    "shop": "https://www.etsy.com/shop/{u}"
+  }
+}

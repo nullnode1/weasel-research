@@ -1,0 +1,12 @@
+{
+  "name": "JSTOR",
+  "domain": "jstor.org",
+  "engine": "site",
+  "search": "https://www.jstor.org/action/doBasicSearch?Query={q}",
+  "tags": [
+    "papers"
+  ],
+  "url_patterns": {
+    "search": "https://www.jstor.org/action/doBasicSearch?Query={q}"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "Last.fm",
+  "domain": "last.fm",
+  "engine": "site",
+  "search": "https://www.last.fm/search?q={q}",
+  "tags": [
+    "music"
+  ],
+  "url_patterns": {
+    "search": "https://www.last.fm/search?q={q}"
+  }
+}

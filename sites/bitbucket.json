@@ -1,0 +1,15 @@
+{
+  "name": "Bitbucket",
+  "domain": "bitbucket.org",
+  "engine": "site",
+  "search": "https://bitbucket.org/repo/all?name={q}",
+  "profile": "https://bitbucket.org/{u}",
+  "tags": [
+    "global",
+    "platform"
+  ],
+  "url_patterns": {
+    "search": "https://bitbucket.org/repo/all?name={q}",
+    "profile": "https://bitbucket.org/{u}"
+  }
+}

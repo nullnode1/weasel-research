@@ -1,0 +1,17 @@
+{
+  "name": "X (Twitter)",
+  "domain": "x.com",
+  "engine": "site",
+  "search": "https://x.com/search?q={q}",
+  "profile": "https://x.com/{u}",
+  "tags": [
+    "global",
+    "platform"
+  ],
+  "url_patterns": {
+    "search": "https://x.com/search?q={q}",
+    "profile": "https://x.com/{u}",
+    "search_sorted": "https://x.com/search?q={q}&f={sort}",
+    "user": "https://x.com/{u}"
+  }
+}

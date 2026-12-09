@@ -1,0 +1,15 @@
+{
+  "name": "Uludağ Sözlük",
+  "domain": "uludagsozluk.com",
+  "engine": "site",
+  "search": "https://www.uludagsozluk.com/?q={q}",
+  "profile": "https://www.uludagsozluk.com/user/{u}",
+  "tags": [
+    "platform",
+    "tr"
+  ],
+  "url_patterns": {
+    "search": "https://www.uludagsozluk.com/?q={q}",
+    "profile": "https://www.uludagsozluk.com/user/{u}"
+  }
+}

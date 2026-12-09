@@ -1,0 +1,12 @@
+{
+  "name": "Linux.org",
+  "domain": "linux.org",
+  "engine": "site",
+  "search": "https://www.linux.org/search/?q={q}",
+  "tags": [
+    "forum"
+  ],
+  "url_patterns": {
+    "search": "https://www.linux.org/search/?q={q}"
+  }
+}

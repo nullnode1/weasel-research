@@ -1,0 +1,21 @@
+{
+  "name": "Hepsiburada",
+  "domain": "hepsiburada.com",
+  "engine": "site",
+  "search": "https://www.hepsiburada.com/ara?q={q}",
+  "tags": ["shopping", "tr"],
+  "notes": "Large Turkish marketplace. Listings are JavaScript-rendered; read with open_browser_session.",
+  "url_patterns": {
+    "search": "https://www.hepsiburada.com/ara?q={q}",
+    "search_sorted_price": "https://www.hepsiburada.com/ara?q={q}&siralama=artanfiyat",
+    "search_price_range": "https://www.hepsiburada.com/ara?q={q}&fiyat={min_price}-{max_price}"
+  },
+  "examples": {
+    "samsung_phones_cheapest": "https://www.hepsiburada.com/ara?q=samsung+telefon&siralama=artanfiyat"
+  },
+  "sort_values": {"artanfiyat": "price ascending", "azalanfiyat": "price descending"},
+  "warnings": [
+    "Cart/coupon prices are invisible in the text layer - never claim them.",
+    "siralama=artanfiyat sorts by ascending price."
+  ]
+}

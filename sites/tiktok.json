@@ -1,0 +1,17 @@
+{
+  "name": "TikTok",
+  "domain": "tiktok.com",
+  "engine": "site",
+  "search": "https://www.tiktok.com/search?q={q}",
+  "profile": "https://www.tiktok.com/@{u}",
+  "tags": [
+    "global",
+    "platform"
+  ],
+  "url_patterns": {
+    "search": "https://www.tiktok.com/search?q={q}",
+    "profile": "https://www.tiktok.com/@{u}",
+    "user": "https://www.tiktok.com/@{u}",
+    "tag": "https://www.tiktok.com/tag/{tag}"
+  }
+}

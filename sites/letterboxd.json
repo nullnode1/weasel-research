@@ -1,0 +1,17 @@
+{
+  "name": "Letterboxd",
+  "domain": "letterboxd.com",
+  "engine": "site",
+  "search": "https://letterboxd.com/search/{q}/",
+  "profile": "https://letterboxd.com/{u}/",
+  "tags": [
+    "global",
+    "platform"
+  ],
+  "url_patterns": {
+    "search": "https://letterboxd.com/search/{q}/",
+    "profile": "https://letterboxd.com/{u}/",
+    "film": "https://letterboxd.com/film/{slug}/",
+    "user": "https://letterboxd.com/{u}/"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "Unsplash",
+  "domain": "unsplash.com",
+  "engine": "site",
+  "search": "https://unsplash.com/s/photos/{q}",
+  "tags": [
+    "media"
+  ],
+  "url_patterns": {
+    "search": "https://unsplash.com/s/photos/{q}"
+  }
+}

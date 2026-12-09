@@ -1,0 +1,18 @@
+{
+  "name": "YouTube",
+  "domain": "youtube.com",
+  "engine": "site",
+  "search": "https://www.youtube.com/results?search_query={q}",
+  "profile": "https://www.youtube.com/@{u}",
+  "tags": [
+    "global",
+    "platform"
+  ],
+  "url_patterns": {
+    "search": "https://www.youtube.com/results?search_query={q}",
+    "profile": "https://www.youtube.com/@{u}",
+    "search_sorted": "https://www.youtube.com/results?search_query={q}&sp={sort}",
+    "channel": "https://www.youtube.com/@{u}",
+    "video": "https://www.youtube.com/watch?v={id}"
+  }
+}

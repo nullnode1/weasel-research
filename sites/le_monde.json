@@ -1,0 +1,12 @@
+{
+  "name": "Le Monde",
+  "domain": "lemonde.fr",
+  "engine": "site",
+  "search": "https://www.lemonde.fr/recherche/?search_keywords={q}",
+  "tags": [
+    "news"
+  ],
+  "url_patterns": {
+    "search": "https://www.lemonde.fr/recherche/?search_keywords={q}"
+  }
+}

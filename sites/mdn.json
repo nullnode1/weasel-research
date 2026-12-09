@@ -1,0 +1,13 @@
+{
+  "name": "MDN",
+  "domain": "developer.mozilla.org",
+  "engine": "site",
+  "search": "https://developer.mozilla.org/en-US/search?q={q}",
+  "tags": [
+    "docs",
+    "tech"
+  ],
+  "url_patterns": {
+    "search": "https://developer.mozilla.org/en-US/search?q={q}"
+  }
+}

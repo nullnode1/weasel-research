@@ -1,0 +1,13 @@
+{
+  "name": "Semantic Scholar",
+  "domain": "semanticscholar.org",
+  "engine": "site",
+  "search": "https://www.semanticscholar.org/search?q={q}",
+  "tags": [
+    "global"
+  ],
+  "url_patterns": {
+    "search": "https://www.semanticscholar.org/search?q={q}",
+    "paper": "https://www.semanticscholar.org/paper/{id}"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "npm",
+  "domain": "npmjs.com",
+  "engine": "site",
+  "search": "https://www.npmjs.com/search?q={q}",
+  "profile": "https://www.npmjs.com/~{u}",
+  "tags": [
+    "global",
+    "platform"
+  ],
+  "url_patterns": {
+    "search": "https://www.npmjs.com/search?q={q}",
+    "profile": "https://www.npmjs.com/~{u}",
+    "package": "https://www.npmjs.com/package/{name}",
+    "user_packages": "https://www.npmjs.com/~{u}"
+  }
+}

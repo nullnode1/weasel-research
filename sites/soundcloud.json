@@ -1,0 +1,17 @@
+{
+  "name": "SoundCloud",
+  "domain": "soundcloud.com",
+  "engine": "site",
+  "search": "https://soundcloud.com/search?q={q}",
+  "profile": "https://soundcloud.com/{u}",
+  "tags": [
+    "global",
+    "platform"
+  ],
+  "url_patterns": {
+    "search": "https://soundcloud.com/search?q={q}",
+    "profile": "https://soundcloud.com/{u}",
+    "user": "https://soundcloud.com/{u}",
+    "tag": "https://soundcloud.com/tags/{tag}"
+  }
+}

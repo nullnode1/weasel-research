@@ -1,0 +1,23 @@
+{
+  "name": "Trendyol",
+  "domain": "trendyol.com",
+  "engine": "site",
+  "search": "https://www.trendyol.com/sr?q={q}",
+  "tags": ["shopping", "tr"],
+  "notes": "Large Turkish marketplace. Product listings are JavaScript-rendered; read with open_browser_session.",
+  "url_patterns": {
+    "search": "https://www.trendyol.com/sr?q={q}",
+    "search_sorted_price": "https://www.trendyol.com/sr?q={q}&sst=PRICE_BY_ASC",
+    "search_price_range": "https://www.trendyol.com/sr?q={q}&price={min_price}-{max_price}",
+    "category_sorted": "https://www.trendyol.com/{category}?sst=PRICE_BY_ASC"
+  },
+  "examples": {
+    "samsung_phones_cheapest": "https://www.trendyol.com/sr?q=samsung%20telefon&sst=PRICE_BY_ASC",
+    "phones_under_50000": "https://www.trendyol.com/sr?q=telefon&price=0-50000"
+  },
+  "sort_values": {"PRICE_BY_ASC": "price ascending", "PRICE_BY_DESC": "price descending"},
+  "warnings": [
+    "Trendyol shows a seller/marketplace price; cart coupon prices are invisible.",
+    "sst is the sort parameter; price=min-max is the price filter."
+  ]
+}

@@ -1,0 +1,18 @@
+# ---------------------------------------------------------------------------
+# Deep Research CLI - gerekli paketler / required packages
+# Kurulum / install:  pip install -r requirements.txt
+# ---------------------------------------------------------------------------
+rich>=13.7.0          # Canlı terminal GUI / live terminal GUI
+requests>=2.31.0      # HTTP istekleri / HTTP requests
+beautifulsoup4>=4.12.0  # HTML ayrıştırma / HTML parsing
+
+# ---------------------------------------------------------------------------
+# OPSİYONEL / OPTIONAL — insan-destekli tarayıcı (browser_fetch aracı)
+# CAPTCHA/Cloudflare korumalı sayfalar için görünür tarayıcı açan araç içindir.
+# Bot korumasını ATLATMAZ: doğrulamayı kullanıcı kendi çözer.
+# Kurulum / install:
+#     pip install playwright
+#     playwright install chromium
+# Kurulu değilse uygulama çalışır; yalnızca browser_fetch kurulum talimatı verir.
+# playwright>=1.40.0
+# ---------------------------------------------------------------------------

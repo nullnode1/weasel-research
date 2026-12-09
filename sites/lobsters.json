@@ -1,0 +1,16 @@
+{
+  "name": "Lobsters",
+  "domain": "lobste.rs",
+  "engine": "site",
+  "search": "https://lobste.rs/search?q={q}",
+  "profile": "https://lobste.rs/~{u}",
+  "tags": [
+    "global",
+    "platform"
+  ],
+  "url_patterns": {
+    "search": "https://lobste.rs/search?q={q}",
+    "profile": "https://lobste.rs/~{u}",
+    "user": "https://lobste.rs/~{u}"
+  }
+}

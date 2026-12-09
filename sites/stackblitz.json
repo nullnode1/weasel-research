@@ -1,0 +1,12 @@
+{
+  "name": "StackBlitz",
+  "domain": "stackblitz.com",
+  "engine": "site",
+  "search": "https://stackblitz.com/search?q={q}",
+  "tags": [
+    "code"
+  ],
+  "url_patterns": {
+    "search": "https://stackblitz.com/search?q={q}"
+  }
+}

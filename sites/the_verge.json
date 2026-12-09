@@ -1,0 +1,13 @@
+{
+  "name": "The Verge",
+  "domain": "theverge.com",
+  "engine": "site",
+  "search": "https://www.theverge.com/search?q={q}",
+  "tags": [
+    "news",
+    "tech"
+  ],
+  "url_patterns": {
+    "search": "https://www.theverge.com/search?q={q}"
+  }
+}

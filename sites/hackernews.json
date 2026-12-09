@@ -1,0 +1,18 @@
+{
+  "name": "Hacker News",
+  "domain": "news.ycombinator.com",
+  "engine": "site",
+  "search": "https://hn.algolia.com/?q={q}",
+  "profile": "https://news.ycombinator.com/user?id={u}",
+  "tags": [
+    "global",
+    "platform"
+  ],
+  "url_patterns": {
+    "search": "https://hn.algolia.com/?q={q}",
+    "profile": "https://news.ycombinator.com/user?id={u}",
+    "item": "https://news.ycombinator.com/item?id={id}",
+    "user": "https://news.ycombinator.com/user?id={u}",
+    "search_sorted": "https://hn.algolia.com/?q={q}&s=date"
+  }
+}

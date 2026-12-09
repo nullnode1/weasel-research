@@ -1,0 +1,17 @@
+{
+  "name": "Medium",
+  "domain": "medium.com",
+  "engine": "site",
+  "search": "https://medium.com/search?q={q}",
+  "profile": "https://medium.com/@{u}",
+  "tags": [
+    "global",
+    "platform"
+  ],
+  "url_patterns": {
+    "search": "https://medium.com/search?q={q}",
+    "profile": "https://medium.com/@{u}",
+    "tag": "https://medium.com/tag/{tag}",
+    "user": "https://medium.com/@{u}"
+  }
+}

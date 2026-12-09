@@ -1,0 +1,23 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+raporlar/
+*.log
+.DS_Store
+
+# Tests ARE shipped: the suite is the project's safety net (298 tests) and the
+# remote repository already publishes it. Keep them in version control so a
+# regression is visible in review. The one rule still applies: no personal data
+# in fixtures (use example.com / alice / testuser), and `raporlar/` stays out.
+
+# Python packaging / build
+*.egg-info/
+build/
+dist/
+*.bak
+
+# Editors
+.idea/
+.vscode/

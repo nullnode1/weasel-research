@@ -1,0 +1,14 @@
+{
+  "name": "Indeed",
+  "domain": "indeed.com",
+  "engine": "site",
+  "search": "https://www.indeed.com/jobs?q={q}",
+  "tags": [
+    "jobs"
+  ],
+  "url_patterns": {
+    "search": "https://www.indeed.com/jobs?q={q}",
+    "search_location": "https://www.indeed.com/jobs?q={q}&l={location}",
+    "job": "https://www.indeed.com/viewjob?jk={id}"
+  }
+}

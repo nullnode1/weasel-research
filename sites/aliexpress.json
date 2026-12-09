@@ -1,0 +1,13 @@
+{
+  "name": "AliExpress",
+  "domain": "aliexpress.com",
+  "engine": "site",
+  "search": "https://www.aliexpress.com/wholesale?SearchText={q}",
+  "tags": [
+    "shopping"
+  ],
+  "url_patterns": {
+    "search": "https://www.aliexpress.com/wholesale?SearchText={q}",
+    "search_sorted": "https://www.aliexpress.com/w/wholesale-{q}.html?SortType={sort}"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "SSRN",
+  "domain": "ssrn.com",
+  "engine": "site",
+  "search": "https://papers.ssrn.com/sol3/results.cfm?txtKey_Words={q}",
+  "tags": [
+    "papers"
+  ],
+  "url_patterns": {
+    "search": "https://papers.ssrn.com/sol3/results.cfm?txtKey_Words={q}"
+  }
+}

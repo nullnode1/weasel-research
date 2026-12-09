@@ -1,0 +1,29 @@
+{
+  "name": "Cimri",
+  "domain": "cimri.com",
+  "engine": "site",
+  "search": "https://www.cimri.com/arama?q={q}",
+  "tags": [
+    "shopping",
+    "price_compare",
+    "tr"
+  ],
+  "notes": "Turkish price-comparison engine (like Akakce). Product cards are JavaScript-rendered: use open_browser_session + session_read, not read_page.",
+  "url_patterns": {
+    "search": "https://www.cimri.com/arama?q={q}",
+    "category": "https://www.cimri.com/{category}",
+    "category_sorted": "https://www.cimri.com/{category}?sortBy={sort}"
+  },
+  "examples": {
+    "phones": "https://www.cimri.com/cep-telefonlari"
+  },
+  "known_categories": {
+    "cep-telefonlari": "Cell phones",
+    "tabletler": "Tablets",
+    "bilgisayarlar": "Computers"
+  },
+  "warnings": [
+    "Checkout/coupon prices are not in the text layer - never claim them.",
+    "Pagination: the listing shows a limited number of cards first."
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "name": "Spotify",
+  "domain": "spotify.com",
+  "engine": "site",
+  "search": "https://open.spotify.com/search/{q}",
+  "profile": "https://open.spotify.com/user/{u}",
+  "tags": [
+    "global",
+    "platform"
+  ],
+  "url_patterns": {
+    "search": "https://open.spotify.com/search/{q}",
+    "profile": "https://open.spotify.com/user/{u}",
+    "track": "https://open.spotify.com/track/{id}",
+    "album": "https://open.spotify.com/album/{id}",
+    "artist": "https://open.spotify.com/artist/{id}",
+    "playlist": "https://open.spotify.com/playlist/{id}"
+  }
+}

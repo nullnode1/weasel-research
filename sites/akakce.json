@@ -1,0 +1,48 @@
+{
+  "name": "Akakce",
+  "domain": "akakce.com",
+  "engine": "site",
+  "search": "https://www.akakce.com/arama/?q={q}",
+  "tags": [
+    "shopping",
+    "price_compare",
+    "tr"
+  ],
+  "notes": "Turkish price-comparison engine (aggregates n11/Trendyol/Hepsiburada/Amazon sellers). Product CARDS are loaded with JavaScript, so read them with open_browser_session + session_read (Playwright), not read_page.",
+  "url_patterns": {
+    "search": "https://www.akakce.com/arama/?q={q}",
+    "category": "https://www.akakce.com/{category}.html",
+    "category_with_filters": "https://www.akakce.com/{category}.html/{brand_id},{min_price}-{max_price}tl",
+    "category_sorted": "https://www.akakce.com/{category}.html?sort={sort}",
+    "category_filters_sorted": "https://www.akakce.com/{category}.html/{brand_id},{min_price}-{max_price}tl?sort={sort}",
+    "product": "https://www.akakce.com/{category}/en-ucuz-{slug}-fiyati,{product_id}.html"
+  },
+  "examples": {
+    "samsung_phones_under_50000": "https://www.akakce.com/cep-telefonu.html/139593,1150-50000tl",
+    "samsung_phones_under_50000_sorted": "https://www.akakce.com/cep-telefonu.html/139593,1150-50000tl?sort=1"
+  },
+  "known_categories": {
+    "cep-telefonu": "Cell phones",
+    "tablet": "Tablets",
+    "bilgisayar": "Computers",
+    "televizyon": "TVs",
+    "kulaklik": "Headphones"
+  },
+  "known_brand_ids": {
+    "samsung": "139593",
+    "apple": "1150",
+    "xiaomi": "9546",
+    "huawei": "7368",
+    "oppo": "23170"
+  },
+  "sort_values": {
+    "1": "price ascending (cheapest first)",
+    "2": "price descending"
+  },
+  "warnings": [
+    "The {brand_id},{min_price}-{max_price}tl path segment is a FILTER: leave max_price empty for no upper limit (e.g. /139593,1150-tl).",
+    "Sellers list is inside the product page; the category page only shows one lowest price per model.",
+    "Discount / coupon ('sepette') prices are NOT visible in the text layer - never claim a checkout price.",
+    "Category page shows ~30 cards first; the rest needs pagination."
+  ]
+}

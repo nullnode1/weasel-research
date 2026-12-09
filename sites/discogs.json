@@ -1,0 +1,14 @@
+{
+  "name": "Discogs",
+  "domain": "discogs.com",
+  "engine": "site",
+  "search": "https://www.discogs.com/search/?q={q}",
+  "tags": [
+    "music"
+  ],
+  "url_patterns": {
+    "search": "https://www.discogs.com/search/?q={q}",
+    "artist": "https://www.discogs.com/artist/{id}",
+    "release": "https://www.discogs.com/release/{id}"
+  }
+}

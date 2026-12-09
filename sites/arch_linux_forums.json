@@ -1,0 +1,12 @@
+{
+  "name": "Arch Linux Forums",
+  "domain": "bbs.archlinux.org",
+  "engine": "site",
+  "search": "https://bbs.archlinux.org/search.php?action=search&keywords={q}",
+  "tags": [
+    "forum"
+  ],
+  "url_patterns": {
+    "search": "https://bbs.archlinux.org/search.php?action=search&keywords={q}"
+  }
+}

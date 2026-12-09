@@ -1,0 +1,12 @@
+{
+  "name": "Yandex",
+  "domain": "yandex.com",
+  "engine": "site",
+  "search": "https://yandex.com/search/?text={q}",
+  "tags": [
+    "searchengine"
+  ],
+  "url_patterns": {
+    "search": "https://yandex.com/search/?text={q}"
+  }
+}
