@@ -1,0 +1,17 @@
+{
+  "name": "crates.io",
+  "domain": "crates.io",
+  "engine": "site",
+  "search": "https://crates.io/search?q={q}",
+  "profile": "https://crates.io/users/{u}",
+  "tags": [
+    "global",
+    "platform"
+  ],
+  "url_patterns": {
+    "search": "https://crates.io/search?q={q}",
+    "profile": "https://crates.io/users/{u}",
+    "crate": "https://crates.io/crates/{name}",
+    "user": "https://crates.io/users/{u}"
+  }
+}

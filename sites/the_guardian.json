@@ -1,0 +1,12 @@
+{
+  "name": "The Guardian",
+  "domain": "theguardian.com",
+  "engine": "site",
+  "search": "https://www.theguardian.com/uk/search?q={q}",
+  "tags": [
+    "news"
+  ],
+  "url_patterns": {
+    "search": "https://www.theguardian.com/uk/search?q={q}"
+  }
+}

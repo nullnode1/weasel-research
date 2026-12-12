@@ -1,0 +1,12 @@
+{
+  "name": "Wiktionary",
+  "domain": "wiktionary.org",
+  "engine": "site",
+  "search": "https://en.wiktionary.org/w/index.php?search={q}",
+  "tags": [
+    "wiki"
+  ],
+  "url_patterns": {
+    "search": "https://en.wiktionary.org/w/index.php?search={q}"
+  }
+}

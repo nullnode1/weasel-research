@@ -1,0 +1,12 @@
+{
+  "name": "Flickr",
+  "domain": "flickr.com",
+  "engine": "site",
+  "search": "https://www.flickr.com/search/?text={q}",
+  "tags": [
+    "media"
+  ],
+  "url_patterns": {
+    "search": "https://www.flickr.com/search/?text={q}"
+  }
+}

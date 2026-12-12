@@ -1,0 +1,13 @@
+{
+  "name": "The Register",
+  "domain": "theregister.com",
+  "engine": "site",
+  "search": "https://www.theregister.com/search/?q={q}",
+  "tags": [
+    "news",
+    "tech"
+  ],
+  "url_patterns": {
+    "search": "https://www.theregister.com/search/?q={q}"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "Habr",
+  "domain": "habr.com",
+  "engine": "site",
+  "search": "https://habr.com/en/search/?q={q}",
+  "tags": [
+    "forum"
+  ],
+  "url_patterns": {
+    "search": "https://habr.com/en/search/?q={q}"
+  }
+}

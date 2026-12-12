@@ -1,0 +1,20 @@
+{
+  "name": "GitHub",
+  "domain": "github.com",
+  "engine": "site",
+  "search": "https://github.com/search?q={q}",
+  "profile": "https://github.com/{u}",
+  "tags": [
+    "global",
+    "platform"
+  ],
+  "url_patterns": {
+    "search": "https://github.com/search?q={q}",
+    "profile": "https://github.com/{u}",
+    "search_code": "https://github.com/search?q={q}&type=code",
+    "search_repos": "https://github.com/search?q={q}&type=repositories",
+    "search_issues": "https://github.com/search?q={q}&type=issues",
+    "user_repos": "https://github.com/{u}?tab=repositories",
+    "repo": "https://github.com/{owner}/{repo}"
+  }
+}

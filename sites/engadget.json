@@ -1,0 +1,13 @@
+{
+  "name": "Engadget",
+  "domain": "engadget.com",
+  "engine": "site",
+  "search": "https://www.engadget.com/search/?q={q}",
+  "tags": [
+    "news",
+    "tech"
+  ],
+  "url_patterns": {
+    "search": "https://www.engadget.com/search/?q={q}"
+  }
+}

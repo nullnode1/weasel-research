@@ -1,0 +1,12 @@
+{
+  "name": "Searx",
+  "domain": "searx.be",
+  "engine": "site",
+  "search": "https://searx.be/search?q={q}",
+  "tags": [
+    "searchengine"
+  ],
+  "url_patterns": {
+    "search": "https://searx.be/search?q={q}"
+  }
+}

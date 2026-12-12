@@ -1,0 +1,17 @@
+{
+  "name": "Steam",
+  "domain": "steamcommunity.com",
+  "engine": "site",
+  "search": "https://steamcommunity.com/search/users/?q={q}",
+  "profile": "https://steamcommunity.com/id/{u}",
+  "tags": [
+    "global",
+    "platform"
+  ],
+  "url_patterns": {
+    "search": "https://steamcommunity.com/search/users/?q={q}",
+    "profile": "https://steamcommunity.com/id/{u}",
+    "user": "https://steamcommunity.com/id/{u}",
+    "app": "https://store.steampowered.com/app/{id}/"
+  }
+}

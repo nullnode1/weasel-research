@@ -1,0 +1,12 @@
+{
+  "name": "Kickstarter",
+  "domain": "kickstarter.com",
+  "engine": "site",
+  "search": "https://www.kickstarter.com/discover/advanced?term={q}",
+  "tags": [
+    "funding"
+  ],
+  "url_patterns": {
+    "search": "https://www.kickstarter.com/discover/advanced?term={q}"
+  }
+}

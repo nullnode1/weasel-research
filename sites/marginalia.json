@@ -1,0 +1,12 @@
+{
+  "name": "Marginalia",
+  "domain": "search.marginalia.nu",
+  "engine": "site",
+  "search": "https://search.marginalia.nu/search?query={q}",
+  "tags": [
+    "searchengine"
+  ],
+  "url_patterns": {
+    "search": "https://search.marginalia.nu/search?query={q}"
+  }
+}

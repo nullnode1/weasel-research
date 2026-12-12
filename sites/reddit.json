@@ -1,0 +1,18 @@
+{
+  "name": "Reddit",
+  "domain": "reddit.com",
+  "engine": "site",
+  "search": "https://www.reddit.com/search/?q={q}",
+  "profile": "https://www.reddit.com/user/{u}",
+  "tags": [
+    "global",
+    "platform"
+  ],
+  "url_patterns": {
+    "search": "https://www.reddit.com/search/?q={q}",
+    "profile": "https://www.reddit.com/user/{u}",
+    "search_sorted": "https://www.reddit.com/search/?q={q}&sort={sort}",
+    "subreddit": "https://www.reddit.com/r/{subreddit}",
+    "user_posts": "https://www.reddit.com/user/{u}/submitted"
+  }
+}

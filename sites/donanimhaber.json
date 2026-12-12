@@ -1,0 +1,15 @@
+{
+  "name": "Donanım Haber",
+  "domain": "donanimhaber.com",
+  "engine": "site",
+  "search": "https://www.donanimhaber.com/arama?q={q}",
+  "profile": "https://www.donanimhaber.com/profil/{u}",
+  "tags": [
+    "platform",
+    "tr"
+  ],
+  "url_patterns": {
+    "search": "https://www.donanimhaber.com/arama?q={q}",
+    "profile": "https://www.donanimhaber.com/profil/{u}"
+  }
+}

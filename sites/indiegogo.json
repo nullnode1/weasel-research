@@ -1,0 +1,12 @@
+{
+  "name": "Indiegogo",
+  "domain": "indiegogo.com",
+  "engine": "site",
+  "search": "https://www.indiegogo.com/explore?q={q}",
+  "tags": [
+    "funding"
+  ],
+  "url_patterns": {
+    "search": "https://www.indiegogo.com/explore?q={q}"
+  }
+}

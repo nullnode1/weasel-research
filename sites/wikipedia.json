@@ -1,0 +1,14 @@
+{
+  "name": "Wikipedia",
+  "domain": "wikipedia.org",
+  "engine": "site",
+  "search": "https://en.wikipedia.org/w/index.php?search={q}",
+  "tags": [
+    "global"
+  ],
+  "url_patterns": {
+    "search": "https://en.wikipedia.org/w/index.php?search={q}",
+    "article": "https://en.wikipedia.org/wiki/{title}",
+    "search_lang": "https://{lang}.wikipedia.org/w/index.php?search={q}"
+  }
+}

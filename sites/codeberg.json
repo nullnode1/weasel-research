@@ -1,0 +1,17 @@
+{
+  "name": "Codeberg",
+  "domain": "codeberg.org",
+  "engine": "site",
+  "search": "https://codeberg.org/explore/repos?q={q}",
+  "tags": [
+    "code",
+    "platform"
+  ],
+  "profile": "https://codeberg.org/{u}",
+  "url_patterns": {
+    "search": "https://codeberg.org/explore/repos?q={q}",
+    "profile": "https://codeberg.org/{u}",
+    "user": "https://codeberg.org/{u}",
+    "repo": "https://codeberg.org/{owner}/{repo}"
+  }
+}

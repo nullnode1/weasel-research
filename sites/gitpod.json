@@ -1,0 +1,12 @@
+{
+  "name": "Gitpod",
+  "domain": "gitpod.io",
+  "engine": "site",
+  "search": "https://gitpod.io/#search/{q}",
+  "tags": [
+    "code"
+  ],
+  "url_patterns": {
+    "search": "https://gitpod.io/#search/{q}"
+  }
+}

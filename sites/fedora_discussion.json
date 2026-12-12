@@ -1,0 +1,12 @@
+{
+  "name": "Fedora Discussion",
+  "domain": "discussion.fedoraproject.org",
+  "engine": "site",
+  "search": "https://discussion.fedoraproject.org/search?q={q}",
+  "tags": [
+    "forum"
+  ],
+  "url_patterns": {
+    "search": "https://discussion.fedoraproject.org/search?q={q}"
+  }
+}

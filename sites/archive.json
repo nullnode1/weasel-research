@@ -1,0 +1,14 @@
+{
+  "name": "Internet Archive",
+  "domain": "archive.org",
+  "engine": "site",
+  "search": "https://archive.org/search?query={q}",
+  "tags": [
+    "global"
+  ],
+  "url_patterns": {
+    "search": "https://archive.org/search?query={q}",
+    "search_sorted": "https://archive.org/search?query={q}&sort={sort}",
+    "item": "https://archive.org/details/{id}"
+  }
+}

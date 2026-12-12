@@ -1,0 +1,14 @@
+{
+  "name": "eBay",
+  "domain": "ebay.com",
+  "engine": "site",
+  "search": "https://www.ebay.com/sch/i.html?_nkw={q}",
+  "tags": [
+    "shopping"
+  ],
+  "url_patterns": {
+    "search": "https://www.ebay.com/sch/i.html?_nkw={q}",
+    "search_sorted": "https://www.ebay.com/sch/i.html?_nkw={q}&_sop={sort}",
+    "search_price_range": "https://www.ebay.com/sch/i.html?_nkw={q}&_udlo={min_price}&_udhi={max_price}"
+  }
+}

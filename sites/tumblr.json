@@ -1,0 +1,16 @@
+{
+  "name": "Tumblr",
+  "domain": "tumblr.com",
+  "engine": "site",
+  "search": "https://www.tumblr.com/search/{q}",
+  "profile": "https://{u}.tumblr.com",
+  "tags": [
+    "global",
+    "platform"
+  ],
+  "url_patterns": {
+    "search": "https://www.tumblr.com/search/{q}",
+    "profile": "https://{u}.tumblr.com",
+    "blog": "https://{u}.tumblr.com"
+  }
+}

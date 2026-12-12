@@ -1,0 +1,12 @@
+{
+  "name": "XDA Forums",
+  "domain": "xdaforums.com",
+  "engine": "site",
+  "search": "https://xdaforums.com/search/?q={q}",
+  "tags": [
+    "forum"
+  ],
+  "url_patterns": {
+    "search": "https://xdaforums.com/search/?q={q}"
+  }
+}

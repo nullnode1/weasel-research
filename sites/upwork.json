@@ -1,0 +1,13 @@
+{
+  "name": "Upwork",
+  "domain": "upwork.com",
+  "engine": "site",
+  "search": "https://www.upwork.com/nx/search/talent/?q={q}",
+  "tags": [
+    "jobs"
+  ],
+  "url_patterns": {
+    "search": "https://www.upwork.com/nx/search/talent/?q={q}",
+    "freelancer": "https://www.upwork.com/freelancers/{u}"
+  }
+}

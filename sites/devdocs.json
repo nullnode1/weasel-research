@@ -1,0 +1,13 @@
+{
+  "name": "DevDocs",
+  "domain": "devdocs.io",
+  "engine": "site",
+  "search": "https://devdocs.io/#q={q}",
+  "tags": [
+    "docs",
+    "tech"
+  ],
+  "url_patterns": {
+    "search": "https://devdocs.io/#q={q}"
+  }
+}

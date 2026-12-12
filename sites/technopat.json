@@ -1,0 +1,15 @@
+{
+  "name": "Technopat Sosyal",
+  "domain": "technopat.net",
+  "engine": "site",
+  "search": "https://www.technopat.net/sosyal/ara?q={q}",
+  "profile": "https://www.technopat.net/sosyal/uye/{u}",
+  "tags": [
+    "platform",
+    "tr"
+  ],
+  "url_patterns": {
+    "search": "https://www.technopat.net/sosyal/ara?q={q}",
+    "profile": "https://www.technopat.net/sosyal/uye/{u}"
+  }
+}

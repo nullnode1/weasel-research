@@ -1,0 +1,15 @@
+{
+  "name": "Amazon",
+  "domain": "amazon.com",
+  "engine": "site",
+  "search": "https://www.amazon.com/s?k={q}",
+  "tags": [
+    "shopping"
+  ],
+  "url_patterns": {
+    "search": "https://www.amazon.com/s?k={q}",
+    "search_sorted": "https://www.amazon.com/s?k={q}&s={sort}",
+    "search_price_range": "https://www.amazon.com/s?k={q}&low-price={min_price}&high-price={max_price}",
+    "product": "https://www.amazon.com/dp/{asin}"
+  }
+}

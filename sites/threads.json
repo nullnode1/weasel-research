@@ -1,0 +1,16 @@
+{
+  "name": "Threads",
+  "domain": "threads.net",
+  "engine": "site",
+  "search": "https://www.threads.net/search?q={q}",
+  "profile": "https://www.threads.net/@{u}",
+  "tags": [
+    "global",
+    "platform"
+  ],
+  "url_patterns": {
+    "search": "https://www.threads.net/search?q={q}",
+    "profile": "https://www.threads.net/@{u}",
+    "user": "https://www.threads.net/@{u}"
+  }
+}

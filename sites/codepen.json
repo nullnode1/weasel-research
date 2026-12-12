@@ -1,0 +1,12 @@
+{
+  "name": "CodePen",
+  "domain": "codepen.io",
+  "engine": "site",
+  "search": "https://codepen.io/search/pens?q={q}",
+  "tags": [
+    "code"
+  ],
+  "url_patterns": {
+    "search": "https://codepen.io/search/pens?q={q}"
+  }
+}

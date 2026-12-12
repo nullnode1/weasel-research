@@ -1,0 +1,21 @@
+{
+  "name": "n11",
+  "domain": "n11.com",
+  "engine": "site",
+  "search": "https://www.n11.com/arama?q={q}",
+  "tags": ["shopping", "tr"],
+  "notes": "Turkish marketplace. Listings are JavaScript-rendered; read with open_browser_session.",
+  "url_patterns": {
+    "search": "https://www.n11.com/arama?q={q}",
+    "search_sorted_price": "https://www.n11.com/arama?q={q}&srt=PRICE_LOW",
+    "search_price_range": "https://www.n11.com/arama?q={q}&minPrice={min_price}&maxPrice={max_price}"
+  },
+  "examples": {
+    "samsung_phones_cheapest": "https://www.n11.com/arama?q=samsung+telefon&srt=PRICE_LOW"
+  },
+  "sort_values": {"PRICE_LOW": "price ascending", "PRICE_HIGH": "price descending"},
+  "warnings": [
+    "ListItem and cart prices can differ on n11; only the listed price is visible.",
+    "srt=PRICE_LOW sorts by ascending price."
+  ]
+}

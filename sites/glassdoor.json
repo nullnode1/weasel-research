@@ -1,0 +1,12 @@
+{
+  "name": "Glassdoor",
+  "domain": "glassdoor.com",
+  "engine": "site",
+  "search": "https://www.glassdoor.com/Search/results.htm?keyword={q}",
+  "tags": [
+    "jobs"
+  ],
+  "url_patterns": {
+    "search": "https://www.glassdoor.com/Search/results.htm?keyword={q}"
+  }
+}

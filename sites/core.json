@@ -1,0 +1,12 @@
+{
+  "name": "CORE",
+  "domain": "core.ac.uk",
+  "engine": "site",
+  "search": "https://core.ac.uk/search?q={q}",
+  "tags": [
+    "papers"
+  ],
+  "url_patterns": {
+    "search": "https://core.ac.uk/search?q={q}"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "Genius",
+  "domain": "genius.com",
+  "engine": "site",
+  "search": "https://genius.com/search?q={q}",
+  "tags": [
+    "music"
+  ],
+  "url_patterns": {
+    "search": "https://genius.com/search?q={q}"
+  }
+}

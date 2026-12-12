@@ -1,0 +1,12 @@
+{
+  "name": "data.gov",
+  "domain": "data.gov",
+  "engine": "site",
+  "search": "https://catalog.data.gov/dataset?q={q}",
+  "tags": [
+    "data"
+  ],
+  "url_patterns": {
+    "search": "https://catalog.data.gov/dataset?q={q}"
+  }
+}

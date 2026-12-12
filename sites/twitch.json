@@ -1,0 +1,17 @@
+{
+  "name": "Twitch",
+  "domain": "twitch.tv",
+  "engine": "site",
+  "search": "https://www.twitch.tv/search?term={q}",
+  "profile": "https://www.twitch.tv/{u}",
+  "tags": [
+    "global",
+    "platform"
+  ],
+  "url_patterns": {
+    "search": "https://www.twitch.tv/search?term={q}",
+    "profile": "https://www.twitch.tv/{u}",
+    "channel": "https://www.twitch.tv/{u}",
+    "video": "https://www.twitch.tv/videos/{id}"
+  }
+}

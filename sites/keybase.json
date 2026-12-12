@@ -1,0 +1,16 @@
+{
+  "name": "Keybase",
+  "domain": "keybase.io",
+  "engine": "site",
+  "search": "https://keybase.io/{q}",
+  "profile": "https://keybase.io/{u}",
+  "tags": [
+    "global",
+    "platform"
+  ],
+  "url_patterns": {
+    "search": "https://keybase.io/{q}",
+    "profile": "https://keybase.io/{u}",
+    "user": "https://keybase.io/{u}"
+  }
+}

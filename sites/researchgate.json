@@ -1,0 +1,12 @@
+{
+  "name": "ResearchGate",
+  "domain": "researchgate.net",
+  "engine": "site",
+  "search": "https://www.researchgate.net/search?q={q}",
+  "tags": [
+    "papers"
+  ],
+  "url_patterns": {
+    "search": "https://www.researchgate.net/search?q={q}"
+  }
+}

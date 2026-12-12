@@ -1,0 +1,12 @@
+{
+  "name": "Ask Ubuntu",
+  "domain": "askubuntu.com",
+  "engine": "site",
+  "search": "https://askubuntu.com/search?q={q}",
+  "tags": [
+    "global"
+  ],
+  "url_patterns": {
+    "search": "https://askubuntu.com/search?q={q}"
+  }
+}

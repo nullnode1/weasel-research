@@ -1,0 +1,12 @@
+{
+  "name": "Unix SE",
+  "domain": "unix.stackexchange.com",
+  "engine": "site",
+  "search": "https://unix.stackexchange.com/search?q={q}",
+  "tags": [
+    "forum"
+  ],
+  "url_patterns": {
+    "search": "https://unix.stackexchange.com/search?q={q}"
+  }
+}

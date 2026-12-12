@@ -1,0 +1,12 @@
+{
+  "name": "Al Jazeera",
+  "domain": "aljazeera.com",
+  "engine": "site",
+  "search": "https://www.aljazeera.com/search/{q}",
+  "tags": [
+    "news"
+  ],
+  "url_patterns": {
+    "search": "https://www.aljazeera.com/search/{q}"
+  }
+}

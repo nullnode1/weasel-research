@@ -1,0 +1,12 @@
+{
+  "name": "DuckDuckGo",
+  "domain": "duckduckgo.com",
+  "engine": "site",
+  "search": "https://duckduckgo.com/?q={q}",
+  "tags": [
+    "searchengine"
+  ],
+  "url_patterns": {
+    "search": "https://duckduckgo.com/?q={q}"
+  }
+}

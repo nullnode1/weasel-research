@@ -1,0 +1,14 @@
+{
+  "name": "arXiv",
+  "domain": "arxiv.org",
+  "engine": "site",
+  "search": "https://arxiv.org/search/?query={q}",
+  "tags": [
+    "global"
+  ],
+  "url_patterns": {
+    "search": "https://arxiv.org/search/?query={q}",
+    "search_sorted": "https://arxiv.org/search/?query={q}&searchtype=all&order={sort}",
+    "abstract": "https://arxiv.org/abs/{id}"
+  }
+}

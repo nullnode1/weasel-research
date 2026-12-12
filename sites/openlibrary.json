@@ -1,0 +1,14 @@
+{
+  "name": "OpenLibrary",
+  "domain": "openlibrary.org",
+  "engine": "site",
+  "search": "https://openlibrary.org/search?q={q}",
+  "tags": [
+    "books"
+  ],
+  "url_patterns": {
+    "search": "https://openlibrary.org/search?q={q}",
+    "work": "https://openlibrary.org/works/{id}",
+    "author": "https://openlibrary.org/authors/{id}"
+  }
+}

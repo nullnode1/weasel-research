@@ -1,0 +1,12 @@
+{
+  "name": "Super User",
+  "domain": "superuser.com",
+  "engine": "site",
+  "search": "https://superuser.com/search?q={q}",
+  "tags": [
+    "global"
+  ],
+  "url_patterns": {
+    "search": "https://superuser.com/search?q={q}"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "R10.net",
+  "domain": "r10.net",
+  "engine": "site",
+  "search": "https://www.r10.net/search?q={q}",
+  "tags": [
+    "tr"
+  ],
+  "url_patterns": {
+    "search": "https://www.r10.net/search?q={q}"
+  }
+}
