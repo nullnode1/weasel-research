@@ -11,7 +11,7 @@
 # it to the imports + ALL_DETECTORS list here. Fully modular.
 # =============================================================================
 
-from tools.common import safe_get
+from tools.common import fetch_text
 from tools.forum_engines.base import BROWSER_HEADERS
 from tools._engine_base import CATEGORIES
 
@@ -42,10 +42,8 @@ def categories() -> tuple:
 def _fetch_home(domain: str) -> str:
     """Fetch a site's home page HTML (best effort)."""
     base = f"https://{domain.strip('/')}"
-    resp = safe_get(base, headers=BROWSER_HEADERS)
-    if resp is not None and resp.status_code == 200:
-        return resp.text or ""
-    return ""
+    html, err = fetch_text(base, headers=BROWSER_HEADERS)
+    return "" if err else html
 
 
 def detect(domain: str, html: str = None, category: str = None) -> list:

@@ -33,30 +33,16 @@ from tools import (
     identity_pivot,
     save_report,
 )
-# Browser tools live in their own package (they share one Playwright worker and
-# are the only group big enough to warrant a folder).
+# Browser tools live in their own package. There are TWO of them: browser_fetch
+# (open a protected page in a real visible browser, let the USER solve any
+# challenge, return the text) and browser_search (run a query in that browser).
+# The old multi-step "persistent session" set (open/read/click/back/tabs/close)
+# was removed: it kept a window open across calls and, because it had six tools
+# and many steps, the model over-used it, reopened the same URL and guessed ids —
+# burning tokens for worse answers. browser_fetch is one self-contained call per
+# page, which is simpler and far harder for the model to misuse.
 from tools.browser import fetch as browser_fetch
 from tools.browser import search as browser_search
-from tools.browser import session as browser_session
-
-
-# browser_session exposes FOUR tools from one module; wrap each as its own
-# "module-like" object with .SCHEMA and .run so the registry treats them alike.
-class _SessionTool:
-    def __init__(self, schema, run_fn):
-        self.SCHEMA = schema
-        self._run = run_fn
-
-    def run(self, args):
-        return self._run(args or {})
-
-
-_open_tool = _SessionTool(browser_session.OPEN_SCHEMA, browser_session.run_open)
-_read_tool = _SessionTool(browser_session.READ_SCHEMA, browser_session.run_read)
-_click_tool = _SessionTool(browser_session.CLICK_SCHEMA, browser_session.run_click)
-_close_tool = _SessionTool(browser_session.CLOSE_SCHEMA, browser_session.run_close)
-_back_tool = _SessionTool(browser_session.BACK_SCHEMA, browser_session.run_back)
-_tabs_tool = _SessionTool(browser_session.TABS_SCHEMA, browser_session.run_tabs)
 
 
 # name -> module
@@ -95,12 +81,6 @@ _MODULES = {
     "cms_info": cms_info,
     "identity_pivot": identity_pivot,
     "save_report": save_report,
-    "open_browser_session": _open_tool,
-    "session_read": _read_tool,
-    "session_click": _click_tool,
-    "close_browser_session": _close_tool,
-    "session_back": _back_tool,
-    "session_tabs": _tabs_tool,
 }
 
 # Deprecated tool names -> the module that now serves them. Kept so a stale prompt
@@ -119,7 +99,7 @@ def get_schemas() -> list:
 # tool-schema token cost a lot — important for users on small/low-cost API budgets.
 # A mode not listed here (or None) gets ALL tools.
 _MODE_TOOLS = {
-    # "simple": fast lane. Read-only HTTP tools only — NO browser session tools,
+    # "simple": fast lane. Read-only HTTP tools only — NO browser tools,
     # which is the whole point of the mode (no window opens, no CAPTCHA waits).
     "simple": {
         "web_search", "wikipedia", "read_page", "extract_links", "archive_lookup",
@@ -131,8 +111,6 @@ _MODE_TOOLS = {
         "multi_identity", "account_correlate", "forum_profile", "forum_info",
         "username_variants", "browser_fetch", "cms_info", "identity_pivot",
         "browser_search", "smart_search", "site_url", "save_report",
-        "open_browser_session", "session_read", "session_click", "session_back",
-        "session_tabs", "close_browser_session",
     },
     "normal": {
         "web_search", "wikipedia", "read_page", "extract_links", "archive_lookup",
@@ -142,8 +120,6 @@ _MODE_TOOLS = {
         "search_site", "list_sites", "read_page", "extract_links", "web_search",
         "browser_fetch", "cms_info", "browser_search", "smart_search", "site_url",
         "save_report",
-        "open_browser_session", "session_read", "session_click", "session_back",
-        "session_tabs", "close_browser_session",
     },
     "compare": {
         "web_search", "read_page", "wikipedia", "extract_links", "archive_lookup",
@@ -154,8 +130,6 @@ _MODE_TOOLS = {
         "search_site", "list_sites", "snapshot_page", "topic_hunt", "file_search",
         "forum_info", "forum_profile", "browser_fetch", "cms_info",
         "identity_pivot", "browser_search", "smart_search", "site_url", "save_report",
-        "open_browser_session", "session_read", "session_click", "session_back",
-        "session_tabs", "close_browser_session",
     },
     "person": {
         "web_search", "read_page", "extract_links", "archive_lookup",
@@ -163,8 +137,6 @@ _MODE_TOOLS = {
         "forum_profile", "forum_info", "username_variants", "compare_profiles",
         "topic_hunt", "browser_fetch", "cms_info", "identity_pivot", "browser_search",
         "smart_search", "site_url", "save_report",
-        "open_browser_session", "session_read", "session_click", "session_back",
-        "session_tabs", "close_browser_session",
     },
 }
 

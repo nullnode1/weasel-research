@@ -11,7 +11,7 @@ import re
 import time
 
 from core.security import sanitize_text, safe_write_report, clean_untrusted
-from tools.common import safe_get, html_to_text, last_error
+from tools.common import fetch_text, html_to_text, arg
 
 
 SCHEMA = {
@@ -51,27 +51,26 @@ def _slug(text: str, fallback: str = "page") -> str:
 
 def run(args: dict) -> str:
     """Snapshot a page and save it. Accepts url/filename (TR fallback: dosya)."""
-    url = str(args.get("url", "") or "").strip()
+    url = str(arg(args, "url", "adres")).strip()
     if not url:
         return "url is required."
 
-    resp = safe_get(url)
-    if resp is None:
+    html, err = fetch_text(url)
+    if err:
         # Name the URL and the reason: "Snapshot failed:" with no URL hid which
         # fetch actually failed when the agent retried a few candidates.
-        return f"Snapshot failed for {url}: {last_error() or 'no response'}"
-    if resp.status_code >= 400:
-        return (f"Snapshot failed for {url}: HTTP {resp.status_code}. "
-                "Try archive_lookup(url) or browser_fetch if the site blocks bots.")
+        hint = (" Try archive_lookup(url) or browser_fetch if the site blocks bots."
+                if err.startswith("HTTP") else "")
+        return f"Snapshot failed for {url}: {err}.{hint}"
 
     # Same extractor read_page uses, so the saved text matches what the agent sees.
     from tools.article_extract import extract_with_fallback
-    title, text = extract_with_fallback(resp.text, html_to_text)
+    title, text = extract_with_fallback(html, html_to_text)
     text = sanitize_text(text, max_len=200_000)
     if len(text.strip()) < 80:
         return (f"Snapshot of {url} is empty: the page text is too short "
                 f"({len(text.strip())} chars). It may be JavaScript-rendered — "
-                "use browser_fetch or the browser session instead.")
+                "use browser_fetch instead.")
 
     filename = str(args.get("filename") or args.get("dosya") or "").strip()
     if not filename:
@@ -80,7 +79,9 @@ def run(args: dict) -> str:
         stem = _slug(title, "") or _slug(url.split("://", 1)[-1].split("/")[0])
         filename = f"snapshot_{stem}_{time.strftime('%Y%m%d_%H%M%S')}"
 
-    header = (f"# Page Snapshot\n\n**Source:** {url}\n**Title:** {title}\n"
+    # Title is page-controlled: sanitise it before it lands in the saved file (which
+    # the reports screen renders as Markdown) and in the preview returned to the model.
+    header = (f"# Page Snapshot\n\n**Source:** {url}\n**Title:** {sanitize_text(title, 300)}\n"
               f"**Saved:** {time.strftime('%Y-%m-%d %H:%M:%S')}\n\n---\n\n")
     try:
         path = safe_write_report(filename, header + text)

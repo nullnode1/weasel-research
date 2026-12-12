@@ -118,7 +118,7 @@ assistant/tool pairing). For a fresh start, leave chat and start a new session.
 ## Nothing is saved in `raporlar/`
 
 - Research answers are saved as reports; **chat is not** saved as reports.
-- Make sure you ran a **Research** (menu `1`), not Chat (menu `2`).
+- Make sure you ran a **Research** (menu `2`), not Chat (menu `3`).
 - The `raporlar/` folder is created automatically on the first save.
 
 ---

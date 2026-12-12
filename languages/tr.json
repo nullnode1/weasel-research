@@ -6,7 +6,7 @@
     "rtl": false,
     "agents": "Turkish"
   },
-  "_comment": "Translate the values into Turkish.",
+  "_comment": "Kalan değerleri Türkçeye çevir.",
   "app.title": "Weasel Research",
   "app.tagline": "terminal araştırma ajanı",
   "app.version": "v1",
@@ -82,6 +82,7 @@
   "chat.report_empty": "Kaydedilecek bir sohbet geçmişi yok.",
   "settings.browser_engine": "Tarayıcı motoru",
   "settings.enter_browser_engine": "Tarayıcı motoru (chromium/firefox/webkit)",
+  "settings.round_limits": "tur limitleri",
   "reports.open": "aç # (boş = geri)",
   "common.back_hint": "boş satır = geri",
   "mode.simple": "Hızlı Yanıt (tarayıcısız)",
@@ -93,5 +94,9 @@
   "help.h_settings": "sağlayıcı, model, dil, bütçe",
   "help.h_reports": "kayıtlı raporları listele ve aç",
   "help.h_help": "bu ekran",
-  "help.tip_report": "Kaydetme: sohbette sadece söyle (\"bunu kaydet\") — anahtar kelime değil, ajan karar verir."
+  "help.tip_report": "Kaydetme: sohbette sadece söyle (\"bunu kaydet\") — anahtar kelime değil, ajan karar verir.",
+  "reports.open_failed": "rapor açılamadı",
+  "chat.you": "Sen",
+  "chat.assistant": "Asistan",
+  "menu.hint": "numara yaz ve Enter'a bas"
 }

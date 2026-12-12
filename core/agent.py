@@ -30,33 +30,43 @@ def _result_cap(settings: dict) -> int:
     except Exception:
         return MAX_TOOL_RESULT_CHARS
 
-# Per-mode tool-round ceilings. Light modes stop early so a simple question does
-# not turn into a 4-5 minute, multi-site crawl. Deep/person modes need room.
+# Per-mode tool-round ceilings (DEFAULTS, all editable in Settings). Light modes
+# stop early so a simple question does not crawl; research modes get a HIGH ceiling
+# and the TOKEN BUDGET is the real, cost-aware stop (checked every round, with an
+# 80% nudge). The user can override any of these via settings["round_limits"].
 MODE_ROUND_LIMITS = {
-    "simple": 3,      # fast lane: 1-3 tool calls, then answer
-    # Chat is a conversation, not a one-shot run: a user may chain many follow-ups
-    # (open a page, read it, click, go back, check another site). 6 rounds cut that
-    # short mid-task, so the ceiling is high and the token budget — not the round
-    # counter — is what actually stops a long session.
-    "chat": 20,
-    "normal": 4,
-    "site": 6,
-    "compare": 6,
-    "deep": 12,
-    "person": 10,
+    "simple": 5,      # fast lane: a few tool calls, then answer
+    "chat": 15,       # a conversation can chain many follow-ups
+    "normal": 8,
+    "site": 15,
+    "compare": 12,
+    "deep": 40,
+    "person": 30,
 }
 
 
 def _round_limit(settings: dict, mode_key: str) -> int:
     """Effective tool-round limit for this run.
 
-    The user-configured ``max_tool_rounds`` is treated as a *ceiling*; light
-    modes (normal/chat) get their own smaller default so trivial questions
-    finish quickly. A user who raises the ceiling still wins (min of both).
+    Precedence: a per-mode value in ``settings["round_limits"]`` (the user's own
+    Settings entries) > the mode default in ``MODE_ROUND_LIMITS`` > the legacy
+    ``max_tool_rounds``. The old ``min(max_tool_rounds, mode_cap)`` meant a stale
+    saved ``max_tool_rounds`` (e.g. 10) silently capped deep research at 10 no
+    matter what the mode wanted — that bug is why this precedence exists.
     """
-    configured = int(settings.get("max_tool_rounds", 10) or 10)
-    mode_cap = MODE_ROUND_LIMITS.get(mode_key, configured)
-    return max(1, min(configured, mode_cap))
+    mode = MODE_ROUND_LIMITS.get(mode_key)
+    user = (settings.get("round_limits") or {})
+    try:
+        if mode_key in user and user[mode_key]:
+            return max(1, int(user[mode_key]))
+    except (TypeError, ValueError):
+        pass
+    if mode is not None:
+        return max(1, mode)
+    try:
+        return max(1, int(settings.get("max_tool_rounds", 30) or 30))
+    except (TypeError, ValueError):
+        return 30
 
 
 def _safe_args(raw, ui=None, name: str = "") -> dict:
@@ -113,31 +123,68 @@ def run_agent(settings: dict, mode_key: str, question: str, ui=None,
         {"role": "user", "content": question},
     ]
 
-    total_tokens = 0
-    budget = settings["token_budget"]
-    round_limit = _round_limit(settings, mode_key)
+    return run_tool_loop(
+        settings, messages, system_prompt, mode_key,
+        round_limit=_round_limit(settings, mode_key),
+        ui=ui,
+        cap=_result_cap(settings),
+        show_done=True,
+        exhausted_prompt=("You have finished research. Write the final answer now in the "
+                          "required format. Do not call any tools. If some data is missing, "
+                          "say what was checked."),
+        no_answer="(no answer / cevap yok)",
+    )
 
-    # --- Main loop ----------------------------------------------------------
+
+def run_tool_loop(settings: dict, messages: list, system_prompt: str, mode_key: str,
+                  *, round_limit: int, ui=None, cap: int = MAX_TOOL_RESULT_CHARS,
+                  show_done: bool = True, exhausted_prompt: str = "",
+                  no_answer: str = "(no answer)", start_tokens: int = 0,
+                  tokens_out: dict = None, append_answer: bool = False) -> str:
+    """The ONE tool-calling loop shared by one-shot research and chat.
+
+    ``run_agent`` (archive a single question) and ``ChatSession.ask`` (keep an
+    ongoing conversation) used to carry near-identical copies of this loop — budget
+    guard, final-round nudge, near-budget warning, tool execution, history trim.
+    Two copies meant a fix had to be made twice (and could drift: the chat copy
+    once diverged on the round limit). This is the single core: budget/round
+    policy and tool dispatch live here, and the two callers only differ in trivia
+    (round ceiling, tool-result cap, whether to print the answer, the closing
+    prompt text).
+
+    ``messages`` is mutated IN PLACE (turns are appended) so a persistent chat
+    keeps its history. ``start_tokens`` seeds the running token count from a prior
+    turn (a chat session accumulates across messages); when ``tokens_out`` is given
+    the final count is written into it so the caller can keep the total. The return
+    value is the final answer text (never empty).
+    """
+    lang = settings.get("language", "en")
+    total_tokens = int(start_tokens or 0)
+    budget = settings["token_budget"]
+    # The per-call cap can be a callable in the future; keep ints simple here.
+    cap = int(cap or MAX_TOOL_RESULT_CHARS)
+
+    def _finish(answer: str) -> str:
+        if tokens_out is not None:
+            tokens_out["total"] = total_tokens
+        return answer
+
     for round_no in range(1, round_limit + 1):
-        # HARD budget guard. Checked BEFORE every round: once the budget is spent
-        # we stop calling tools and synthesize immediately, so a 7-round browsing
-        # session cannot quietly burn 3x the configured budget. The old check was
-        # `total_tokens > budget` and it still let 262k tokens through on an 80k
-        # budget, because each round's own cost was added afterwards.
+        # HARD budget guard, checked BEFORE every round: once the budget is spent
+        # we stop calling tools and synthesize immediately. A 7-round browsing
+        # session must not quietly burn 3x the configured budget.
         if total_tokens >= budget:
             if ui:
                 ui.warn(t("agent.budget_exceeded", lang) +
                         f" ({total_tokens}/{budget}) — stopping research, writing the answer now.")
             break
 
-        # On the last allowed round, tell the model to stop researching and
-        # synthesize, so a light "normal" question cannot drag on indefinitely.
+        # On the last allowed round, tell the model to stop and synthesize.
         if round_no == round_limit:
             messages.append({"role": "user", "content":
                              "This is your FINAL round. Do not call any more tools. "
                              "Write the final answer now using the evidence already gathered."})
-
-        # Near the budget: warn the model as well, so it prefers to answer.
+        # Near the budget: warn the model too, so it prefers to answer.
         elif total_tokens > budget * 0.8:
             messages.append({"role": "user", "content":
                              "TOKEN BUDGET ALMOST SPENT. Do not start new browsing; "
@@ -151,22 +198,23 @@ def run_agent(settings: dict, mode_key: str, question: str, ui=None,
         except Exception as e:
             if ui:
                 ui.error(str(e))
-            return f"ERROR: {e}"
+            return _finish(f"ERROR: {e}")
 
         total_tokens += tokens
         if ui:
             ui.update_tokens(total_tokens, budget)
-            # Tell the user the moment the budget is crossed, not on the next round.
             if total_tokens >= budget and round_no < round_limit:
                 ui.warn(t("agent.budget_exceeded", lang) +
                         f" ({total_tokens}/{budget}) — no further tool rounds.")
 
-        # No tool calls => this is the answer. But guard against empty text.
+        # No tool calls => this is the answer, but guard against empty text.
         if not tool_calls:
             if (text and text.strip()) or total_tokens > budget:
-                if ui:
+                if append_answer:
+                    messages.append({"role": "assistant", "content": text})
+                if ui and show_done:
                     ui.done(text)
-                return text
+                return _finish(text)
             # Empty answer with no tools: ask the model to synthesize now.
             messages.append({"role": "user", "content":
                              "Now write the final answer using what you have. Do not call tools."})
@@ -174,38 +222,43 @@ def run_agent(settings: dict, mode_key: str, question: str, ui=None,
                 text, _, tokens = call_model(settings, messages, system_prompt, mode_key)
                 total_tokens += tokens
             except Exception as e:
-                # Report the reason instead of hiding it.
                 if ui:
                     ui.error(f"synthesis failed: {e}")
                 text = text or ""
+            if append_answer:
+                messages.append({"role": "assistant", "content": text})
             if ui:
                 ui.update_tokens(total_tokens, budget)
-                ui.done(text)
-            return text or "(no answer / cevap yok)"
+                if show_done:
+                    ui.done(text)
+            return _finish(text or no_answer)
 
-        # Has tool calls: record assistant turn, run tools.
+        # Has tool calls: record the assistant turn, run the tools, then trim.
         messages.append({"role": "assistant", "content": text or "", "tool_calls": tool_calls})
-        _run_tool_calls(tool_calls, messages, ui, cap=_result_cap(settings))
+        _run_tool_calls(tool_calls, messages, ui, cap=cap)
+        # Trim IN PLACE: assigning a new list would leave a persistent caller's
+        # reference (ChatSession.self.messages) pointing at the old, untrimmed one.
+        messages[:] = _trim_history(messages, ui, lang)
 
-        messages = _trim_history(messages, ui, lang)
-
-    # --- Loop exhausted: force a synthesis (no more tools) ------------------
+    # Loop exhausted (rounds or budget): force a final synthesis, no tools.
     if ui:
         ui.status(t("agent.finalizing", lang) + "…")
-    messages.append({"role": "user", "content":
-                     "You have finished research. Write the final answer now in the required format. "
-                     "Do not call any tools. If some data is missing, say what was checked."})
+    messages.append({"role": "user", "content": exhausted_prompt or
+                     "You have finished. Write the final answer now. Do not call any tools."})
     try:
         text, _, tokens = call_model(settings, messages, system_prompt, mode_key)
         total_tokens += tokens
+        if append_answer:
+            messages.append({"role": "assistant", "content": text})
         if ui:
             ui.update_tokens(total_tokens, budget)
-            ui.done(text)
-        return text or "(no answer / cevap yok)"
+            if show_done:
+                ui.done(text)
+        return _finish(text or no_answer)
     except Exception as e:
         if ui:
             ui.error(str(e))
-        return f"ERROR: {e}"
+        return _finish(f"ERROR: {e}")
 
 
 def _trim_history(messages: list, ui=None, lang: str = "en",

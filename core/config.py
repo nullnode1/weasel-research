@@ -81,7 +81,8 @@ DEFAULTS = {
     "temperature": 0.3,
     "max_tokens": 3000,
     "language": "en",              # default language EN
-    "max_tool_rounds": 10,         # smarter agent, a few more rounds
+    "max_tool_rounds": 30,         # legacy fallback; per-mode round_limits win
+    "round_limits": {},            # per-mode overrides, e.g. {"simple":5,"chat":15,"deep":40}
     "token_budget": 80000,
     "browser_engine": "chromium",   # browser_fetch engine: chromium | firefox | webkit
     "keys": {},
@@ -156,7 +157,8 @@ def get_effective_settings(config: dict) -> dict:
         "temperature": float(config.get("temperature", 0.3)),
         "max_tokens": int(config.get("max_tokens", 3000)),
         "language": config.get("language", "en"),
-        "max_tool_rounds": int(config.get("max_tool_rounds", 10)),
+        "max_tool_rounds": int(config.get("max_tool_rounds", 30)),
+        "round_limits": dict(config.get("round_limits") or {}),
         "token_budget": int(config.get("token_budget", 80000)),
         "browser_engine": config.get("browser_engine", "chromium"),
     }

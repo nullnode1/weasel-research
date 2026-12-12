@@ -11,9 +11,14 @@ selected internally by the app.
 
 | Main menu | Mode used | What changes |
 |---|---|---|
-| `1` Quick answer | `simple` | Small tool set, **no browser**, 3 tool rounds |
-| `2` Start research | `deep` + autopilot | Full tool set, the agent picks its own depth |
-| `3` Chat | `chat` | Full tool set, multi-turn, up to 20 tool rounds |
+| `1` Quick answer | `simple` | Small tool set, **no browser**, 5 tool-round ceiling |
+| `2` Start research | `deep` + autopilot | Full tool set, the agent picks its own depth (round ceiling 40) |
+| `3` Chat | `chat` | Broad tool set, multi-turn, 15-round ceiling |
+
+> **Round limits are per-mode ceilings, not targets.** The loop stops the instant
+> the model answers without a tool call, so a greeting ends in round 1. The real
+> stop is the **token budget** (checked every round). You can override the round
+> ceiling for the fast lane, chat and research in **Settings → `10` (round limits)**.
 
 Each mode is powered by a **prompt file** in the `prompts/` folder
 (see [Chapter 7](07-sites-languages-prompts.md)). The prompt is the set of
@@ -24,24 +29,29 @@ instructions the agent follows, and each mode also gets a subset of the tools
 
 ## Quick overview
 
-| Mode | One-line purpose | Good for | Tools |
-|------|------------------|----------|-------|
-| `simple` | Fast answer, no browser window | Quick facts, definitions | 11 (no browser) |
-| `chat` | Free, multi-turn conversation | Back-and-forth, follow-ups | 22 |
-| `normal` | A sourced answer to a question | Everyday questions | 9 |
-| `site` | Deep search inside one website | "Search only on this site" | 17 |
-| `compare` | Side-by-side table + verdict | "A vs B" decisions | 9 |
-| `deep` | Long, multi-step sourced report | Complex topics | 25 |
-| `person` | Find a username across sites | People / username research | 26 |
+| Mode | One-line purpose | Good for | Tools | Round ceiling |
+|------|------------------|----------|-------|---------------|
+| `simple` | Fast answer, no browser window | Quick facts, definitions | 11 (no browser) | 5 |
+| `chat` | Free, multi-turn conversation | Back-and-forth, follow-ups | 16 | 15 |
+| `normal` | A sourced answer to a question | Everyday questions | 9 | 8 |
+| `site` | Deep search inside one website | "Search only on this site" | 11 | 15 |
+| `compare` | Side-by-side table + verdict | "A vs B" decisions | 9 | 12 |
+| `deep` | Long, multi-step sourced report | Complex topics | 19 | 40 |
+| `person` | Find a username across sites | People / username research | 20 | 30 |
+
+The tool counts are the number of tool *schemas* each mode exposes to the model
+(see `tools/registry.py → _MODE_TOOLS`); fewer tools = fewer tokens and fewer
+wrong choices on small/local models.
 
 ---
 
 ## `simple` — Quick Answer (no browser)
 
 - **What:** The fast lane. One or two lookups, then a direct answer.
-- **Behaviour:** Read-only HTTP tools only. **No browser session tools exist in this
+- **Behaviour:** Read-only HTTP tools only. **No browser tools exist in this
   mode**, so a question can never turn into a CAPTCHA wait.
-- **Budget:** 3 tool rounds. Most questions finish in 1-2; a greeting uses none.
+- **Budget:** 5 tool-round ceiling. Most questions finish in 1-2; a greeting uses
+  none. The token budget is still the hard stop.
 - **Saved?** No — it is a chat, so the conversation stays and nothing is written
   unless you ask the agent to save a report.
 - **Prompt file:** `prompts/simple.md`
@@ -56,7 +66,7 @@ instructions the agent follows, and each mode also gets a subset of the tools
   **remembers** everything you said and keeps context.
 - **Behaviour:** It decides on its own whether to answer from memory or to use
   tools. You do not pick tools.
-- **Budget:** up to 20 tool rounds, but the **token budget** is the real stop —
+- **Budget:** a 15-round ceiling, but the **token budget** is the real stop —
   near 80% the agent is told to wrap up. The round limit is a ceiling, not a target.
 - **Saved?** Only when you ask ("bunu kaydet"). The agent calls `save_report`.
 - **How to leave:** type `exit` or press Enter on an empty line.
@@ -167,7 +177,7 @@ instructions the agent follows, and each mode also gets a subset of the tools
 
 | I want to... | Use |
 |--------------|-----|
-| have a conversation | `chat` (menu 2) |
+| have a conversation | `chat` (menu 3) |
 | get a quick sourced answer | `normal` |
 | search one website deeply | `site` |
 | compare options | `compare` |

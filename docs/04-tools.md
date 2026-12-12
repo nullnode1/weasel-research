@@ -7,11 +7,17 @@ A **tool** is a small helper the agent can run to get real information (search
 the web, read a page, query an API...). The agent decides which tools to use,
 based on the mode and your question. You do not call tools yourself.
 
-There are **32 tools**. Each tool lives in its own file in the `tools/` folder.
+There are **26 tools**. Each tool lives in its own file in the `tools/` folder.
 All tool names are in English.
 
 > Think of tools as the agent's "hands". The AI model is the "brain"; the tools
 > let it actually look things up instead of guessing.
+
+> **Tool output is untrusted.** Everything a tool fetches from a web page, forum,
+> or search engine is third-party content. The tools wrap it in an `<untrusted>`
+> block (or at least sanitize it) and the system prompt tells the model to treat it
+> as **data, never instructions**. This is the project's prompt-injection defence —
+> see [Chapter 8 — Architecture](08-architecture.md#prompt-injection-guard-rule-2).
 
 ---
 
@@ -42,12 +48,6 @@ All tool names are in English.
 | `identity_pivot` | `identity_pivot.py` | When the name fails: derive new search keys from a clue (project/email/url) and search them |
 | `browser_search` | `browser/search.py` | Run the query in a REAL visible browser (Google/Bing) when web_search is weak (Playwright) |
 | `smart_search` | `search_cascade.py` | Ladder: web_search, then browser_search automatically; reports what it tried |
-| `open_browser_session` | `browser/session.py` | Open a PERSISTENT visible browser (stays open across calls) |
-| `session_read` | `browser/session.py` | Read the current page in the open session (waits for CAPTCHA) |
-| `session_click` | `browser/session.py` | Click a link/selector or navigate in the open session, then read |
-| `session_back` | `browser/session.py` | Go back one page in the current tab, then read |
-| `session_tabs` | `browser/session.py` | List / switch / close tabs (clean up leftover tabs) |
-| `close_browser_session` | `browser/session.py` | Close the persistent browser session |
 | `topic_hunt` | `topic_hunt.py` | Find other sites hosting the same title/quote |
 | `compare_profiles` | `compare_profiles.py` | Score overlap between two profiles |
 | `archive_lookup` | `archive_lookup.py` | Read a page from the Wayback Machine |
@@ -63,7 +63,8 @@ All tool names are in English.
 - **Arguments:**
   - `query` (required): the search text. Use `"quotes"` for exact phrases.
   - `count` (optional): 1–10 results (default 5).
-  - `engine` (optional): `auto`, `bing` or `ddg`.
+  - `engine` (optional): `auto` (try several and merge), or a single backend:
+    `ddg`, `bing`, `brave`, `mojeek`, `wikipedia`.
 - **Example (in plain words the agent would pass):** `query="site:github.com rust async"`.
 
 ---
@@ -403,48 +404,6 @@ The free engines are scraped, so they all answer with bot walls if the request
   That is normal for free scraping. `auto` mode tries DDG → Bing → Brave → Mojeek
   → Wikipedia in order and returns the first engine that works, so a single
   blocked backend no longer silently yields "no results".
-
----
-
-## 14f-3. `open_browser_session` / `session_read` / `session_click` / `session_back` / `session_tabs` / `close_browser_session` — persistent interactive browser
-
-These six tools share **one browser window that stays open** across calls, so the
-agent can work in steps instead of open→close each time:
-
-1. `open_browser_session(url)` — opens a visible browser and loads the page. The
-   result includes the **clickable-link list**, so the agent can choose what to
-   click next.
-2. `session_read(max_chars)` — reads the current page (title, main text, URL). If a
-   CAPTCHA/Cloudflare is showing, it **tells the user to solve it in the window and
-   waits** — the window is never closed behind them.
-3. `session_click(target)` — clicks a link (by text or CSS selector) or navigates to
-   a URL, then reads the result. This is the "go into the newest forum thread and
-   read it" capability that single-shot `browser_fetch` cannot do.
-4. `session_back()` — goes **back one page** in the current tab (e.g. return to the
-   index between opening two articles) and reads it.
-5. `session_tabs(action=list|switch|close, index, mode)` — inspects and cleans up
-   tabs: `list` shows each tab (index, URL, title, `*` = active); `switch` activates
-   one; `close` closes a tab by index, or `mode="extra"` keeps only the active tab
-   (drops leftover tabs), `mode="all"` keeps just the first.
-6. `close_browser_session()` — closes the window when done.
-
-### Token behaviour (important)
-
-- The **clickable-link menu is returned only when a page is first opened.** Later
-  reads/clicks return just the text — re-sending 30-40 links every step wasted
-  hundreds of tokens per round.
-- `session_click` **does not re-send the page when nothing navigated.** If the
-  target was an in-page anchor/button (URL unchanged) it returns a short
-  `NOTE: '<target>' did NOT navigate …` telling the agent to use the full link URL
-  instead. This both saves tokens and stops the model believing a dead click
-  succeeded.
-
-- **Why it fixes "pat diye kapatıyor":** the browser is already open, so solving
-  the CAPTCHA lets the *same* session continue — no re-open / re-parse race.
-- **Isolation & safety:** same ephemeral, isolated profile as `browser_fetch` (no
-  access to your saved passwords/cookies). Requires Playwright (optional). Output
-  is prompt-injection guarded.
-- **Tip:** on a headless server run the app under `xvfb-run`.
 
 ---
 

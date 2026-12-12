@@ -82,6 +82,7 @@
   "chat.report_empty": "There is no conversation to save yet.",
   "settings.browser_engine": "Browser engine",
   "settings.enter_browser_engine": "Browser engine (chromium/firefox/webkit)",
+  "settings.round_limits": "round limits",
   "reports.open": "open # (empty = back)",
   "reports.open_failed": "could not open report",
   "common.back_hint": "empty line = back",
@@ -94,5 +95,8 @@
   "help.h_settings": "provider, model, language, budget",
   "help.h_reports": "browse and open saved reports",
   "help.h_help": "this screen",
-  "help.tip_report": "Saving: in chat, just ask (\"bunu kaydet\") — the agent decides, not a keyword."
+  "help.tip_report": "Saving: in chat, just ask (\"bunu kaydet\") — the agent decides, not a keyword.",
+  "chat.you": "You",
+  "chat.assistant": "Assistant",
+  "menu.hint": "type a number and press Enter"
 }

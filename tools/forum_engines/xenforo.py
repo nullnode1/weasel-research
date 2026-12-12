@@ -2,14 +2,18 @@
 # tools/forum_engines/xenforo.py - XenForo adapter
 # -----------------------------------------------------------------------------
 # XenForo profiles live at /members/<name>/ or /members/<name>.<id>/ or
-# /index.php?members/<name>. We read the page and pull the visible text.
+# /index.php?members/<name>. The page is plain HTML, so we flatten it once and pull
+# the labelled fields (Joined / Messages / Reaction score / Location / Website /
+# Bio) through the shared, multilingual extractor in base.py.
 # =============================================================================
 
-import re
 from urllib.parse import quote_plus
 
 from tools.common import safe_get, html_to_text
-from tools.forum_engines.base import ForumEngine, profile_result, BROWSER_HEADERS, clean_excerpt
+from tools.forum_engines.base import (
+    ForumEngine, profile_result, BROWSER_HEADERS, clean_excerpt,
+    extract_profile_fields, extract_bio,
+)
 
 
 class XenForoEngine(ForumEngine):
@@ -38,15 +42,12 @@ class XenForoEngine(ForumEngine):
             if len(text.strip()) < 200:
                 tried.append(f"{url} -> too little text")
                 continue
-            clean = " ".join(text.split())
-            fields = {"Excerpt": clean_excerpt(clean)}
-            # XenForo member pages often show "Joined", "Messages", "Reaction score".
-            for label, pat in (("Joined", r"Joined\s*:?\s*([A-Za-z0-9 ,.]+)"),
-                               ("Messages", r"Messages\s*:?\s*([\d,]+)"),
-                               ("Reaction score", r"Reaction score\s*:?\s*([\d,]+)")):
-                m = re.search(pat, clean, re.I)
-                if m:
-                    fields[label] = m.group(1).strip()[:40]
+            fields = extract_profile_fields(text, resp.text)
+            bio = extract_bio(text, resp.text)
+            if bio:
+                fields["Bio"] = bio
+            elif "Bio" not in fields:
+                fields["Excerpt"] = clean_excerpt(" ".join(text.split()))
             return profile_result(True, self.NAME, title=title, fields=fields, url=url)
         return profile_result(False, self.NAME, url=f"{base}/members/{username}/",
                               note="; ".join(tried))

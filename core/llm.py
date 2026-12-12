@@ -229,7 +229,7 @@ def list_local_models(base_url: str, timeout: int = 5) -> list:
     the server is not running — callers should show a "not reachable" hint rather
     than an error, since a local model is optional.
     """
-    base = (base_url or "").rstrip("/")
+    base = _validate_base_url((base_url or "").strip().rstrip("/"))
     if not base:
         return []
     try:

@@ -104,8 +104,8 @@ def run(args: dict) -> str:
             "Tried:\n" + "\n".join(f"  {s}" for s in steps) +
             "\n\nThe free engines and the browser did not return usable results. "
             "If a browser window opened and showed a CAPTCHA, solve it and re-run. "
-            "Otherwise: (a) use open_browser_session(url) to load a known site and "
-            "browse it directly, (b) run this query yourself and paste the result "
+            "Otherwise: (a) read the known page directly with browser_fetch(url) "
+            "in a real browser, (b) run this query yourself and paste the result "
             "links here, or (c) simplify the query.")
 
 

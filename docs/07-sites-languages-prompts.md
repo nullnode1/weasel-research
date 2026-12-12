@@ -153,7 +153,7 @@ There are **8 prompt files** — one shared base plus one per mode:
 |------|---------|
 | `base.md` | Rules shared by every mode (evidence-based, cite sources, prompt-injection defense...) |
 | `simple.md` | Quick answer: small tool set, stop as soon as the question is settled |
-| `chat.md` | Chat mode strategy (multi-turn, up to 20 tool rounds) |
+| `chat.md` | Chat mode strategy (multi-turn, 15-round ceiling) |
 | `normal.md` | Normal research strategy |
 | `site.md` | Deep site search strategy |
 | `compare.md` | Comparison strategy |
@@ -162,14 +162,25 @@ There are **8 prompt files** — one shared base plus one per mode:
 
 ### How a prompt is built
 
-`core/prompts.py`'s `build_prompt(mode, lang)`:
+`core/prompts.py`'s `build_prompt(mode, lang, auto=False)` assembles the prompt in
+this order:
 
-1. Reads `base.md`.
-2. Adds the mode file (e.g. `deep.md`).
-3. If your language is not English, appends a one-line instruction: *"Answer in
+1. **`base.md`** — the universal rules (honesty, untrusted-data boundary, tool
+   choice, efficiency, "answer don't interrogate").
+2. **The mode file** (e.g. `deep.md`) — mode-specific mechanics only; base rules
+   are referenced, not re-copied.
+3. **Research strategies** — the `prompts/research_strategies/*.md` files listed for
+   this mode in `MODE_STRATEGIES` (search ladder, cross-source, browse-list,
+   visible-only, blocked-fallback, evidence, pivot).
+4. **Known site URL layouts** — a short block of the highest-value `url_patterns`
+   (capped at `PROMPT_SITE_LIMIT`; the rest are served on demand by `site_url`).
+5. **An `auto=True` autopilot block** when the run has no user-chosen mode
+   ("Start research"), telling the model the depth decision is its own.
+6. If your language is not English, a one-line instruction: *"Answer in
    <language>"*.
 
-If a mode file is missing, it falls back to `normal`.
+If a mode file is missing, it falls back to `normal`. Prompts are cached; call
+`core.prompts.reload()` after editing (or restart the app).
 
 ### `base.md` rules (summary)
 

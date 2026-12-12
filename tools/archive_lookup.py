@@ -7,7 +7,7 @@
 
 import json
 from urllib.parse import quote
-from core.security import sanitize_text
+from core.security import sanitize_text, clean_untrusted
 from tools.common import safe_get, html_to_text
 
 
@@ -65,4 +65,8 @@ def run(args: dict) -> str:
 
     title, text = html_to_text(page.text)
     text = sanitize_text(text, max_len=cap)
-    return (f"ARCHIVED COPY ({snapshot})\nTITLE: {title}\nURL: {url}\n\n{text}")
+    # The archived page (and its <title>) is untrusted third-party content: wrap the
+    # body as data and keep the title short + sanitised so a hostile <title> cannot
+    # inject instructions through the header line.
+    return (f"ARCHIVED COPY ({snapshot})\nTITLE: {sanitize_text(title, 300)}\n"
+            f"URL: {url}\n\n{clean_untrusted(text, cap + 300)}")

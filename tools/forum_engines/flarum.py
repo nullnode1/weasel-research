@@ -29,11 +29,21 @@ class FlarumEngine(ForumEngine):
                 if data:
                     attrs = data[0].get("attributes", {})
                     fields = {}
+                    # Free-text fields (display name, bio) are attacker-controlled
+                    # forum data, so they must be wrapped as untrusted — the HTML
+                    # fallback already uses clean_excerpt; the JSON path used to
+                    # put them in raw. Structured fields (joinTime, counts) stay as-is.
                     for k, label in (("displayName", "Name"), ("username", "Username"),
                                      ("bio", "Bio"), ("joinTime", "Joined"),
                                      ("discussionCount", "Discussions"),
                                      ("commentCount", "Comments")):
-                        if attrs.get(k):
+                        if not attrs.get(k):
+                            continue
+                        if k in ("displayName", "username"):
+                            fields[label] = clean_excerpt(attrs[k], 120)
+                        elif k == "bio":
+                            fields[label] = clean_excerpt(attrs[k], 1000)
+                        else:
                             fields[label] = attrs[k]
                     if fields:
                         return profile_result(True, self.NAME, title=f"@{uname}",

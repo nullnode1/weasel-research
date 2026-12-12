@@ -5,8 +5,8 @@
 
 from urllib.parse import urljoin, urlparse
 from bs4 import BeautifulSoup
-from core.security import sanitize_text
-from tools.common import safe_get, last_error
+from core.security import sanitize_text, clean_untrusted
+from tools.common import fetch_text, arg
 
 
 SCHEMA = {
@@ -28,19 +28,17 @@ SCHEMA = {
 
 def run(args: dict) -> str:
     """Extract links from a page."""
-    url = str(args.get("url", "")).strip()
+    url = str(arg(args, "url", "adres")).strip()
     same_only = bool(args.get("same_domain", False))
     if not url:
         return "URL is empty."
 
-    resp = safe_get(url)
-    if resp is None:
-        return f"Page failed: {url} ({last_error() or 'no response'})"
-    if resp.status_code != 200:
-        return f"HTTP {resp.status_code}: {url}"
+    html, err = fetch_text(url)
+    if err:
+        return f"Page failed: {url} ({err})"
 
     base_host = urlparse(url).hostname or ""
-    soup = BeautifulSoup(resp.text, "html.parser")
+    soup = BeautifulSoup(html, "html.parser")
 
     seen = set()
     out = []
@@ -66,5 +64,7 @@ def run(args: dict) -> str:
 
     if not out:
         return f"No links found on {url}"
-    header = f"Links on {url} ({len(out)}):\n"
-    return sanitize_text(header + "\n".join(out[:120]), 6000)
+    # Anchor text and mailto targets are page-controlled: keep the header (the URL is
+    # the caller's own) but wrap the extracted lines as untrusted data.
+    listing = clean_untrusted(sanitize_text("\n".join(out[:120]), 5800), 6000)
+    return f"Links on {url} ({len(out)}):\n{listing}"

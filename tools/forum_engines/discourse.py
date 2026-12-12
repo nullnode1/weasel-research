@@ -12,7 +12,7 @@ import time
 from urllib.parse import quote_plus
 
 from tools.common import safe_get
-from tools.forum_engines.base import ForumEngine, profile_result
+from tools.forum_engines.base import ForumEngine, profile_result, clean_excerpt
 
 
 _HEADER_PROFILES = [
@@ -90,15 +90,21 @@ class DiscourseEngine(ForumEngine):
             return profile_result(False, self.NAME, url=f"{base}/u/{username}",
                                   note="Discourse JSON failed: " + "; ".join(tried))
 
+        # Every value below comes from the forum's own JSON — a member's bio/name
+        # is attacker-controlled. Wrap each one with clean_excerpt so the model
+        # reads it as DATA (an <untrusted> block), not as instructions, exactly as
+        # the HTML adapters do. Short profile fields get a tight cap; the bio keeps
+        # room for a real biography. (Discourse used to put bio_raw/name in raw,
+        # which was the one forum engine that skipped the untrusted boundary.)
         fields = {}
         if user.get("name"):
-            fields["Name"] = user["name"]
+            fields["Name"] = clean_excerpt(user["name"], 120)
         if (user.get("bio_raw") or "").strip():
-            fields["Bio"] = user["bio_raw"].strip()
+            fields["Bio"] = clean_excerpt(user["bio_raw"].strip(), 1000)
         if user.get("location"):
-            fields["Location"] = user["location"]
+            fields["Location"] = clean_excerpt(user["location"], 120)
         if user.get("website"):
-            fields["Website"] = user["website"]
+            fields["Website"] = clean_excerpt(user["website"], 200)
         if user.get("created_at"):
             fields["Joined"] = user["created_at"]
         if user.get("trust_level") is not None:
@@ -118,7 +124,7 @@ class DiscourseEngine(ForumEngine):
             if isinstance(a, dict) and a.get("title") and a["title"] not in titles:
                 titles.append(a["title"])
         if titles:
-            fields["Recent topics"] = "; ".join(titles[:8])
+            fields["Recent topics"] = clean_excerpt("; ".join(titles[:8]), 600)
 
         return profile_result(True, self.NAME, title=f"@{username}",
                               fields=fields, url=f"{base}/u/{username}")

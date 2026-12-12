@@ -5,8 +5,8 @@
 
 from urllib.parse import quote_plus, urljoin
 from bs4 import BeautifulSoup
-from core.security import sanitize_text
-from tools.common import safe_get
+from core.security import sanitize_text, clean_untrusted
+from tools.common import arg, safe_get
 from tools import web_search
 
 MIRRORS = ["https://1337x.to", "https://1337x.st", "https://x1337x.ws"]
@@ -50,8 +50,8 @@ def _parse_rows(soup: BeautifulSoup) -> list:
 
 def run(args: dict) -> str:
     """Search 1337x. Accepts query/category (TR fallback: sorgu/kategori)."""
-    query = str(args.get("query") or args.get("sorgu") or "").strip()
-    category = str(args.get("category") or args.get("kategori") or "").strip()
+    query = str(arg(args, "query", "sorgu")).strip()
+    category = str(arg(args, "category", "kategori")).strip()
     if not query:
         return "Query is empty."
 
@@ -69,8 +69,10 @@ def run(args: dict) -> str:
             for r in rows:
                 out.append(f"- {r['title']}\n  URL: {r['url']}\n  "
                            f"Seeds: {r['seeds']}  Leech: {r['leech']}  Size: {r['size']}")
-            out.append("\nNOTE: metadata only.")
-            return sanitize_text("\n".join(out), 6000)
+            # Titles/sizes are scraped from a third-party page: treat the listing as
+            # untrusted data, keep our own NOTE outside it.
+            listing = clean_untrusted("\n".join(out), 5800)
+            return listing + "\n\nNOTE: metadata only."
 
     # Fallback: web search filtered by 1337x links
     raw = web_search.run({"query": f"1337x {query} torrent", "count": 10})

@@ -106,7 +106,7 @@ def run(args: dict) -> str:
                 f"Engines: {', '.join(diag)}\n"
                 "Free engines are often rate-limited/blocked (HTTP 202 'anomaly', "
                 "403, 429). Options: retry in a minute, use browser_search / "
-                "open_browser_session (real browser, YOU solve any CAPTCHA), or give "
+                "browser_fetch / browser_search (real browser, YOU solve any CAPTCHA), or give "
                 "a direct URL.")
 
     final = merged[:count]

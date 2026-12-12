@@ -1,5 +1,11 @@
 # =============================================================================
-# ui/widgets.py - Live agent panel (monochrome, lively)
+# ui/widgets.py - Live agent panel (accent-coloured, lively)
+# -----------------------------------------------------------------------------
+# The panel is the thing the user stares at while the agent works, so it carries
+# most of the animation: the spinner frames change per render, the token bar shifts
+# green -> amber -> red as the budget fills, and tool names are tinted by their
+# family (search/read/browser/people/forum/platform). Everything stays a plain
+# rich renderable (no threads beyond Live's own), so it cannot destabilise a run.
 # =============================================================================
 
 import time
@@ -9,10 +15,32 @@ from rich.table import Table
 from rich.live import Live
 from rich.spinner import Spinner
 from rich.text import Text
-from rich.markdown import Markdown
 from ui.console import console
-from ui.theme import BORDER, bar
+from ui.theme import (BORDER, ACCENT, OK, WARN, ERR, MUTED, DIM,
+                      TOOL_COLORS, token_color, bar)
 from core.i18n import t
+
+
+# Tool name -> colour family. Unknown tools fall back to the accent hue.
+_TOOL_FAMILY = {
+    "web_search": "search", "smart_search": "search", "search_site": "search",
+    "site_url": "search", "list_sites": "search", "wikipedia": "search",
+    "archive_lookup": "search", "file_search": "search", "torrent_search": "search",
+    "read_page": "read", "snapshot_page": "read", "extract_links": "read",
+    "browser_fetch": "browser", "browser_search": "browser",
+    "multi_identity": "people", "account_correlate": "people",
+    "identity_pivot": "people", "user_posts": "people",
+    "username_variants": "people", "compare_profiles": "people",
+    "forum_profile": "forum", "forum_info": "forum", "forum_search": "forum",
+    "topic_hunt": "forum", "cms_info": "platform", "save_report": "platform",
+}
+
+# Spinner frame sets cycled by phase so the motion changes with what is happening.
+_SPINNERS = ("dots", "dots2", "line", "arc", "bouncingBar", "dots12")
+
+
+def _tool_color(name: str) -> str:
+    return TOOL_COLORS.get(_TOOL_FAMILY.get(name, ""), ACCENT)
 
 
 class AgentUI:
@@ -28,32 +56,45 @@ class AgentUI:
         self.tool_count = 0
         self.started = time.time()
         self.last_render_error = None
-        self._live = Live(self._render(), console=console, refresh_per_second=10)
+        self._spin_i = 0
+        self._glow_until = 0.0     # token bar briefly brightens after an update
+        self._live = Live(self._render(), console=console, refresh_per_second=20)
 
     def _render(self) -> Panel:
         elapsed = int(time.time() - self.started)
-        # Spinner + phase + elapsed time
-        sp = Spinner("dots", text=Text(f" {self.phase}  ", style="grey62"))
+        # Cycle the spinner frame set so the motion feels alive; the phase text
+        # carries the accent hue.
+        self._spin_i = (self._spin_i + 1) % len(_SPINNERS)
+        sp = Spinner(_SPINNERS[self._spin_i],
+                     text=Text(f" {self.phase}  ", style=f"bold {ACCENT}"))
         head = Table(show_header=False, box=None, pad_edge=False)
         head.add_column("a")
         head.add_column("b", justify="right")
-        head.add_row(sp, Text(f"{elapsed}s · {self.tool_count} tools ", style="grey39"))
+        head.add_row(sp, Text(f"{elapsed}s · {self.tool_count} tools ", style=DIM))
 
-        # Event log
+        # Event log (each line is already a rich-markup string).
         log = Table(show_header=False, box=None, pad_edge=False)
         log.add_column("log", style="white")
         for line in self.logs[-8:]:
             log.add_row(line)
 
-        # Token bar
+        # Token bar, coloured green -> amber -> red as the budget fills. For a short
+        # moment after the budget is refreshed the bar is drawn bold (a "pulse"),
+        # which makes tokens visibly tick up instead of silently changing.
+        ratio = (self.tokens / self.budget) if self.budget else 0.0
+        base = token_color(ratio)
+        glowing = time.time() < self._glow_until
+        style = f"bold {base}" if glowing else base
         token_line = Text()
-        token_line.append(f" {t('agent.tokens', self.language)} ", style="grey39")
-        token_line.append(bar(self.tokens, self.budget or 1, 24), style="bright_white")
-        token_line.append(f"  {self.tokens}", style="bold bright_white")
+        token_line.append(f" {t('agent.tokens', self.language)} ", style=DIM)
+        token_line.append(bar(self.tokens, self.budget or 1, 24, colors=False), style=style)
+        token_line.append(f"  {self.tokens}", style=f"bold {base}" if glowing else base)
         if self.budget:
-            token_line.append(f"/{self.budget}", style="grey39")
+            token_line.append(f"/{self.budget}", style=DIM)
 
-        title = " ◈ deep research " + (f"· {self.mode_name} " if self.mode_name else "")
+        title = Text(" ◈ deep research ", style=f"bold {ACCENT}")
+        if self.mode_name:
+            title.append(f"· {self.mode_name} ", style=MUTED)
         return Panel(Group(head, log, token_line), title=title, border_style=BORDER)
 
     def _refresh(self):
@@ -76,18 +117,21 @@ class AgentUI:
 
     def status(self, msg: str):
         self.phase = msg
+        # A new phase may swap the spinner set too, so the motion visibly changes.
+        self._spin_i = (self._spin_i + 1) % len(_SPINNERS)
         self._refresh()
 
     def warn(self, msg: str):
-        self.logs.append(f"[yellow]! {msg}[/yellow]")
+        self.logs.append(f"[bold {WARN}]! {msg}[/]")
         self._refresh()
 
     def error(self, msg: str):
-        self.logs.append(f"[red]x {msg}[/red]")
+        self.logs.append(f"[bold {ERR}]✗ {msg}[/]")
         self._refresh()
 
     def update_tokens(self, tokens: int, budget: int):
         self.tokens, self.budget = tokens, budget
+        self._glow_until = time.time() + 0.6     # pulse the bar on a token jump
         self._refresh()
 
     def tool_call(self, name: str, args: dict):
@@ -100,7 +144,8 @@ class AgentUI:
             s = str(v)
             limit = 80 if (k in ("url", "target") or s.startswith("http")) else 28
             parts.append(f"{k}={s[:limit]}")
-        self.logs.append(f"[bold bright_white]▸ {name}[/bold bright_white] [grey58]({', '.join(parts)})[/grey58]")
+        color = _tool_color(name)
+        self.logs.append(f"[bold {color}]▸ {name}[/] [grey58]({', '.join(parts)})[/]")
         self._refresh()
 
     def tool_result(self, result: str):
@@ -109,14 +154,20 @@ class AgentUI:
         line = str(result).strip().splitlines()[0] if result else ""
         limit = 110 if line.startswith("URL:") else 72
         first = line[:limit]
-        level = "red" if "error" in first.lower() or "blocked" in first.lower() else "grey66"
-        self.logs.append(f"[{level}]  ↳ {first}[/{level}]")
+        low = first.lower()
+        if "error" in low or "blocked" in low or "failed" in low:
+            level = ERR
+        elif first.startswith("URL:"):
+            level = OK
+        else:
+            level = "grey66"
+        self.logs.append(f"[{level}]  ↳ {first}[/]")
         self._refresh()
 
     def done(self, text: str):
-        """Stop the panel and print the result as Markdown."""
+        """Stop the panel and print the final answer as an assistant bubble."""
         self.stop()
         console.print()
-        console.print(Panel(Markdown(text or t("agent.empty", self.language)),
-                            title=" ◈ " + t("agent.result", self.language) + " ",
-                            border_style=BORDER))
+        from ui import bubbles
+        console.print(bubbles.assistant_bubble(text or t("agent.empty", self.language),
+                                               self.language))

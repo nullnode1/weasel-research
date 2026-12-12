@@ -21,12 +21,35 @@ ALLOWED_SCHEMES = ("http", "https")
 MAX_URL_LENGTH = 2048
 REPORTS_DIR = Path(__file__).resolve().parent.parent / "raporlar"
 
+# Hostnames that resolve to internal infrastructure even before DNS is consulted.
+# `.internal` (GCP metadata: metadata.google.internal), `.local` (mDNS/LAN),
+# `.localhost` (RFC 6761) and `.home.arpa` are never public web targets, so a tool
+# fetch to them is always an SSRF attempt or a mistake.
+_BLOCKED_HOST_SUFFIXES = (".internal", ".local", ".localhost", ".home.arpa")
+
 
 # -----------------------------------------------------------------------------
 # 1) URL validation
 # -----------------------------------------------------------------------------
 def is_safe_url(url: str) -> tuple:
-    """Is the URL safe? -> (safe: bool, reason: str)."""
+    """Is the URL safe? -> (safe: bool, reason: str).
+
+    KNOWN LIMITATION — DNS rebinding (TOCTOU): this guard resolves the host and
+    then the HTTP layer resolves it AGAIN when it connects, so a malicious DNS
+    server could answer "public" here and "127.0.0.1" to the request. Fully closing
+    that requires pinning the resolved IP to the connection (custom transport),
+    which `requests` does not expose cleanly. The practical mitigations in place are
+    fail-closed resolution, manual redirect re-validation (tools.common) and the
+    private/link-local/loopback block below; rebinding is accepted as residual risk
+    for a local desktop research tool.
+
+    This is an SSRF guard for tool/page fetches. It is deliberately FAIL-CLOSED:
+    when a hostname cannot be resolved, the URL is treated as UNSAFE. The old code
+    did the opposite — a NameError/DNS failure fell through to "safe" — which let a
+    public-looking name such as ``metadata.google.internal`` (that resolves only
+    inside a cloud network) slip past the guard exactly when DNS was unavailable or
+    withheld. A block is the safe default; a public site can always be retried.
+    """
     if not url or not isinstance(url, str):
         return False, "Empty URL."
     if len(url) > MAX_URL_LENGTH:
@@ -40,31 +63,46 @@ def is_safe_url(url: str) -> tuple:
     if not host:
         return False, "No hostname."
 
-    if host.lower() in ("localhost", "127.0.0.1", "0.0.0.0", "::1"):
+    host_l = host.lower().rstrip(".")
+    if host_l in ("localhost", "127.0.0.1", "0.0.0.0", "::1"):
         return False, "Localhost blocked."
+    if host_l.endswith(_BLOCKED_HOST_SUFFIXES):
+        return False, "Internal hostname blocked."
 
+    # A host that is literally an IP address can be judged directly.
     try:
-        ip = ipaddress.ip_address(host)
+        ip = ipaddress.ip_address(host_l)
         if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved:
             return False, "Private IP blocked."
+        return True, "ok"
     except ValueError:
         pass
 
+    # A hostname: resolve it and reject if ANY address is internal. FAIL-CLOSED —
+    # if resolution fails we cannot prove the target is public, so we block it.
     try:
-        for info in socket.getaddrinfo(host, None):
-            ip = ipaddress.ip_address(info[4][0])
-            if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved:
-                return False, "Domain points to internal network."
+        infos = socket.getaddrinfo(host_l, None)
     except (socket.gaierror, Exception):
-        pass
-
+        return False, "DNS resolution failed (cannot verify the host is public)."
+    if not infos:
+        return False, "DNS returned no address."
+    for info in infos:
+        try:
+            ip = ipaddress.ip_address(info[4][0])
+        except ValueError:
+            return False, "Unparseable resolved address."
+        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved:
+            return False, "Domain points to internal network."
     return True, "ok"
 
 
 # -----------------------------------------------------------------------------
 # 2) Text sanitization
 # -----------------------------------------------------------------------------
-_CONTROL_CHARS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+# Strip control chars EXCEPT tab (\x09) and newline (\x0a). This range also drops a
+# bare carriage return (\x0d): an old-Mac CR left in page text made a one-line value
+# look multi-line and could confuse line-oriented output. (\x0b..\x0d are all dropped.)
+_CONTROL_CHARS = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
 
 
 def sanitize_text(text: str, max_len: int = 20000) -> str:

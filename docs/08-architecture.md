@@ -33,7 +33,7 @@ result goes back to the model → repeat, until the model writes a final answer.
 ## Folder map
 
 ```text
-Arastirma/
+weasel-research/
 ├── main.py                 ← entry point: menus, research loop, chat loop
 ├── requirements.txt        ← libraries: rich, requests, beautifulsoup4
 ├── LICENSE                 ← GPL-3.0
@@ -66,12 +66,16 @@ Arastirma/
 ### `main.py` — the entry point
 
 - `main()` — loads config, restores last session, shows the boot animation, then
-  loops the main menu.
-- `start_research(config)` — chooses a mode, then loops "ask → answer → save
-  report" until you leave.
-- `start_chat(config)` / `_chat_loop()` — the multi-turn chat.
-- `settings_menu(config)` — the settings screen (saves after each change).
-- `show_reports(lang)` / `show_help(lang)` — reports list and help.
+  loops the main menu (1 quick / 2 research / 3 chat / 4 settings / 5 reports /
+  6 help / 0 quit).
+- `start_research(config)` — runs the automatic-depth (`deep` + autopilot) agent,
+  saves each answer as a report, and loops "ask → answer → save" until you leave.
+- `start_chat(config, mode_key)` / `_chat_loop()` — the multi-turn chat (also used
+  by the fast lane with `mode_key="simple"`).
+- `settings_menu(config)` (`ui/settings_flow.py`) — the settings screen (saves
+  after each change).
+- `show_reports(lang)` (`ui/reports.py`) / `show_help(lang)` (`ui/help.py`) — the
+  reports browser and help screen.
 
 ### `core/config.py` — settings & providers
 
@@ -84,42 +88,75 @@ Arastirma/
 
 ### `core/prompts.py` — prompts
 
-- `build_prompt(mode, lang)` — base + mode + "answer in <language>".
+- `build_prompt(mode, lang, auto=False)` — base + mode + the mode's research
+  strategies + known site URL layouts + (optional autopilot block) + "answer in
+  <language>". Cached; call `reload()` after editing prompt files.
 - `mode_name(mode, lang)` — localized mode name.
-- `MODES` — the list of modes.
+- `MODES` — the list of modes; `MODE_STRATEGIES` maps a mode to strategy files;
+  `AUTO_MODE = "deep"` is used by "Start research".
 
 
-### `core/agent.py` — the research loop
+### `core/agent.py` — the research loop (the ONE loop)
 
-- `run_agent(settings, mode, question, ui)` — the core loop:
-  1. Build messages (system + user).
-  2. Call the model.
-  3. If it asks for tools, run them and append results, then repeat.
-  4. If it gives an answer, show it.
-  5. If the loop runs out of rounds, force a final answer.
+Both one-shot research and chat run the **same** loop, `run_tool_loop()`; they
+differ only in trivia (round ceiling, result cap, whether to print the answer):
+
+- `run_agent(settings, mode, question, ui, auto=False)` — builds the messages and
+  calls `run_tool_loop(...)` with `show_done=True` and the research closing prompt.
+  `auto=True` adds the autopilot block (the model chooses the depth itself).
+- `run_tool_loop(...)` — the shared loop:
+  1. **Budget guard at the start of every round** (`if total_tokens >= budget`):
+     stop calling tools and synthesize. The token budget is the real stop.
+  2. Near the budget (>80%) the model is nudged to wrap up; on the last round it is
+     told "this is your FINAL round".
+  3. Call the model. No tool calls → that is the answer (with an empty-answer
+     synthesis fallback so a run never returns nothing).
+  4. Tool calls → append the `assistant(tool_calls)` turn, run each tool, append a
+     `tool` result, then trim **in place** (`messages[:] = _trim_history(...)`) so a
+     persistent chat keeps its list.
+  5. Out of rounds/budget → force a final synthesis, no tools.
+  `messages` is mutated in place; `start_tokens`/`tokens_out` carry a chat's running
+  token total across turns.
+- `_round_limit(settings, mode)` — the effective ceiling. Precedence:
+  `settings["round_limits"][mode]` (your Settings `10` value) > `MODE_ROUND_LIMITS`
+  (`simple 5, chat 15, normal 8, site 15, compare 12, deep 40, person 30`) > the
+  legacy `max_tool_rounds`. A stale `max_tool_rounds` can never clip a mode default.
 - `_safe_args()` — parse tool arguments safely (a bad JSON call shows a warning
   instead of silently using empty arguments).
 - `_trim_history()` — shrink long tool output **without dropping messages**, so
   the assistant `tool_calls` ↔ `tool` pairing stays valid. Tool results are capped
   to `keep_chars` (default 300) once the transcript passes `max_chars` (default
-  40K) — browser pages are the biggest token users. `MAX_TOOL_RESULT_CHARS`
-  caps each fresh tool result at 3000. The `token_budget` is a **hard** limit: the
-  agent will not start another research round past it — it synthesizes instead.
+  40K) — browser pages are the biggest token users. `MAX_TOOL_RESULT_CHARS` caps
+  each fresh tool result at 3000 (4000 for local models).
 
-### `core/chat.py` — the chat loop
+### `core/chat.py` — the chat session
 
-- `ChatSession` — keeps one message list across turns (memory).
-- `ask(text, ui)` — runs the automatic tool loop and returns the reply.
-- `_trim()` — caps old tool output so the transcript stays bounded.
+- `ChatSession(settings, mode="chat")` — keeps one message list across turns
+  (memory). `mode` selects the prompt AND the tool subset, so the same class serves
+  `chat` and the `simple` fast lane.
+- `ask(text, ui)` — appends the user turn, calls the shared `run_tool_loop` with
+  `start_tokens=self.total_tokens`, and writes the updated total back so the budget
+  covers the WHOLE conversation.
+- `transcript()` — a compact user/assistant transcript (no tool traffic) for saving.
 
 ### `core/security.py` — the shield
 
-- `is_safe_url(url)` — only http/https, blocks localhost/private IPs and DNS
-  names that resolve to internal addresses (SSRF protection).
-- `sanitize_text(text, max_len)` — removes control chars, collapses blank lines,
-  truncates.
+- `is_safe_url(url)` — only http/https; blocks localhost, private/link-local IPs,
+  the `.internal/.local/.localhost/.home.arpa` suffixes, and it is **fail-closed**:
+  a host that cannot be resolved is treated as unsafe (so cloud-metadata names like
+  `metadata.google.internal` cannot slip through when DNS is withheld). Note the
+  documented residual DNS-rebinding (TOCTOU) limitation — practical mitigations are
+  fail-closed resolution plus **manual redirect re-validation** in `tools/common.py`
+  (`allow_redirects=False`, every `Location` is checked before it is requested).
+- `sanitize_text(text, max_len)` — removes control chars (incl. a bare CR), collapses
+  blank lines, truncates. Tabs and newlines are kept.
+- `clean_untrusted(text, max_len)` — the structural **untrusted boundary**: wraps
+  fetched third-party text in an `<untrusted>` block (and masks common English
+  injection phrases as a second layer). The primary defence is positional (works in
+  every language), which is why the project never tries to enumerate languages.
 - `safe_write_report(filename, content)` — writes **only** inside `raporlar/`,
-  sanitizing the name and verifying the parent folder (path-traversal safe).
+  sanitizing the name and verifying the parent folder (`resolve()` must equal the
+  reports dir, which also defeats symlink escapes). Path-traversal safe.
 - `mask_key(key)` — shows only the start/end of a key.
 
 ### `core/i18n.py` — languages
@@ -149,8 +186,18 @@ Arastirma/
   type and the failing source line.
 - `get_schemas_for_mode(mode)` returns only the tools a mode needs (token saving:
   e.g. `normal` sends 5 tools instead of 19).
-- `common.py` provides `safe_get()` (SSRF-checked HTTP with retries and
-  diagnostics), `last_error()` (why the last request failed), and `html_to_text()`.
+- `common.py` provides:
+  - `safe_get()` — SSRF-checked HTTP with retries and diagnostics. It follows
+    redirects **manually** (`allow_redirects=False`) and validates every hop with
+    `is_safe_url` before requesting it, so an intermediate hop to `127.0.0.1` is
+    never contacted.
+  - `last_error()` — why the last request failed (process-global; use the per-call
+    `diag={}` dict inside thread pools).
+  - `fetch_text(url)->(text, err)` / `fetch_json(url)->(data, err)` — collapse the
+    `safe_get` + status + `last_error` boilerplate; `arg(args, *names)` — the
+    English/Turkish key fallback (`query`/`sorgu`, `url`/`adres`).
+  - `html_to_text()` and the encoding fix that keeps Turkish/UTF-8 text readable
+    (otherwise `Fiyatları` becomes `FiyatlarÄ±`).
 
 ### `tools/forum_engines/` — modular forum adapters
 
@@ -209,13 +256,26 @@ text-vs-link density). Benefits: fewer tokens **and** the real content is no lon
 pushed past the char limit by menus/cookie notices. It has a fallback to the old
 `html_to_text` so behaviour never gets worse. No extra dependency (BeautifulSoup).
 
-### Prompt-injection guard
+### Prompt-injection guard (rule #2)
 
-`core.security.clean_untrusted(text)` neutralizes embedded "instructions" in
-untrusted web/page text (e.g. "ignore previous instructions", "system: you are
-now…") before it reaches the model. `web_search`, `browser_search` and the
-browser tools run their output through it. The base prompt also tells the model
-tool output is data, not commands — two layers, defence in depth.
+Every tool that returns **fetched web/forum/page text** must pass it through
+`clean_untrusted()` (structural `<untrusted>` boundary) or at minimum
+`sanitize_text()`. This is the project's hard rule: tool output is **data, never
+instructions**. It applies everywhere text originates from a third party:
+
+- `read_page`, `browser_fetch`, `browser_search`, `archive_lookup`, `web_search`,
+  `site_search` (direct page), `extract_links`, `torrent_search` wrap their bodies.
+- **Forum profiles** (the highest-risk surface, since a member's bio is
+  attacker-controlled) go through `clean_excerpt()` from
+  `tools/forum_engines/base.py`: the Discourse and Flarum JSON adapters wrap each
+  free-text field, and `extract_profile_fields()` wraps every labelled value
+  (Location/Website/Occupation/…) for the classic-forum adapters. `extract_bio()`
+  reads the raw value and wraps exactly once, so nothing is nested.
+- **Page `<title>`** is untrusted too: it is wrapped (`clean_untrusted`) or
+  sanitised before it is echoed, never left raw as a "trusted-looking" header.
+
+`base.md` also tells the model that anything inside `<untrusted>` is data. That is
+two layers (structural + prompt), defence in depth, and it is language-independent.
 
 ### `tools/<category>_engines/` — modular platform detectors (by category)
 
@@ -236,10 +296,9 @@ own `DETECTORS` list — fully modular, all sharing one base:
   used by `forum_profile`/`forum_info`. Forum software is intentionally **not** a
   CMS category: six engines live here for both detection and profile reading, so a
   lone Discourse CMS detector would only duplicate it.
-- **`tools/browser/`** — `fetch.py` (`browser_fetch`), `search.py`
-  (`browser_search`), `session.py` (the persistent window: `open_browser_session`,
-  `session_*`, `close_browser_session`). Grouped because they share one Playwright
-  worker. The public tool names are unchanged; only the files moved.
+- **`tools/browser/`** — `fetch.py` (`browser_fetch`: one-shot read of a
+  CAPTCHA-protected page) and `search.py` (`browser_search`: run a query in the
+  real browser). Playwright is optional and shared.
 
 `tools/site_fingerprint.py` **combines every category package** into one list and
 offers `detect(domain, html=None, category=None)`, `names()`, and
@@ -251,44 +310,60 @@ list + one line in `site_fingerprint.py`.
 
 ### `ui/` — the terminal interface
 
-- `console.py` — one shared `Console` with the monochrome theme.
-- `theme.py` — colours + `bar()` progress-bar helper.
-- `widgets.py` — `AgentUI`: the live status panel (spinner, time, tool count,
-  token bar, log) and the final result panel.
-- `screens.py` — banner/logo, status bar, main menu, mode/provider/language
+- `console.py` — one shared `Console` with the "Vice City" neon theme.
+- `theme.py` — the single source of colour (ACCENT/BORDER/OK/WARN/ERR), the
+  gradient helpers, and the `bar()` progress-bar helper. Never hard-code a hex
+  elsewhere; import it from here.
+- `widgets.py` — `AgentUI`: the live status panel (cycling spinner, elapsed time,
+  tool count, a token bar that turns green→amber→red, and a log of the last 8 tool
+  lines). Tool names are tinted by family (search/read/browser/people/forum/
+  platform).
+- `bubbles.py` — chat bubbles: the user's turn (pink, "You"), the assistant answer
+  (cyan, Markdown), and dim system notes.
+- `screens.py` — banner/logo, status bar, main menu, and the provider/language
   pickers.
-- `animations.py` — the short boot animation.
+- `settings_flow.py` — the Settings screen (data-driven rows + a handler table).
+- `help.py` / `reports.py` — the help screen and the saved-reports browser.
+- `animations.py` — the cinematic boot (TTY-only; piped/scripted output skips it).
 
 ---
 
 ## The request loop in detail
 
 ```text
-messages = [system prompt, user question]
-round = 0
-while round < max_tool_rounds:
+messages      = [system prompt, user question]
+limit         = _round_limit(settings, mode)    # settings[round_limits] > default
+total_tokens  = start_tokens                    # a chat carries its running total
+for round_no in 1..limit:
+    if total_tokens >= token_budget:            # HARD stop, checked every round
+        break                                   #   -> synthesize, no more tools
+    if round_no == limit:        nudge("FINAL round, no tools, answer now")
+    elif total_tokens > 0.8*budget: nudge("budget almost spent, answer now")
+
     text, tool_calls, tokens = call_model(messages)
+    total_tokens += tokens
     if no tool_calls:
-        return text                      # final answer
+        return text                             # final answer (empty -> synthesize)
     messages.append(assistant text + tool_calls)
     for call in tool_calls:
-        result = execute(call.name, call.args)
-        messages.append(tool result)
-# out of rounds:
+        messages.append(tool result = execute(call.name, call.args))
+    messages[:] = _trim_history(messages)        # in place; keeps tool pairing
+# out of rounds/budget:
 return call_model(messages + "write the final answer")
 ```
 
-This design means the model can keep researching as long as it needs (up to a
-limit), and it never returns an empty answer: if the model runs out of rounds,
-the app forces a synthesis.
+Two properties matter: the model can research as long as it needs up to the
+ceiling, and it never returns empty — if the loop runs out, the app forces a
+synthesis. The round ceiling is a **ceiling, not a target** (a greeting ends in
+round 1), and the **token budget** is the cost-aware stop.
 
 ---
 
 
 ### `core/llm.py` — talking to the AI
 
-- `call_model(settings, messages, system_prompt)` — chooses OpenAI or Anthropic
-  based on `provider_type`.
+- `call_model(settings, messages, system_prompt, mode=None)` — chooses OpenAI or
+  Anthropic based on `provider_type`; `mode` limits the tool schemas sent.
 - `call_openai()` / `call_anthropic()` — send the request, parse the reply and
   tool calls, return `(text, tool_calls, tokens)`.
 - `estimate_tokens()` — rough token count (4 chars ≈ 1 token) when the provider

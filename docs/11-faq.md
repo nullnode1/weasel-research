@@ -37,13 +37,14 @@ that file.
 
 **Q: Where are my reports saved?**
 In the `raporlar/` folder inside the project, as Markdown files. Open them from
-the menu (main menu → `4`) or with any text editor.
+the menu (main menu → `5`) or with any text editor.
 
 ---
 
 **Q: Why does chat not save reports?**
 Chat is meant for free conversation and is deliberately not saved as reports.
-Use **Research** (menu `1`) when you want a saved, sourced answer.
+Use **Research** (menu `2`) when you want a saved, sourced answer — or say "save
+this as a report" and the agent saves it via its `save_report` tool.
 
 ---
 
@@ -100,12 +101,15 @@ Set the mode (each mode has a strategy) and edit the matching prompt file in
 **Q: What is the difference between Quick answer, Start research, and Chat?**
 The main menu offers three ways in:
 
-- **`1` Quick answer** — the `simple` mode. Eleven tools, **no browser**, at most
-  3 tool rounds. Fastest, and nothing is saved unless you ask.
+- **`1` Quick answer** — the `simple` mode. Eleven tools, **no browser**, a
+  5-round ceiling. Fastest, and nothing is saved unless you ask.
 - **`2` Start research** — the `deep` mode in autopilot. The full tool set, and
   every answer is saved as a report in `raporlar/`.
-- **`3` Chat** — the `chat` mode. Full tool set, up to 20 tool rounds, keeps
+- **`3` Chat** — the `chat` mode. Broad tool set, a 15-round ceiling, keeps
   context across turns, saves only when you ask.
+
+In every case the **token budget** is the real stop, not the round ceiling, and
+you can adjust the round ceilings in **Settings → `10`**.
 
 See [Chapter 3 — Modes](03-modes.md) for the full list of seven modes.
 

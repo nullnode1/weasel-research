@@ -1,15 +1,20 @@
 # =============================================================================
 # tools/forum_engines/vbulletin.py - vBulletin adapter
 # -----------------------------------------------------------------------------
-# vBulletin profiles: /member.php?u=<id> or /member.php?<id>-<username>
-# They need a numeric user id (or the id-username form). We read the HTML.
+# vBulletin profiles: /member.php?u=<id> or /member.php?<id>-<username>. The URL
+# needs a NUMERIC user id, so a bare username 404s. We first resolve the id by
+# running the site's own member search (memberlist.php?do=search&userlist=...)
+# and grabbing the first "member.php?u=<id>" link, then read the profile page and
+# pull labelled fields via the shared extractor.
 # =============================================================================
 
-import re
 from urllib.parse import quote_plus
 
 from tools.common import safe_get, html_to_text
-from tools.forum_engines.base import ForumEngine, profile_result, BROWSER_HEADERS, clean_excerpt
+from tools.forum_engines.base import (
+    ForumEngine, profile_result, BROWSER_HEADERS, clean_excerpt,
+    extract_profile_fields, extract_bio, resolve_member_url,
+)
 
 
 class VBulletinEngine(ForumEngine):
@@ -19,7 +24,18 @@ class VBulletinEngine(ForumEngine):
     def profile(self, domain: str, uname: str) -> dict:
         base = self.base(domain)
         q = quote_plus(uname)
-        cands = [
+
+        cands = []
+        # Resolve a numeric id first when the user gave a name, not a number.
+        if not uname.strip().isdigit():
+            mid = resolve_member_url(
+                domain, uname,
+                search_path=base + "/memberlist.php?do=search&userlist={u}",
+                id_pattern=r"member\.php\?(?:u=|[\d]+-)[\"']?(\d+)",
+            )
+            if mid:
+                cands.append(f"{base}/member.php?u={mid}")
+        cands += [
             f"{base}/member.php?u={q}",
             f"{base}/member.php?{q}",
             f"{base}/member.php?username={q}",
@@ -39,13 +55,12 @@ class VBulletinEngine(ForumEngine):
             if len(text.strip()) < 200:
                 tried.append(f"{url} -> too little text")
                 continue
-            clean = " ".join(text.split())
-            fields = {"Excerpt": clean_excerpt(clean)}
-            for label, pat in (("Join date", r"Join Date\s*:?\s*([A-Za-z0-9 ,.]+)"),
-                               ("Posts", r"Posts\s*:?\s*([\d,]+)") ):
-                m = re.search(pat, clean, re.I)
-                if m:
-                    fields[label] = m.group(1).strip()[:40]
+            fields = extract_profile_fields(text, resp.text)
+            bio = extract_bio(text, resp.text)
+            if bio:
+                fields["Bio"] = bio
+            elif "Bio" not in fields:
+                fields["Excerpt"] = clean_excerpt(" ".join(text.split()))
             return profile_result(True, self.NAME, title=title, fields=fields, url=url)
         return profile_result(False, self.NAME, url=f"{base}/member.php?u={uname}",
                               note="; ".join(tried))

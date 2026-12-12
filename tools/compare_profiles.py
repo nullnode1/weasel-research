@@ -9,7 +9,7 @@
 import re
 from urllib.parse import urlparse
 from core.security import sanitize_text
-from tools.common import safe_get, html_to_text
+from tools.common import fetch_text, html_to_text
 
 
 SCHEMA = {
@@ -36,14 +36,14 @@ they its our out one two new more most like follow followers following bio name 
 
 def _profile_text(url: str) -> dict:
     """Fetch a profile and extract title + main text + outbound link hosts."""
-    resp = safe_get(url)
-    if resp is None or resp.status_code != 200:
+    html, err = fetch_text(url)
+    if err:
         return {"ok": False, "url": url, "text": "", "links": set(), "title": ""}
-    title, text = html_to_text(resp.text)
+    title, text = html_to_text(html)
     text = text.lower()
     # collect link hosts via a light regex on raw HTML
     hosts = set()
-    for m in re.findall(r'https?://([^/"\'\s]+)', resp.text[:200000]):
+    for m in re.findall(r'https?://([^/"\'\s]+)', html[:200000]):
         h = m.lower().replace("www.", "")
         if h and "github" not in h and "twitter" not in h and "facebook" not in h:
             hosts.add(h)

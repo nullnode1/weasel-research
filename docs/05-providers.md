@@ -63,7 +63,7 @@ The app handles both automatically.
 
 ## How to choose a provider
 
-1. Main menu → `3` (Settings) → `1` (provider).
+1. Main menu → `4` (Settings) → `1` (provider).
 2. Pick a number from the list. The app shows each provider's name, model, and
    whether you already have a key (`✔` yes, `✘` no, `·` not needed).
 3. Press Enter on an empty line to keep the current one.
@@ -140,7 +140,7 @@ The status bar shows `· free/local` when a local model is active.
 Each provider has a default model, but you can use any model that provider
 supports:
 
-- Main menu → `3` (Settings) → `3` (model) → type the exact model name.
+- Main menu → `4` (Settings) → `3` (model) → type the exact model name.
 
 Model names must be **exact**. If you type a model the provider does not have,
 you will get an API error such as `model not found`. Model names are

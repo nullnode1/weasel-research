@@ -15,7 +15,7 @@ Search the web, inspect sources, investigate public profiles, and produce struct
 [![Reports](https://img.shields.io/badge/Reports-Markdown-083fa1?style=flat-square&logo=markdown&logoColor=white)](docs/06-settings.md)
 [![Data](https://img.shields.io/badge/Data--driven-JSON-555555?style=flat-square&logo=json&logoColor=white)](docs/07-sites-languages-prompts.md)
 
-[![Tools](https://img.shields.io/badge/Tools-32-2ea043?style=flat-square&logo=githubactions&logoColor=white)](docs/04-tools.md)
+[![Tools](https://img.shields.io/badge/Tools-26-2ea043?style=flat-square&logo=githubactions&logoColor=white)](docs/04-tools.md)
 [![Site modules](https://img.shields.io/badge/Site%20modules-153-0969da?style=flat-square&logo=googlechrome&logoColor=white)](docs/07-sites-languages-prompts.md)
 [![Languages](https://img.shields.io/badge/Languages-50-bf8700?style=flat-square&logo=googletranslate&logoColor=white)](docs/07-sites-languages-prompts.md)
 [![Providers](https://img.shields.io/badge/Providers-24-cf222e?style=flat-square&logo=probot&logoColor=white)](docs/05-providers.md)
@@ -49,7 +49,7 @@ The project is **modular and data-driven**. Providers, site definitions, interfa
 | Area | Capabilities |
 |---|---|
 | Research modes | Seven modes: `simple`, `chat`, `normal`, `site`, `compare`, `deep`, and `person` |
-| Research tools | 32 tools for web search, page reading, site search, URL building, public-profile research, interactive browser, archives, and more |
+| Research tools | 26 tools for web search, page reading, site search, URL building, public-profile research, interactive browser, archives, and more |
 | Site catalogue | 153 JSON-based site modules, including forums, news, code, education, shopping, and research sources |
 | Interface languages | 50 language files, with English fallback for missing strings |
 | AI providers | 24 configurable providers, including hosted APIs and local model servers |
@@ -121,20 +121,22 @@ python3 -m pip install -r requirements.txt
 python3 main.py
 ```
 
-Open **Settings** in the application to select a provider, model, language, and API key. Then choose **Research** and select a mode.
+Open **Settings** in the application to select a provider, model, language, and API key. Then pick an entry from the main menu: **Quick answer** for a fast reply, **Start research** for a saved, source-aware report, or **Chat** for a multi-turn conversation. There is no mode picker — the agent decides how much research a question needs.
 
 > [!TIP]
 > New to terminals or Python? Follow the complete [Installation guide](docs/01-installation.md), then continue with [Getting Started](docs/02-getting-started.md).
 
 ## <img src="https://api.iconify.design/octicon/tools-16.svg?color=%238b949e" width="22" height="22" align="absmiddle"> Tools
 
-The agent exposes 32 tools through a central registry.
+The agent exposes 26 tools through a central registry.
 
 | Tool | Category | Description |
 |---|---|---|
 | `web_search` | ![Search](https://img.shields.io/badge/-Search-0969da?style=flat-square&logo=googlechrome&logoColor=white) | Search the web using multiple search sources and relevance filtering |
 | `read_page` | ![Read](https://img.shields.io/badge/-Read-2ea043?style=flat-square&logo=readthedocs&logoColor=white) | Retrieve and extract readable page text |
 | `search_site` | ![Search](https://img.shields.io/badge/-Search-0969da?style=flat-square&logo=googlechrome&logoColor=white) | Search a configured site module or domain |
+| `site_url` | ![Utility](https://img.shields.io/badge/-Utility-555555?style=flat-square&logo=toolbox&logoColor=white) | Build the correct URL from a site's declared URL templates (or list them) |
+| `smart_search` | ![Search](https://img.shields.io/badge/-Search-0969da?style=flat-square&logo=googlechrome&logoColor=white) | Search ladder: web search, then a real browser as a fallback (reports what it tried) |
 | `snapshot_page` | ![Archive](https://img.shields.io/badge/-Archive-bf8700?style=flat-square&logo=internetarchive&logoColor=white) | Save a cleaned text snapshot of a page |
 | `list_sites` | ![Utility](https://img.shields.io/badge/-Utility-555555?style=flat-square&logo=toolbox&logoColor=white) | Browse available site modules |
 | `user_posts` | ![Profile](https://img.shields.io/badge/-Profile-8250df?style=flat-square&logo=gravatar&logoColor=white) | Retrieve publicly available posts from supported platforms |
@@ -149,10 +151,13 @@ The agent exposes 32 tools through a central registry.
 | `forum_profile` | ![Profile](https://img.shields.io/badge/-Profile-8250df?style=flat-square&logo=gravatar&logoColor=white) | Read a user profile on any forum software — Discourse, Flarum, XenForo, vBulletin, MyBB, phpBB (engine auto-detected) |
 | `forum_info` | ![Utility](https://img.shields.io/badge/-Utility-555555?style=flat-square&logo=toolbox&logoColor=white) | Detect which forum software (Discourse/Flarum/XenForo/vBulletin/MyBB/phpBB) a site runs |
 | `browser_fetch` | ![Read](https://img.shields.io/badge/-Read-2ea043?style=flat-square&logo=readthedocs&logoColor=white) | Open a real visible browser for CAPTCHA-protected pages; the user solves the challenge (optional Playwright) |
+| `browser_search` | ![Search](https://img.shields.io/badge/-Search-0969da?style=flat-square&logo=googlechrome&logoColor=white) | Run a search in a real visible browser (Google/Bing) when HTML engines are blocked (optional Playwright) |
 | `cms_info` | ![Utility](https://img.shields.io/badge/-Utility-555555?style=flat-square&logo=toolbox&logoColor=white) | Detect a site's CMS/platform (WordPress, Drupal, Ghost, Wix, Wikimedia, Joomla, Shopify, ...) and its content API |
+| `identity_pivot` | ![Profile](https://img.shields.io/badge/-Profile-8250df?style=flat-square&logo=gravatar&logoColor=white) | Derive new search keys from a clue (project, email, URL, handle) and search them |
 | `topic_hunt` | ![Search](https://img.shields.io/badge/-Search-0969da?style=flat-square&logo=googlechrome&logoColor=white) | Look for other pages containing a matching title or quotation |
 | `compare_profiles` | ![Profile](https://img.shields.io/badge/-Profile-8250df?style=flat-square&logo=gravatar&logoColor=white) | Compare public profile text and links for overlap |
 | `archive_lookup` | ![Archive](https://img.shields.io/badge/-Archive-bf8700?style=flat-square&logo=internetarchive&logoColor=white) | Look up an archived page through the Wayback Machine |
+| `save_report` | ![Utility](https://img.shields.io/badge/-Utility-555555?style=flat-square&logo=toolbox&logoColor=white) | Save the conversation as a Markdown report; the agent decides when you ask |
 
 See the [Tools reference](docs/04-tools.md) for limitations and implementation details.
 
@@ -182,7 +187,7 @@ See [Providers & Models](docs/05-providers.md) for setup details.
 | Location | Purpose |
 |---|---|
 | `data/providers.json` | Provider definitions and default model information |
-| `~/.deep_research/config.json` | User configuration such as provider, model, language, and limits |
+| `~/.deep_research/config.json` | User configuration: provider, model, base URL, temperature, token budget, language, browser engine, and per-mode round limits |
 | `~/.deep_research/user.json` | Stored API keys, integrity fingerprints, and remembered session data |
 | `languages/` | Interface translation files |
 | `sites/` | JSON site and platform definitions |
@@ -220,13 +225,39 @@ Run the test suite from the project root:
 python3 -m unittest discover -s tests -v
 ```
 
-The current tests cover local application logic. Network-dependent behaviour may still depend on connectivity, provider availability, rate limits, and the policies of external websites.
+The suite (290 tests) is **network-free**: Playwright, search engines, and DNS are
+mocked, so tests never touch the internet. Real runs still depend on connectivity,
+provider availability, rate limits, and the policies of external websites.
+
+Quick sanity checks used by contributors:
+
+```bash
+python3 -m compileall -q core tools ui main.py   # silent = no syntax errors
+python3 -m unittest discover -s tests            # layout + logic
+python3 -c "import main"                          # import-time errors
+```
 
 For extension points and contribution workflow, see the [Developer Guide](docs/09-developer-guide.md) and [License & Contributing](docs/12-license.md).
 
 ## <img src="https://api.iconify.design/octicon/shield-check-16.svg?color=%238b949e" width="22" height="22" align="absmiddle"> Security and responsible use
 
-Weasel Research includes safeguards such as HTTP/HTTPS-only URL handling, checks against localhost and private-network targets, download sanitization, and path-safe report writing. These controls reduce risk but do not make every external source or operation risk-free.
+Weasel Research includes safeguards such as:
+
+- **SSRF guard** — HTTP/HTTPS-only URLs, a *fail-closed* check that blocks
+  localhost, private/link-local ranges, and internal hostnames, plus **manual
+  redirect re-validation** so an intermediate hop to an internal address is never
+  contacted.
+- **Prompt-injection defence** — all fetched web/forum text is treated as **data,
+  not instructions**: tools wrap it in a structural `<untrusted>` block (forum
+  bios and page titles included) and the system prompt reinforces the boundary in
+  every language.
+- **Path-safe report writing** — reports are written only inside `raporlar/`
+  through `safe_write_report()` (path-traversal and symlink-escape safe).
+- **Secret hygiene** — TLS to providers, API keys stored with restrictive file
+  permissions, and keys never logged.
+
+These controls reduce risk but do not make every external source or operation
+risk-free.
 
 ![Responsible use](https://img.shields.io/badge/Use-responsibly-2ea043?style=flat-square&logo=shield&logoColor=white) ![Secrets](https://img.shields.io/badge/Never%20commit-API%20keys-cf222e?style=flat-square&logo=keepassxc&logoColor=white) ![Public data](https://img.shields.io/badge/Public%20data-only-0969da?style=flat-square&logo=opendatasoft&logoColor=white)
 
@@ -245,7 +276,7 @@ The documentation is organised as a step-by-step handbook, from first installati
 | ![01](https://img.shields.io/badge/01-1f2328?style=flat-square) [Installation](docs/01-installation.md) | Python, dependencies, virtual environments, and first launch |
 | ![02](https://img.shields.io/badge/02-1f2328?style=flat-square) [Getting Started](docs/02-getting-started.md) | First run, settings, API keys, and first research task |
 | ![03](https://img.shields.io/badge/03-1f2328?style=flat-square) [Modes](docs/03-modes.md) | How the seven operating modes differ |
-| ![04](https://img.shields.io/badge/04-1f2328?style=flat-square) [Tools](docs/04-tools.md) | Reference for all 32 tools |
+| ![04](https://img.shields.io/badge/04-1f2328?style=flat-square) [Tools](docs/04-tools.md) | Reference for all 26 tools |
 | ![05](https://img.shields.io/badge/05-1f2328?style=flat-square) [Providers & Models](docs/05-providers.md) | Hosted and local model providers |
 | ![06](https://img.shields.io/badge/06-1f2328?style=flat-square) [Settings & Data Files](docs/06-settings.md) | Configuration, vault, reports, and language |
 | ![07](https://img.shields.io/badge/07-1f2328?style=flat-square) [Sites, Languages & Prompts](docs/07-sites-languages-prompts.md) | Data-driven customisation |

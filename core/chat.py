@@ -5,12 +5,7 @@
 # The model decides on its own which tools (if any) to use.
 # =============================================================================
 
-import json
-from core.llm import call_model
 from core.prompts import build_prompt
-from core.security import sanitize_text
-from core.i18n import t
-from tools.registry import execute
 
 
 MAX_TOOL_RESULT_CHARS = 3000      # cap each tool result (token saving)
@@ -70,81 +65,31 @@ class ChatSession:
 
 
     def ask(self, text: str, ui=None) -> str:
-        """Send a user message, run the automatic tool loop, return the reply."""
+        """Send a user message, run the automatic tool loop, return the reply.
+
+        The tool loop itself lives in ``core.agent.run_tool_loop`` (shared with
+        one-shot research). Here we only keep the multi-turn concerns: append the
+        user turn, seed the running token count from the session total, and write
+        the updated total back so the budget covers the WHOLE conversation.
+        """
+        from core.agent import _round_limit, run_tool_loop
+
         self._trim()
         self.messages.append({"role": "user", "content": text})
 
-        # Light modes stop early so casual questions do not over-research. The mode
-        # name also decides the round ceiling (simple=3, chat=6).
-        from core.agent import _round_limit
-        round_limit = _round_limit(self.settings, self.mode)
-
-        for round_no in range(1, round_limit + 1):
-            # Budget guard FIRST (same rule as core/agent.py): the round counter is
-            # only a ceiling. With chat at 20 rounds, the token budget is what keeps
-            # a long session from quietly burning 3-4x the configured amount.
-            if self.total_tokens >= self.budget:
-                if ui:
-                    ui.warn(t("agent.budget_exceeded", self.lang) +
-                            f" ({self.total_tokens}/{self.budget}) — answering now.")
-                break
-
-            if round_no == round_limit:
-                self.messages.append({"role": "user", "content":
-                                      "This is your FINAL round. Do not call any more tools. "
-                                      "Reply now using what you already have."})
-            elif self.total_tokens > self.budget * 0.8:
-                # Near the budget: tell the model to wrap up instead of starting a
-                # long crawl it will not be allowed to finish.
-                self.messages.append({"role": "user", "content":
-                                      "TOKEN BUDGET ALMOST SPENT. Do not start new browsing; "
-                                      "answer with what you already have."})
-            if ui:
-                ui.status(f"{t('agent.thinking', self.lang)}… ({round_no}/{round_limit})")
-            try:
-                reply, tool_calls, tokens = call_model(self.settings, self.messages,
-                                                       self.system_prompt, self.mode)
-            except Exception as e:
-                return f"ERROR: {e}"
-            self.total_tokens += tokens
-            if ui:
-                ui.update_tokens(self.total_tokens, self.budget)
-
-            if not tool_calls:
-                # Guard against empty replies
-                if reply and reply.strip():
-                    self.messages.append({"role": "assistant", "content": reply})
-                    return reply
-                self.messages.append({"role": "user", "content": "Answer the user now."})
-                continue
-
-            self.messages.append({"role": "assistant", "content": reply or "", "tool_calls": tool_calls})
-            for tc in tool_calls:
-                fn = tc.get("function", {})
-                name = fn.get("name", "")
-                try:
-                    args = json.loads(fn.get("arguments", "{}")) if fn.get("arguments") else {}
-                    if not isinstance(args, dict):
-                        args = {}
-                except Exception as e:
-                    if ui:
-                        ui.warn(f"invalid arguments for {name or 'tool'} ({type(e).__name__}); using empty args")
-                    args = {}
-                if ui:
-                    ui.tool_call(name, args)
-                result = sanitize_text(execute(name, args), MAX_TOOL_RESULT_CHARS)
-                if ui:
-                    ui.tool_result(result)
-                self.messages.append({"role": "tool", "tool_call_id": tc.get("id", ""), "content": result})
-
-        # Loop exhausted: force an answer
-        self.messages.append({"role": "user", "content": "Give the final answer now, no tools."})
-        try:
-            reply, _, tokens = call_model(self.settings, self.messages,
-                                          self.system_prompt, self.mode)
-        except Exception as e:
-            return f"ERROR: {e}"
-        self.total_tokens += tokens
-        self.messages.append({"role": "assistant", "content": reply})
-        return reply or "(no answer)"
+        tokens_out = {}
+        reply = run_tool_loop(
+            self.settings, self.messages, self.system_prompt, self.mode,
+            round_limit=_round_limit(self.settings, self.mode),
+            ui=ui,
+            cap=MAX_TOOL_RESULT_CHARS,
+            show_done=False,          # main.py renders the reply in its own panel
+            exhausted_prompt="Give the final answer now, no tools.",
+            no_answer="(no answer)",
+            start_tokens=self.total_tokens,
+            tokens_out=tokens_out,
+            append_answer=True,       # keep the assistant turn in the transcript
+        )
+        self.total_tokens = tokens_out.get("total", self.total_tokens)
+        return reply
 

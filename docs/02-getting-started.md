@@ -104,12 +104,12 @@ To read saved reports later: main menu → `5` (Saved reports).
 
 | Key | Option | What it does |
 |-----|--------|--------------|
-| `1` | Quick answer | Fastest path: a small tool set, no browser window, 3 tool rounds |
+| `1` | Quick answer | Fastest path: a small tool set, no browser window, 5-round ceiling |
 | `2` | Start research | Full research run; the answer is saved as a Markdown report |
 | `3` | Chat | Multi-turn conversation; remembers context, saves only when you ask |
 | `4` | Settings | Provider, key, model, language, limits |
 | `5` | Saved reports | List and open saved reports |
-| `6` | Help | Menu map, all seven modes, all 32 tools, security tips |
+| `6` | Help | Menu map, all seven modes, all 26 tools, security tips |
 | `0` | Quit | Exit the app |
 
 To go back from any sub-screen, type `0` (or open an empty line where prompted).
@@ -121,16 +121,17 @@ To go back from any sub-screen, type `0` (or open an empty line where prompted).
 All three ask the agent a question; they differ in **budget** and **saving**.
 
 - **Quick answer** (menu `1`) → the `simple` mode. Eleven tools, **no browser**,
-  at most 3 tool rounds. It is a chat, so the conversation keeps its context and
+  a 5-round ceiling. It is a chat, so the conversation keeps its context and
   nothing is written to disk unless you ask. Best for a first try and for
   questions that one search can settle.
 - **Start research** (menu `2`) → the `deep` mode in autopilot. The full tool set,
   the agent decides how deep to go, and **each answer is saved as a report** under
   `raporlar/`. Best when you want evidence you can re-read later.
-- **Chat** (menu `3`) → the `chat` mode. The full tool set and up to 20 tool
-  rounds, so you can chain open → read → click → back → another site across
-  several turns. It remembers what you said before and is **not** saved
-  automatically — ask "save this as a report" when you want a file.
+- **Chat** (menu `3`) → the `chat` mode. A broad tool set and a 15-round
+  ceiling, so you can chain search → read → another site across several turns. It
+  remembers what you said before and is **not** saved automatically — ask "save
+  this as a report" when you want a file. (The token budget, not the round ceiling,
+  is the real stop.)
 
 There is **no mode picker** any more. The remaining modes (`normal`, `site`,
 `compare`, `person`) are still available to the agent and are described in

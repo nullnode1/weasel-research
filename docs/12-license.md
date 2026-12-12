@@ -80,11 +80,12 @@ Contributions are welcome. A simple workflow:
 ## Project facts (for the README)
 
 - **Modes:** 7 (simple, chat, normal, site, compare, deep, person)
-- **Tools:** 32
+- **Tools:** 26
 - **Sites:** 153
 - **Languages:** 50
-- **Prompts:** 8 (`base.md` + 7 modes)
+- **Prompts:** 8 (`base.md` + 7 modes) plus 7 research strategies in `prompts/research_strategies/`
 - **Providers:** 24
+- **Tests:** 290 (network-free)
 - **License:** GPL-3.0
 
 ---

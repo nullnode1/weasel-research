@@ -4,10 +4,34 @@
 # =============================================================================
 
 import json
+import re
 from urllib.parse import quote_plus
 from bs4 import BeautifulSoup
 from core.security import sanitize_text
-from tools.common import safe_get, last_error
+from tools.common import safe_get, last_error, arg
+
+
+# A Mastodon instance is a bare host like "mastodon.social" or "fosstodon.org".
+# When the user writes "@name@server", the server part must be validated before it
+# is dropped into a URL: input like "@bob@evil.com/path#" would otherwise produce
+# "https://evil.com/path#/api/..." and hit the wrong host (or smuggle a fragment).
+_INSTANCE_RE = re.compile(r"^(?!-)[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63})+$", re.I)
+
+
+def _safe_instance(inst: str) -> str:
+    """Return a validated Mastodon host, or the default instance when invalid."""
+    inst = (inst or "").strip().lower().strip("/")
+    # A port is allowed only as ":digits" at the end.
+    parts = inst.split(":", 1)
+    host = parts[0]
+    if (len(parts) == 2 and not parts[1].isdigit()):
+        return "mastodon.social"
+    # Reject bare IPv4 addresses (an instance is a NAME; an IP is SSRF bait).
+    if host and all(ch.isdigit() or ch == "." for ch in host):
+        return "mastodon.social"
+    if _INSTANCE_RE.match(host):
+        return inst
+    return "mastodon.social"
 
 
 SCHEMA = {
@@ -84,6 +108,7 @@ def _mastodon(user: str, limit: int) -> str:
     name = user.lstrip("@")
     if "@" in name:
         name, inst = name.split("@", 1)
+    inst = _safe_instance(inst)
     acc = safe_get(f"https://{inst}/api/v1/accounts/lookup?acct={quote_plus(name)}")
     if acc is None:
         return f"Mastodon ({inst}): could not reach server ({last_error() or 'no response'})."
@@ -112,7 +137,7 @@ def _mastodon(user: str, limit: int) -> str:
 def run(args: dict) -> str:
     """Fetch posts by platform. Accepts username (TR fallback: kullanici)."""
     platform = str(args.get("platform", "")).lower().strip()
-    user = args.get("username") or args.get("kullanici") or ""
+    user = arg(args, "username", "kullanici")
     limit = max(1, min(int(args.get("limit", 10) or 10), 25))
     if platform == "bluesky":
         return _bluesky(user, limit)

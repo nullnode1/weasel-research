@@ -85,12 +85,24 @@ You should see `Hello, World!`. The next time the agent runs, it can call `hello
 
 - **Always return a string.** That string is what the model sees.
 - **Never crash.** Wrap risky work in `try/except` and return a short reason.
-- **Say why on failure.** Use `last_error()` from `common.py` so the reason
-  (timeout, HTTP 403, ...) is visible.
-- **Use `safe_get()`** for HTTP (it enforces SSRF protection and retries).
+- **Say why on failure.** Use `last_error()` (or a per-call `diag={}` dict in
+  threads) from `common.py` so the reason (timeout, HTTP 403, ...) is visible.
+- **Use `safe_get()`** for HTTP (SSRF protection, manual safe redirects, retries).
+  Better still, the helpers `fetch_text()` / `fetch_json()` and `arg()` cut the
+  boilerplate.
+- **Treat ALL fetched text as untrusted (rule #2).** Any web/forum/page text you
+  return must go through `clean_untrusted()` (structural `<untrusted>` block) or at
+  minimum `sanitize_text()`. Never emit raw page text, page `<title>`, a member's
+  bio, or scraped snippets without that boundary — that is how prompt injection
+  gets in. `web_search`/`read_page`/`browser_fetch` show the pattern.
+- **Validate user URLs** with `is_safe_url()` before fetching (the guard is
+  fail-closed; never re-enable `allow_redirects=True`).
 - **Keep it focused.** One tool = one job.
-- **Cap output size.** Use `sanitize_text(..., max_len)` so you do not flood the
-  model with tokens.
+- **Cap output size.** Use `sanitize_text(..., max_len)` / `clean_untrusted(...)`
+  so you do not flood the model with tokens.
+- **Register the tool in the right mode sets.** Add it to `_MODULES` (and the
+  relevant `_MODE_TOOLS` sets) in `tools/registry.py`, otherwise the agent cannot
+  see it in that mode.
 
 ---
 
@@ -396,6 +408,23 @@ and `chat` (3). The other modes are reached from code.
 
 ---
 
+## 5b. Add a Settings row (data-driven)
+
+`ui/settings_flow.py` is data-driven, so a new setting is three small edits:
+
+1. **Row**: add a `_row(label, value)` line to `_menu_rows()` (labels share one
+   width, so values stay aligned).
+2. **Editor**: write a tiny `_edit_<setting>(config, s, lang)` that changes one key
+   of `config` (reuse `_ask_int` / `_ask_float` for numeric input).
+3. **Dispatch**: map the menu key to your editor in the `_HANDLERS` table.
+
+If you add a user-facing label, add an i18n key. Languages that lack the key fall
+back to a plain TR/EN word via `_label_with_fallback()` (never the raw key). The
+defaults live in `core/config.DEFAULTS`; `get_effective_settings()` passes them
+through to the rest of the app.
+
+---
+
 ## 6. Edit prompts
 
 Prompts are plain Markdown in `prompts/`. Keep the `base.md` rules (especially
@@ -423,18 +452,27 @@ python3 -m unittest tests.test_core -v
 
 ### What is already covered
 
-`tests/test_core.py` covers:
+`tests/test_core.py` (290 tests, network-free) covers, among other things:
 
-- `is_safe_url` (blocks localhost/private/bad schemes, allows public).
-- `safe_write_report` (writes inside reports, sanitizes `..`).
-- i18n fallback (missing key → key, unknown language → English).
-- `get_site` (exact match, empty query).
+- `is_safe_url` (blocks localhost/private/bad schemes and internal names; allows
+  public — DNS is mocked so no real lookup happens).
+- `safe_write_report` (writes inside reports, sanitizes `..`, blocks a symlink
+  escape).
+- `clean_untrusted` / `sanitize_text` (control-char stripping, `<untrusted>` wrap,
+  injection-phrase masking).
+- Forum profile extraction: multilingual labels, no value bleed across labels,
+  bio wrapped exactly once, and structured fields wrapped as untrusted.
 - `_trim_history` (keeps tool_call pairing, truncates long tool content).
 - `_safe_args` (dict, valid/invalid/non-dict JSON).
+- `_round_limit` precedence (`round_limits[mode]` > mode default > legacy
+  `max_tool_rounds`); a stale `max_tool_rounds: 10` no longer clips deep below 40.
+- Chat session token accumulation and the shared tool loop.
 - `safe_get` diagnostics (SSRF block sets a reason).
 
 To add a test, write a `unittest.TestCase` class with `test_...` methods in a
-`test_*.py` file under `tests/`.
+`test_*.py` file under `tests/`. **Tests must be network-free**: mock
+`_playwright_available`, `search_many`, and `core.security.socket.getaddrinfo`
+(never hit real DNS).
 
 ---
 

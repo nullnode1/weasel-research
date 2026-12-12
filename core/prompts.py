@@ -64,7 +64,8 @@ MODE_STRATEGIES = {
 SITE_HELP_HINT = """
 KNOWN SITE URL LAYOUTS (a few high-value sites — do NOT guess others)
 Use these exact templates instead of guessing. Fill {placeholders} and open the URL
-with open_browser_session; do not click filters by hand.
+with browser_fetch (or read_page if the site is not protected); do not click filters
+by hand.
 For ANY other site, call site_url(site) to see its declared layouts, then
 site_url(site, pattern, values) to build the URL. Never invent a URL shape.
 {sites}

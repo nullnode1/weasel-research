@@ -2,14 +2,18 @@
 # tools/forum_engines/mybb.py - MyBB adapter
 # -----------------------------------------------------------------------------
 # MyBB profiles: /member.php?action=profile&uid=<id> (numeric id) or
-# /member.php?action=profile&username=<name>. Read the HTML page.
+# /member.php?action=profile&username=<name>. The uid form is the reliable one, so
+# when a name is given we first run the member list search (memberlist.php) and
+# extract the uid from the first matching profile link, then read that page.
 # =============================================================================
 
-import re
 from urllib.parse import quote_plus
 
 from tools.common import safe_get, html_to_text
-from tools.forum_engines.base import ForumEngine, profile_result, BROWSER_HEADERS, clean_excerpt
+from tools.forum_engines.base import (
+    ForumEngine, profile_result, BROWSER_HEADERS, clean_excerpt,
+    extract_profile_fields, extract_bio, resolve_member_url,
+)
 
 
 class MyBBEngine(ForumEngine):
@@ -19,7 +23,17 @@ class MyBBEngine(ForumEngine):
     def profile(self, domain: str, uname: str) -> dict:
         base = self.base(domain)
         q = quote_plus(uname)
-        cands = [
+
+        cands = []
+        if not uname.strip().isdigit():
+            uid = resolve_member_url(
+                domain, uname,
+                search_path=base + "/memberlist.php?username={u}",
+                id_pattern=r"action=profile&(?:amp;)?uid=(\d+)",
+            )
+            if uid:
+                cands.append(f"{base}/member.php?action=profile&uid={uid}")
+        cands += [
             f"{base}/member.php?action=profile&uid={q}",
             f"{base}/member.php?action=profile&username={q}",
             f"{base}/member.php?action=profile&u={q}",
@@ -38,13 +52,12 @@ class MyBBEngine(ForumEngine):
             if len(text.strip()) < 200:
                 tried.append(f"{url} -> too little text")
                 continue
-            clean = " ".join(text.split())
-            fields = {"Excerpt": clean_excerpt(clean)}
-            for label, pat in (("Joined", r"Joined\s*:?\s*([A-Za-z0-9 ,.]+)"),
-                               ("Posts", r"Posts\s*:?\s*([\d,]+)")):
-                m = re.search(pat, clean, re.I)
-                if m:
-                    fields[label] = m.group(1).strip()[:40]
+            fields = extract_profile_fields(text, resp.text)
+            bio = extract_bio(text, resp.text)
+            if bio:
+                fields["Bio"] = bio
+            elif "Bio" not in fields:
+                fields["Excerpt"] = clean_excerpt(" ".join(text.split()))
             return profile_result(True, self.NAME, title=title, fields=fields, url=url)
         return profile_result(False, self.NAME, url=f"{base}/member.php?action=profile&uid={uname}",
                               note="; ".join(tried))

@@ -7,6 +7,7 @@ from urllib.parse import quote_plus
 from core.security import sanitize_text
 from tools.common import safe_get
 from tools import web_search
+from tools.common import arg
 
 
 SCHEMA = {
@@ -97,9 +98,9 @@ def _web(query: str, ext: str) -> str:
 
 def run(args: dict) -> str:
     """Search files. Accepts query/ext/source (TR fallback: sorgu/dosya_tipi/kaynak)."""
-    query = str(args.get("query") or args.get("sorgu") or "").strip()
-    ext = str(args.get("ext") or args.get("dosya_tipi") or "").strip().lstrip(".")
-    source = str(args.get("source") or args.get("kaynak") or "all").lower()
+    query = str(arg(args, "query", "sorgu")).strip()
+    ext = str(arg(args, "ext", "dosya_tipi")).strip().lstrip(".")
+    source = str(arg(args, "source", "kaynak", default="all")).lower()
     if not query:
         return "Query is empty."
 

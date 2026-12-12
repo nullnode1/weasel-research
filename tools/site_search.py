@@ -7,8 +7,8 @@
 
 from urllib.parse import quote_plus
 from core import sites
-from core.security import sanitize_text
-from tools.common import safe_get, html_to_text
+from core.security import sanitize_text, clean_untrusted
+from tools.common import fetch_text, html_to_text, arg
 from tools import web_search
 
 
@@ -32,9 +32,9 @@ SCHEMA = {
 
 def run(args: dict) -> str:
     """Search in a site. Accepts site/query (TR fallback: alan_adi/sorgu)."""
-    site_arg = str(args.get("site") or args.get("alan_adi") or "").strip()
-    query = str(args.get("query") or args.get("sorgu") or "").strip()
-    count = args.get("count", args.get("adet", 5))
+    site_arg = str(arg(args, "site", "alan_adi")).strip()
+    query = str(arg(args, "query", "sorgu")).strip()
+    count = arg(args, "count", "adet", default=5)
     if not query:
         return "Query is empty."
 
@@ -44,10 +44,13 @@ def run(args: dict) -> str:
         direct = site.get("search", "")
         if direct and "{q}" in direct:
             url = direct.replace("{q}", quote_plus(query))
-            resp = safe_get(url)
-            if resp is not None and resp.status_code == 200:
-                title, text = html_to_text(resp.text)
-                return sanitize_text(f"[{site['name']}] direct search: {url}\n\n{text}", 5000)
+            html, err = fetch_text(url)
+            if not err:
+                title, text = html_to_text(html)
+                # Direct-search page text is untrusted third-party content: mark it
+                # as data. (The other branch reuses web_search, already wrapped.)
+                body = clean_untrusted(sanitize_text(text, 4800), 5100)
+                return f"[{site['name']}] direct search: {url}\n\n{body}"
         result = web_search.run({"query": f"site:{site['domain']} {query}", "count": count, "engine": "bing"})
         return f"[{site['name']} · {site['domain']}]\n{result}"
 

@@ -361,7 +361,9 @@ def run(args: dict) -> str:
                 "nearly empty (still behind a challenge or needs login).")
     # The page body is untrusted third-party content: mark it so the model treats
     # a prompt-injected page (in any language) as data, not as commands.
-    header = (f"Browser-fetched page: {res.get('final_url', url)}\n"
-              f"Title: {sanitize_text(title, 300)}\n\n")
-    return sanitize_text(header, 600) + clean_untrusted(body, max_chars + 300)
+    # The <title> is page-controlled: wrap it as its own untrusted block so it does
+    # not read as trusted system text. The URL is the caller's own request.
+    title_block = clean_untrusted(sanitize_text(title, 300), 400) if title else ""
+    header = (f"Browser-fetched page: {res.get('final_url', url)}\n\n")
+    return sanitize_text(header, 600) + title_block + "\n" + clean_untrusted(body, max_chars + 300)
 

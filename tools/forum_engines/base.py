@@ -17,6 +17,7 @@
 
 from __future__ import annotations
 
+import re
 from urllib.parse import quote_plus, urlparse
 
 
@@ -84,3 +85,170 @@ BROWSER_HEADERS = {
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
     "Accept-Language": "en-US,en;q=0.9",
 }
+
+
+# -----------------------------------------------------------------------------
+# Shared HTML profile extraction for the classic forums
+# -----------------------------------------------------------------------------
+# XenForo / vBulletin / MyBB / phpBB render a profile page as ordinary HTML, so a
+# reader has to pull labelled fields out of the visible text. Two traps made the
+# old per-adapter regexes weak:
+#   1) They matched ONLY English labels ("Joined", "Posts"), so a German, Turkish
+#      or Spanish forum produced a bare "Excerpt" and nothing structured.
+#   2) They used one loose pattern per field; real pages put the label in a table
+#      cell and the value in the next one, often across a newline once the HTML is
+#      flattened to text.
+# These helpers normalise the page text ONCE and then look up every label through
+# a small multilingual synonym table, so all four adapters share one behaviour.
+
+# label-key -> the label synonyms (lowercase) seen on real forum pages, in several
+# languages. Order matters only for readability; the first match per key wins.
+_PROFILE_LABELS = {
+    "Joined": ("joined", "join date", "registration date", "registered",
+               "kayıt tarihi", "katılım", "registriert", "beigetreten",
+               "registrado", "se registró", "inscrit", "inscription",
+               "iscritto", "iscrizione", "data di registrazione",
+               "присоединился", "дата регистрации"),
+    "Last seen": ("last seen", "last active", "last visit", "last activity",
+                  "son görülme", "son aktif", "zuletzt gesehen", "zuletzt aktiv",
+                  "última vez", "última actividad", "dernière visite",
+                  "ultimo accesso", "последнее посещение"),
+    "Messages": ("messages", "posts", "post count", "message count",
+                 "mesaj", "mesajlar", "beiträge", "mensajes", "messages",
+                 "messaggi", "сообщений"),
+    "Reaction score": ("reaction score", "reactions", "reputation",
+                       "trophies", "tepki puanı", "beğeni", "reaktionen",
+                       "puntuación", "réputation", "reputazione"),
+    "Location": ("location", "konum", "wohnort", "ort", "ubicación",
+                 "localisation", "località", "местоположение"),
+    "Website": ("website", "home page", "web site", "web sitesi", "webseite",
+                "sitesi", "sitio web", "site web", "sito web", "сайт"),
+    "Occupation": ("occupation", "meslek", "beruf", "ocupación",
+                   "profession", "occupazione", "профессия"),
+    "Bio": ("bio", "about", "about me", "hakkında", "hakkinda",
+            "über mich", "über", "sobre mí", "sobre mi", "à propos",
+            "su di me", "о себе"),
+}
+
+
+def _flatten(text: str) -> str:
+    """Collapse all whitespace to single spaces (labels may wrap onto two lines)."""
+    return " ".join((text or "").split())
+
+
+def _label_pattern(label: str) -> str:
+    """Build a 'Label: value' pattern tolerant to spacing and a trailing value.
+
+    The ``(?<!\\w)`` / ``(?!\\w)`` guards are essential: without them a short synonym
+    like "mesaj" matches inside the longer Turkish "Mesajlar" and "site" inside
+    "sitesi", so the captured value started mid-word ("lar 342"). A label must be
+    a whole word (or phrase), not a fragment of a longer one.
+    """
+    return r"(?<!\w)" + re.escape(label) + r"(?!\w)\s*:?\s*"
+
+
+def _fields_raw(text: str) -> dict:
+    """Extract profile field values as RAW (unwrapped) strings, capped to 80 chars.
+
+    This is the single extraction routine; ``extract_profile_fields`` wraps the
+    result as untrusted, and ``extract_bio`` reads the raw bio from here so it can
+    wrap once (never nested). Keeping raw extraction separate avoids double-wrapping
+    a value that is already inside an ``<untrusted>`` block.
+    """
+    flat = _flatten(text)
+    if not flat:
+        return {}
+
+    found = {}
+    low = flat.lower()
+    for key, synonyms in _PROFILE_LABELS.items():
+        for syn in synonyms:
+            m = re.search(_label_pattern(syn), low)
+            if not m:
+                continue
+            start = m.end()
+            # A value ends at the next known label (so "Joined 1 Jan Posts 42"
+            # does not bleed together) or after a generous but bounded length.
+            tail = flat[start:start + 120]
+            # stop at the earliest "word:" boundary that is itself a known label
+            cut = len(tail)
+            for other_key, other_syns in _PROFILE_LABELS.items():
+                if other_key == key:
+                    continue
+                for osyn in other_syns:
+                    nxt = re.search(r"(?<!\w)" + re.escape(osyn) + r"(?!\w)\s*:?\s*", tail.lower())
+                    if nxt and 0 < nxt.start() < cut:
+                        cut = nxt.start()
+            value = tail[:cut].strip(" :\t-|>")
+            # Drop a stray leading separator left by a table cell split.
+            value = re.sub(r"^[|>\-:]+", "", value).strip()
+            if value and not value.lower().startswith(tuple(s for s in synonyms)):
+                found[key] = value[:80]
+                break
+    return found
+
+
+def extract_profile_fields(text: str, html: str = "") -> dict:
+    """Pull common profile fields out of a forum page's visible text (untrusted).
+
+    Returns a dict of {label: value} for every field found. Every value comes from
+    the forum's own page, so it is attacker-controlled free text: each is wrapped
+    with ``clean_excerpt`` so the model treats it as DATA, not instructions — this
+    is the same boundary the bio path already used, applied to the structured
+    fields (Location, Website, Occupation, ...) that used to leak through raw.
+
+    The search is label-driven and multilingual (see ``_PROFILE_LABELS``): a value
+    stops at a sentence/line boundary, the next known label, or a cap.
+    """
+    raw = _fields_raw(text)
+    return {label: clean_excerpt(value, 200) for label, value in raw.items()}
+
+
+def extract_bio(text: str, html: str = "", limit: int = 1000) -> str:
+    """Return a cleaned (untrusted-wrapped) bio/excerpt, or "" if none is visible.
+
+    Preference order:
+      1) an explicit Bio/About/About-me block found by the raw field extractor;
+      2) otherwise the longest plain sentence group from the page text.
+    Always returns text already passed through ``clean_excerpt`` exactly ONCE (it
+    reads the raw value, never the already-wrapped public dict, so no nesting).
+    """
+    bio = _fields_raw(text).get("Bio", "").strip()
+    if len(bio) < 15:
+        # No labelled bio: take the longest run of the flattened text as a hint.
+        flat = _flatten(text)
+        bio = flat[:limit] if flat else ""
+    bio = bio.strip()
+    if not bio:
+        return ""
+    return clean_excerpt(bio, limit)
+
+
+def resolve_member_url(domain: str, username: str, search_path: str,
+                       id_pattern: str, headers: dict = None) -> str:
+    """Find a member's numeric id via a forum's member-list search, if possible.
+
+    Classic forums (vBulletin, MyBB, phpBB) address profiles by a NUMERIC id, so
+    ``<username>`` in the URL returns a 404 unless the id is known. Rather than
+    guessing, this runs the site's own member search (``search_path`` already
+    contains ``{u}``) and extracts the first matching ``id_pattern`` (a regex with
+    one capture group). Returns the id string, or "" when none is found.
+
+    Never raises; a blocked/failed search simply returns "" and the caller falls
+    back to its URL candidates.
+    """
+    from tools.common import safe_get
+
+    q = quote_plus(username)
+    url = search_path.format(u=q)
+    try:
+        resp = safe_get(url, headers=headers or BROWSER_HEADERS)
+        if resp is None or resp.status_code != 200:
+            return ""
+        text = resp.text or ""
+        m = re.search(id_pattern, text, re.I)
+        if m:
+            return m.group(1)
+    except Exception:
+        return ""
+    return ""
