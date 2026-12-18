@@ -94,5 +94,10 @@
   "chat.report_empty": "Ni še pogovora za shranjevanje.",
   "settings.browser_engine": "Pogon brskalnika",
   "settings.enter_browser_engine": "Pogon brskalnika (chromium/firefox/webkit)",
-  "reports.open_failed": "poročila ni bilo mogoče odpreti"
+  "reports.open_failed": "poročila ni bilo mogoče odpreti",
+  "chat.you": "Vi",
+  "chat.assistant": "Asistent",
+  "menu.hint": "vnesite številko in pritisnite Enter",
+  "settings.round_limits": "omejitve krogov",
+  "mode.mini": "Mini"
 }

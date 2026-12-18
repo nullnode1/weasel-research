@@ -94,5 +94,10 @@
   "chat.report_empty": "暂无对话可保存。",
   "settings.browser_engine": "浏览器引擎",
   "settings.enter_browser_engine": "浏览器引擎（chromium/firefox/webkit）",
-  "reports.open_failed": "无法打开报告"
+  "reports.open_failed": "无法打开报告",
+  "chat.you": "你",
+  "chat.assistant": "助手",
+  "menu.hint": "输入数字并按 Enter",
+  "settings.round_limits": "轮次上限",
+  "mode.mini": "Mini"
 }

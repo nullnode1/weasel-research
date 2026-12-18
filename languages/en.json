@@ -98,5 +98,21 @@
   "help.tip_report": "Saving: in chat, just ask (\"bunu kaydet\") — the agent decides, not a keyword.",
   "chat.you": "You",
   "chat.assistant": "Assistant",
-  "menu.hint": "type a number and press Enter"
+  "menu.hint": "type a number and press Enter",
+  "mode.mini": "Mini",
+  "status.budget": "budget",
+  "menu.invalid": "Unknown choice — pick a number from the menu.",
+  "chat.commands_hint": "/help commands · /status session · /clear screen · exit to leave",
+  "chat.cmd_help_title": "Chat commands",
+  "chat.cmd_help_body": "/help show this · /status model & tokens · /clear clear screen · exit leave chat",
+  "chat.cmd_unknown": "Unknown command: {cmd} — type /help for commands.",
+  "chat.session": "session",
+  "chat.tokens": "tokens",
+  "reports.modified": "modified",
+  "reports.count": "{n} report(s)",
+  "help.cli": "CLI",
+  "help.cli_body": "--mini compact mode · --lang CODE language · --version print version",
+  "help.commands": "CHAT COMMANDS",
+  "help.commands_body": "/help · /status · /clear · exit",
+  "chat.messages": "messages"
 }

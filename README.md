@@ -15,11 +15,11 @@ Search the web, inspect sources, investigate public profiles, and produce struct
 [![Reports](https://img.shields.io/badge/Reports-Markdown-083fa1?style=flat-square&logo=markdown&logoColor=white)](docs/06-settings.md)
 [![Data](https://img.shields.io/badge/Data--driven-JSON-555555?style=flat-square&logo=json&logoColor=white)](docs/07-sites-languages-prompts.md)
 
-[![Tools](https://img.shields.io/badge/Tools-26-2ea043?style=flat-square&logo=githubactions&logoColor=white)](docs/04-tools.md)
+[![Tools](https://img.shields.io/badge/Tools-27-2ea043?style=flat-square&logo=githubactions&logoColor=white)](docs/04-tools.md)
 [![Site modules](https://img.shields.io/badge/Site%20modules-153-0969da?style=flat-square&logo=googlechrome&logoColor=white)](docs/07-sites-languages-prompts.md)
 [![Languages](https://img.shields.io/badge/Languages-50-bf8700?style=flat-square&logo=googletranslate&logoColor=white)](docs/07-sites-languages-prompts.md)
 [![Providers](https://img.shields.io/badge/Providers-24-cf222e?style=flat-square&logo=probot&logoColor=white)](docs/05-providers.md)
-[![Modes](https://img.shields.io/badge/Modes-7-8250df?style=flat-square&logo=target&logoColor=white)](docs/03-modes.md)
+[![Modes](https://img.shields.io/badge/Modes-8-8250df?style=flat-square&logo=target&logoColor=white)](docs/03-modes.md)
 
 ![Linux](https://img.shields.io/badge/Linux-supported-1f2328?style=flat-square&logo=linux&logoColor=white)
 ![macOS](https://img.shields.io/badge/macOS-supported-1f2328?style=flat-square&logo=apple&logoColor=white)
@@ -48,8 +48,8 @@ The project is **modular and data-driven**. Providers, site definitions, interfa
 
 | Area | Capabilities |
 |---|---|
-| Research modes | Seven modes: `simple`, `chat`, `normal`, `site`, `compare`, `deep`, and `person` |
-| Research tools | 26 tools for web search, page reading, site search, URL building, public-profile research, interactive browser, archives, and more |
+| Research modes | Eight modes: `mini`, `simple`, `chat`, `normal`, `site`, `compare`, `deep`, and `person` |
+| Research tools | 27 tools for web search, page reading, site search, URL building, public-profile research, interactive browser, archives, and more |
 | Site catalogue | 153 JSON-based site modules, including forums, news, code, education, shopping, and research sources |
 | Interface languages | 50 language files, with English fallback for missing strings |
 | AI providers | 24 configurable providers, including hosted APIs and local model servers |
@@ -62,6 +62,7 @@ The project is **modular and data-driven**. Providers, site definitions, interfa
 
 | Mode | Purpose |
 |---|---|
+| ![mini](https://img.shields.io/badge/-mini-1f2328?style=flat-square&logo=lightning&logoColor=white) | Compact mode for small/local models (`--mini`): 6 tools and a ~2k-char standalone prompt. |
 | ![simple](https://img.shields.io/badge/-simple-cf222e?style=flat-square&logo=lightning&logoColor=white) | Fastest answer with a small tool set and no browser. Used by menu entry **1 Quick answer**. |
 | ![chat](https://img.shields.io/badge/-chat-0969da?style=flat-square&logo=googlechat&logoColor=white) | Multi-turn conversation with automatic tool selection. Chat sessions are not saved as research reports. |
 | ![normal](https://img.shields.io/badge/-normal-2ea043?style=flat-square&logo=target&logoColor=white) | Answer a question with relevant research and sources. |
@@ -128,7 +129,7 @@ Open **Settings** in the application to select a provider, model, language, and 
 
 ## <img src="https://api.iconify.design/octicon/tools-16.svg?color=%238b949e" width="22" height="22" align="absmiddle"> Tools
 
-The agent exposes 26 tools through a central registry.
+The agent exposes 27 tools through a central registry.
 
 | Tool | Category | Description |
 |---|---|---|
@@ -276,7 +277,7 @@ The documentation is organised as a step-by-step handbook, from first installati
 | ![01](https://img.shields.io/badge/01-1f2328?style=flat-square) [Installation](docs/01-installation.md) | Python, dependencies, virtual environments, and first launch |
 | ![02](https://img.shields.io/badge/02-1f2328?style=flat-square) [Getting Started](docs/02-getting-started.md) | First run, settings, API keys, and first research task |
 | ![03](https://img.shields.io/badge/03-1f2328?style=flat-square) [Modes](docs/03-modes.md) | How the seven operating modes differ |
-| ![04](https://img.shields.io/badge/04-1f2328?style=flat-square) [Tools](docs/04-tools.md) | Reference for all 26 tools |
+| ![04](https://img.shields.io/badge/04-1f2328?style=flat-square) [Tools](docs/04-tools.md) | Reference for all 27 tools |
 | ![05](https://img.shields.io/badge/05-1f2328?style=flat-square) [Providers & Models](docs/05-providers.md) | Hosted and local model providers |
 | ![06](https://img.shields.io/badge/06-1f2328?style=flat-square) [Settings & Data Files](docs/06-settings.md) | Configuration, vault, reports, and language |
 | ![07](https://img.shields.io/badge/07-1f2328?style=flat-square) [Sites, Languages & Prompts](docs/07-sites-languages-prompts.md) | Data-driven customisation |

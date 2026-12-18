@@ -56,7 +56,7 @@ def run(args: dict) -> str:
                 "Try opening the page in a browser, or use a different source.")
 
     # 2) Fetch the snapshot (prefer id_ suffix for raw content)
-    raw_url = snapshot.replace("/http", "if_/http", 1) if "/http" in snapshot else snapshot
+    raw_url = snapshot.replace("/http", "id_/http", 1) if "/http" in snapshot else snapshot
     page = safe_get(raw_url)
     if page is None or page.status_code != 200:
         page = safe_get(snapshot)
@@ -66,7 +66,7 @@ def run(args: dict) -> str:
     title, text = html_to_text(page.text)
     text = sanitize_text(text, max_len=cap)
     # The archived page (and its <title>) is untrusted third-party content: wrap the
-    # body as data and keep the title short + sanitised so a hostile <title> cannot
-    # inject instructions through the header line.
-    return (f"ARCHIVED COPY ({snapshot})\nTITLE: {sanitize_text(title, 300)}\n"
+    # body and title as data so a hostile <title> cannot inject instructions.
+    title_block = clean_untrusted(sanitize_text(title, 300), 400) if title else ""
+    return (f"ARCHIVED COPY ({snapshot})\n{title_block}\n"
             f"URL: {url}\n\n{clean_untrusted(text, cap + 300)}")

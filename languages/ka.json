@@ -94,5 +94,10 @@
   "chat.report_empty": "ჯერ არ არის შესანახი საუბარი.",
   "settings.browser_engine": "ბრაუზერის ძრავი",
   "settings.enter_browser_engine": "ბრაუზერის ძრავი (chromium/firefox/webkit)",
-  "reports.open_failed": "ანგარიშის გახსნა ვერ მოხერხდა"
+  "reports.open_failed": "ანგარიშის გახსნა ვერ მოხერხდა",
+  "chat.you": "თქვენ",
+  "chat.assistant": "ასისტენტი",
+  "menu.hint": "შეიყვანეთ რიცხვი და დააჭირეთ Enter",
+  "settings.round_limits": "რაუნდების ლიმიტები",
+  "mode.mini": "Mini"
 }

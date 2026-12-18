@@ -83,7 +83,7 @@ Contributions are welcome. A simple workflow:
 - **Tools:** 26
 - **Sites:** 153
 - **Languages:** 50
-- **Prompts:** 8 (`base.md` + 7 modes) plus 7 research strategies in `prompts/research_strategies/`
+- **Prompts:** 9 (`base.md` + 8 modes) plus 7 research strategies in `prompts/research_strategies/`
 - **Providers:** 24
 - **Tests:** 290 (network-free)
 - **License:** GPL-3.0

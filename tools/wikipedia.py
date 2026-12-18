@@ -8,8 +8,8 @@
 # to a real title with MediaWiki's search + redirects, THEN read the intro extract.
 # =============================================================================
 
-from urllib.parse import quote_plus, urlencode
-from core.security import sanitize_text
+from urllib.parse import quote, urlencode
+from core.security import sanitize_text, clean_untrusted
 from tools.common import fetch_json, arg
 
 
@@ -71,14 +71,17 @@ def _extract(lang: str, title: str):
         return "", "", ""
     real_title = page.get("title") or title
     text = (page.get("extract") or "").strip()
-    page_url = f"https://{lang}.wikipedia.org/wiki/{quote_plus(real_title.replace(' ', '_'))}"
+    page_url = (f"https://{lang}.wikipedia.org/wiki/"
+                f"{quote(real_title.replace(' ', '_'), safe='')}")
     return real_title, text, page_url
 
 
 def _rest_summary(lang: str, title: str):
     """Fallback: REST summary for an exact title (covers wikis without the query API)."""
+    # A URL path needs %20/underscores, not quote_plus's '+'.
+    path_title = quote(title.replace(" ", "_"), safe="")
     d, err = fetch_json(
-        f"https://{lang}.wikipedia.org/api/rest_v1/page/summary/{quote_plus(title)}")
+        f"https://{lang}.wikipedia.org/api/rest_v1/page/summary/{path_title}")
     if err or not isinstance(d, dict):
         return "", "", ""
     page = (d.get("content_urls") or {}).get("desktop", {}).get("page", "")
@@ -102,7 +105,9 @@ def run(args: dict) -> str:
         if not text:
             real, text, url = _rest_summary(try_lang, title)
         if text:
-            return sanitize_text(f"{real}\n{text}\nURL: {url}", 3000)
+            title_block = clean_untrusted(sanitize_text(real, 300), 400) if real else ""
+            return (f"{title_block}\nURL: {url}\n\n"
+                    f"{clean_untrusted(text, 2800)}")
         tried.append(try_lang)
 
     return (f"Wikipedia: '{query}' not found (tried: {', '.join(tried)}). "

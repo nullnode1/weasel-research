@@ -8,7 +8,7 @@
 
 import re
 from urllib.parse import urlparse
-from core.security import sanitize_text
+from core.security import sanitize_text, clean_untrusted
 from tools.common import fetch_text, html_to_text
 
 
@@ -79,7 +79,8 @@ def run(args: dict) -> str:
     jaccard = (len(ta & tb) / len(ta | tb)) if (ta | tb) else 0
 
     shared_links = (a["links"] & b["links"])
-    shared_links = {h for h in shared_links if not h.endswith(urlparse(ua).hostname or "")}
+    own_hosts = {h for h in (urlparse(ua).hostname, urlparse(ub).hostname) if h}
+    shared_links = {h for h in shared_links if not any(h.endswith(x) for x in own_hosts)}
 
     # score
     score = 0
@@ -94,10 +95,12 @@ def run(args: dict) -> str:
                "POSSIBLY SAME" if score >= 30 else
                "LIKELY DIFFERENT")
 
+    title_a = clean_untrusted(sanitize_text(a["title"][:120], 120), 220) if a["title"] else ""
+    title_b = clean_untrusted(sanitize_text(b["title"][:120], 120), 220) if b["title"] else ""
     out = [
         f"Compare profiles:",
-        f"- A: {ua}\n  title: {a['title'][:80]}",
-        f"- B: {ub}\n  title: {b['title'][:80]}",
+        f"- A: {ua}\n  {title_a}",
+        f"- B: {ub}\n  {title_b}",
         f"\nShared keywords ({len(meaningful)}): " + (", ".join(meaningful[:25]) or "(none)"),
         f"Text overlap (Jaccard): {jaccard:.2f}",
         f"Shared outbound domains: " + (", ".join(sorted(shared_links)) or "(none)"),

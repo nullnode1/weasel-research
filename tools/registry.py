@@ -32,6 +32,7 @@ from tools import (
     cms_info,
     identity_pivot,
     save_report,
+    sitemap,
 )
 # Browser tools live in their own package. There are TWO of them: browser_fetch
 # (open a protected page in a real visible browser, let the USER solve any
@@ -81,6 +82,7 @@ _MODULES = {
     "cms_info": cms_info,
     "identity_pivot": identity_pivot,
     "save_report": save_report,
+    "sitemap": sitemap,
 }
 
 # Deprecated tool names -> the module that now serves them. Kept so a stale prompt
@@ -99,44 +101,54 @@ def get_schemas() -> list:
 # tool-schema token cost a lot — important for users on small/low-cost API budgets.
 # A mode not listed here (or None) gets ALL tools.
 _MODE_TOOLS = {
+    # "mini": compact mode for small/local models (6 tools, standalone short
+    # prompt). Deliberately no browser/site-specific/people tools.
+    "mini": {
+        "web_search", "wikipedia", "read_page", "extract_links",
+        "site_url", "save_report",
+    },
     # "simple": fast lane. Read-only HTTP tools only — NO browser tools,
     # which is the whole point of the mode (no window opens, no CAPTCHA waits).
     "simple": {
         "web_search", "wikipedia", "read_page", "extract_links", "archive_lookup",
-        "search_site", "site_url", "list_sites", "smart_search",
+        "search_site", "site_url", "list_sites",
         "multi_identity", "save_report",
     },
     "chat": {
         "web_search", "wikipedia", "read_page", "extract_links",
         "multi_identity", "account_correlate", "forum_profile", "forum_info",
         "username_variants", "browser_fetch", "cms_info", "identity_pivot",
-        "browser_search", "smart_search", "site_url", "save_report",
+        "browser_search", "smart_search", "site_url", "list_sites", "sitemap",
+        "save_report",
     },
     "normal": {
         "web_search", "wikipedia", "read_page", "extract_links", "archive_lookup",
-        "browser_search", "smart_search", "site_url", "save_report",
+        "browser_fetch", "browser_search", "smart_search", "site_url", "list_sites",
+        "sitemap", "save_report",
     },
     "site": {
         "search_site", "list_sites", "read_page", "extract_links", "web_search",
         "browser_fetch", "cms_info", "browser_search", "smart_search", "site_url",
-        "save_report",
+        "sitemap", "save_report",
     },
     "compare": {
         "web_search", "read_page", "wikipedia", "extract_links", "archive_lookup",
-        "browser_search", "smart_search", "site_url", "save_report",
+        "browser_fetch", "browser_search", "smart_search", "site_url", "list_sites",
+        "sitemap", "save_report",
     },
     "deep": {
         "web_search", "wikipedia", "read_page", "extract_links", "archive_lookup",
         "search_site", "list_sites", "snapshot_page", "topic_hunt", "file_search",
         "forum_info", "forum_profile", "browser_fetch", "cms_info",
-        "identity_pivot", "browser_search", "smart_search", "site_url", "save_report",
+        "identity_pivot", "browser_search", "smart_search", "site_url", "sitemap",
+        "save_report",
     },
     "person": {
         "web_search", "read_page", "extract_links", "archive_lookup",
         "multi_identity", "account_correlate", "user_posts", "forum_search",
         "forum_profile", "forum_info", "username_variants", "compare_profiles",
         "topic_hunt", "browser_fetch", "cms_info", "identity_pivot", "browser_search",
-        "smart_search", "site_url", "save_report",
+        "smart_search", "site_url", "list_sites", "sitemap", "save_report",
     },
 }
 

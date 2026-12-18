@@ -12,14 +12,16 @@ import time
 from urllib.parse import quote_plus
 
 from tools.common import safe_get
-from tools.forum_engines.base import ForumEngine, profile_result, clean_excerpt
+from tools.forum_engines.base import (
+    ForumEngine, profile_result, clean_excerpt, BROWSER_HEADERS,
+)
 
 
 _HEADER_PROFILES = [
     {"Accept": "application/json, text/plain, */*",
      "X-Requested-With": "XMLHttpRequest"},
     {"Accept": "application/json",
-     "User-Agent": "DiscourseClient/1.0 (+https://www.discourse.org; DeepResearch)"},
+     "User-Agent": BROWSER_HEADERS["User-Agent"]},
 ]
 
 

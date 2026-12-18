@@ -94,5 +94,10 @@
   "chat.report_empty": "Oraindik ez dago gordetzeko elkarrizketarik.",
   "settings.browser_engine": "Nabigatzaile motorra",
   "settings.enter_browser_engine": "Nabigatzaile motorra (chromium/firefox/webkit)",
-  "reports.open_failed": "ezin izan da txostena ireki"
+  "reports.open_failed": "ezin izan da txostena ireki",
+  "chat.you": "Zu",
+  "chat.assistant": "Laguntzailea",
+  "menu.hint": "idatzi zenbaki bat eta sakatu Enter",
+  "settings.round_limits": "txanda-mugak",
+  "mode.mini": "Mini"
 }

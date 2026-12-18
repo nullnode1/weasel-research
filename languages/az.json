@@ -94,5 +94,10 @@
   "chat.report_empty": "Hələ yadda saxlanacaq söhbət yoxdur.",
   "settings.browser_engine": "Brauzer mühərriki",
   "settings.enter_browser_engine": "Brauzer mühərriki (chromium/firefox/webkit)",
-  "reports.open_failed": "hesabatı açmaq mümkün olmadı"
+  "reports.open_failed": "hesabatı açmaq mümkün olmadı",
+  "chat.you": "Siz",
+  "chat.assistant": "Köməkçi",
+  "menu.hint": "rəqəm yazıb Enter basın",
+  "settings.round_limits": "tur limitləri",
+  "mode.mini": "Mini"
 }

@@ -12,7 +12,7 @@ from tools._engine_base import CmsEngine
 class BookStack(CmsEngine):
     NAME = "BookStack (docs/books)"
     CATEGORY = "docs"
-    SIGNATURES = ("bookstack", "/books/", "bookstack-app")
+    SIGNATURES = ("bookstack", "bookstack-app")
     PATTERNS = (r'<meta[^>]+name="bookstack',)
     API = "REST (token): /api/books, /api/pages, /api/search?query=<q>"
     NOTES = "Docs organised as books/chapters/pages. Public pages are at /books/<book>/page/<slug>."

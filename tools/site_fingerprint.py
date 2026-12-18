@@ -13,6 +13,7 @@
 
 from tools.common import fetch_text
 from tools.forum_engines.base import BROWSER_HEADERS
+from tools.forum_engines.registry import ENGINES as FORUM_ENGINES
 from tools._engine_base import CATEGORIES
 
 from tools.wiki_engines import DETECTORS as WIKI_DETECTORS
@@ -23,10 +24,36 @@ from tools.builder_engines import DETECTORS as BUILDER_DETECTORS
 from tools.static_engines import DETECTORS as STATIC_DETECTORS
 
 
+class _ForumDetector:
+    """Adapt a forum_engines adapter to the CmsEngine detector interface."""
+
+    CATEGORY = "forum"
+
+    def __init__(self, engine):
+        self._engine = engine
+        self.NAME = engine.NAME
+        self.SIGNATURES = getattr(engine, "SIGNATURES", ())
+        self.PATTERNS = ()
+
+    def detect(self, html: str, url: str = "") -> bool:
+        try:
+            return bool(self._engine.detect(html))
+        except Exception:
+            return False
+
+    def info(self) -> dict:
+        return {"name": self.NAME, "category": "forum", "api": "",
+                "notes": ("Forum software detected; use forum_profile for members "
+                          "and forum_search / web_search for threads.")}
+
+
+FORUM_DETECTORS = [_ForumDetector(e) for e in FORUM_ENGINES]
+
+
 # Specific knowledge-base / docs detectors first, then CMS, then builders, etc.
 ALL_DETECTORS = (
     WIKI_DETECTORS + DOCS_DETECTORS + CMS_DETECTORS
-    + ECOM_DETECTORS + BUILDER_DETECTORS + STATIC_DETECTORS
+    + ECOM_DETECTORS + BUILDER_DETECTORS + STATIC_DETECTORS + FORUM_DETECTORS
 )
 
 

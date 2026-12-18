@@ -94,5 +94,10 @@
   "chat.report_empty": "Der er endnu ingen samtale at gemme.",
   "settings.browser_engine": "Browsermotor",
   "settings.enter_browser_engine": "Browsermotor (chromium/firefox/webkit)",
-  "reports.open_failed": "kunne ikke åbne rapport"
+  "reports.open_failed": "kunne ikke åbne rapport",
+  "chat.you": "Dig",
+  "chat.assistant": "Assistent",
+  "menu.hint": "skriv et nummer og tryk Enter",
+  "settings.round_limits": "runde-grænser",
+  "mode.mini": "Mini"
 }

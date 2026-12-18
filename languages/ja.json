@@ -94,5 +94,10 @@
   "chat.report_empty": "まだ保存する会話がありません。",
   "settings.browser_engine": "ブラウザエンジン",
   "settings.enter_browser_engine": "ブラウザエンジン（chromium/firefox/webkit）",
-  "reports.open_failed": "レポートを開けませんでした"
+  "reports.open_failed": "レポートを開けませんでした",
+  "chat.you": "あなた",
+  "chat.assistant": "アシスタント",
+  "menu.hint": "番号を入力して Enter を押してください",
+  "settings.round_limits": "ラウンド上限",
+  "mode.mini": "Mini"
 }

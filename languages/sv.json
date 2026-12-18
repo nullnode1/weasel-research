@@ -94,5 +94,10 @@
   "chat.report_empty": "Det finns ingen konversation att spara ännu.",
   "settings.browser_engine": "Webbläsarmotor",
   "settings.enter_browser_engine": "Webbläsarmotor (chromium/firefox/webkit)",
-  "reports.open_failed": "kunde inte öppna rapport"
+  "reports.open_failed": "kunde inte öppna rapport",
+  "chat.you": "Du",
+  "chat.assistant": "Assistent",
+  "menu.hint": "skriv en siffra och tryck Enter",
+  "settings.round_limits": "runda-gränser",
+  "mode.mini": "Mini"
 }

@@ -94,5 +94,10 @@
   "chat.report_empty": "Zatiaľ nie je žiadna konverzácia na uloženie.",
   "settings.browser_engine": "Motor prehliadača",
   "settings.enter_browser_engine": "Motor prehliadača (chromium/firefox/webkit)",
-  "reports.open_failed": "nepodarilo sa otvoriť správu"
+  "reports.open_failed": "nepodarilo sa otvoriť správu",
+  "chat.you": "Vy",
+  "chat.assistant": "Asistent",
+  "menu.hint": "zadajte číslo a stlačte Enter",
+  "settings.round_limits": "limity kôl",
+  "mode.mini": "Mini"
 }

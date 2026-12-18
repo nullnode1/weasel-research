@@ -41,7 +41,7 @@ This handbook is written for both first-time users and developers. It starts wit
 |---:|---|---|
 | 01 | [Installation](01-installation.md) | Python, project files, dependencies, virtual environments, and launch |
 | 02 | [Getting Started](02-getting-started.md) | First run, settings, API keys, quick answer, research, reports, and chat |
-| 03 | [Modes](03-modes.md) | The seven modes and their intended use cases |
+| 03 | [Modes](03-modes.md) | The eight modes and their intended use cases |
 | 04 | [Tools](04-tools.md) | All 26 registered research tools, their purpose, arguments, and limitations |
 | 05 | [Providers & Models](05-providers.md) | Provider types, built-in entries, API keys, and local models |
 | 06 | [Settings & Data Files](06-settings.md) | User configuration, vault storage, reports, and language settings |

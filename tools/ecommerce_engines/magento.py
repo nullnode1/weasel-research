@@ -11,8 +11,7 @@ from tools._engine_base import CmsEngine
 class Magento(CmsEngine):
     NAME = "Adobe Commerce / Magento"
     CATEGORY = "ecommerce"
-    SIGNATURES = ("magento", "mage/cookies", "/static/version", "requirejs/require",
-                  "data-mage-init")
+    SIGNATURES = ("mage/cookies", "data-mage-init", "/pub/static/", "magento2")
     PATTERNS = (r'<meta[^>]+name="generator"[^>]+magento', r'/pub/static/')
     API = "REST: /rest/V1/products?searchCriteria[filter_groups]... ; GraphQL: /graphql"
     NOTES = "Enterprise e-commerce. Public catalog may be reachable via GraphQL /graphql or the search page."

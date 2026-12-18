@@ -22,7 +22,7 @@ core/
   security.py      SSRF guard, sanitize_text, clean_untrusted, safe_write_report
   i18n.py          UI strings from languages/*.json
   vault.py         API keys
-tools/             26 tools; each exposes SCHEMA + run(args)
+tools/             27 tools; each exposes SCHEMA + run(args)
   registry.py      name -> module map, per-mode tool subsets, execute(), aliases
   browser/         browser_fetch, browser_search (Playwright, one page per call)
   *_engines/       modular adapters: search, forum, cms, ecommerce, wiki, docs,
@@ -345,7 +345,7 @@ that is the real limit, not context size.
 
 ```bash
 python3 -m compileall -q core tools ui main.py     # must be silent
-python3 -m unittest discover -s tests              # must be OK (289 tests)
+python3 -m unittest discover -s tests              # must be OK (342 tests)
 python3 -c "import main"                           # import-time errors
 ```
 
@@ -360,7 +360,13 @@ python3 -c "import main"                           # import-time errors
 
 ## 7. Current state (last session)
 
-- **26 tools, 153 sites, 24 providers, 50 languages, 289 tests green.**
+- **27 tools, 153 sites, 24 providers, 50 languages, 342 tests green.**
+- **New this session:** `mini` mode (6 tools, 1.3k-char standalone prompt,
+  `--mini` / `--lang` / `--version` via `core/cli.py`); `sitemap` tool
+  (`tools/sitemap.py`: robots.txt + sitemap.xml/index discovery);
+  `core/history.py` (one shared trim for agent + chat);
+  `tools/browser/challenge.py` (challenge heuristics split out of fetch.py);
+  `read_html_profile()` in `forum_engines/base.py` (shared classic-forum loop).
 
 ### Round-limit fix — DONE, verify with a fresh look
 
@@ -513,7 +519,6 @@ legitimate seam relocations, not behaviour changes.
 
 ### Open ideas, not started
 
-- `--mini` mode for small local models (6 tools + ~2k prompt).
 - Pagination helper for Akakce's 355-product lists.
 - Streaming output.
 - Optional further split: `tools/account_correlate.py` (225) and

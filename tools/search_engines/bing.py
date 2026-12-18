@@ -29,10 +29,16 @@ class Bing(SearchEngine):
 
     def search(self, query: str, count: int = 5) -> list:
         out = []
+        self.last_error = ""
         try:
             url = "https://www.bing.com/search?" + urlencode({"q": query, "count": count})
-            resp = safe_get(url)
-            if resp is not None and resp.status_code == 200:
+            diag = {}
+            resp = safe_get(url, diag=diag)
+            if resp is None:
+                self.last_error = diag.get("error") or "request failed"
+            elif resp.status_code != 200:
+                self.last_error = f"HTTP {resp.status_code}"
+            else:
                 soup = BeautifulSoup(resp.text, "html.parser")
                 for li in soup.select("li.b_algo")[:count]:
                     a = li.select_one("h2 a")
@@ -42,6 +48,10 @@ class Bing(SearchEngine):
                     out.append(self.result(a.get_text(strip=True),
                                            _decode_bing_url(a.get("href", "")),
                                            p.get_text(strip=True) if p else ""))
-        except Exception:
-            pass
+                if not out:
+                    self.last_error = "layout changed / no results"
+        except Exception as e:
+            self.last_error = f"{type(e).__name__}: {e}"
+        if out:
+            self.last_error = ""
         return out

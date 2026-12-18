@@ -94,5 +94,10 @@
   "chat.report_empty": "Δεν υπάρχει συνομιλία για αποθήκευση ακόμη.",
   "settings.browser_engine": "Μηχανή προγράμματος περιήγησης",
   "settings.enter_browser_engine": "Μηχανή προγράμματος περιήγησης (chromium/firefox/webkit)",
-  "reports.open_failed": "δεν ήταν δυνατό το άνοιγμα της αναφοράς"
+  "reports.open_failed": "δεν ήταν δυνατό το άνοιγμα της αναφοράς",
+  "chat.you": "Εσύ",
+  "chat.assistant": "Βοηθός",
+  "menu.hint": "γράψε έναν αριθμό και πάτα Enter",
+  "settings.round_limits": "όρια γύρων",
+  "mode.mini": "Mini"
 }

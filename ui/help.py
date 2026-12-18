@@ -7,15 +7,17 @@
 # =============================================================================
 
 from rich.panel import Panel
+from rich.table import Table
 from rich.prompt import Prompt
+from rich.text import Text
 from core.i18n import t
 from ui.console import console
-from ui.theme import BORDER
+from ui.theme import BORDER, ACCENT, MUTED
 from ui import screens
 
 
 def show_help(lang: str):
-    """Help screen: menu map, modes, tool categories, safety rules."""
+    """Help screen: menu map, modes, tools, CLI flags, chat commands, safety."""
     screens.clear()
     screens.banner(lang)
 
@@ -27,7 +29,7 @@ def show_help(lang: str):
             f"  6  {t('menu.help', lang)}         {t('help.h_help', lang)}")
 
     tools = ("  search     web_search · smart_search · search_site · site_url\n"
-             "             list_sites · wikipedia · archive_lookup\n"
+             "             list_sites · wikipedia · archive_lookup · sitemap\n"
              "             file_search · torrent_search\n"
              "  reading    read_page · snapshot_page · extract_links\n"
              "  people     multi_identity · account_correlate · identity_pivot\n"
@@ -36,19 +38,42 @@ def show_help(lang: str):
              "  browser    browser_fetch · browser_search\n"
              "  platform   cms_info · save_report")
 
-    body = (
-        f"[bright_white]{t('help.menu', lang)}[/bright_white]\n{menu}\n\n"
-        f"[bright_white]{t('help.modes', lang)}[/bright_white]\n"
-        f"  {t('mode.simple', lang)}  ← 1\n"
-        f"  {t('mode.chat', lang)}  ← 3\n"
-        f"  {t('mode.normal', lang)} · {t('mode.site', lang)}\n"
-        f"  {t('mode.compare', lang)} · {t('mode.deep', lang)} · {t('mode.person', lang)}\n\n"
-        f"[bright_white]{t('help.tools', lang)}[/bright_white]\n{tools}\n\n"
-        f"[bright_white]{t('help.security', lang)}[/bright_white]\n"
-        f"  {t('help.security_body', lang)}\n\n"
-        f"[bright_white]{t('help.tip', lang)}[/bright_white]\n"
-        f"  {t('help.tip_body', lang)}\n"
-        f"  {t('help.tip_report', lang)}"
-    )
-    console.print(Panel(body, title=" " + t("help.title", lang) + " ", border_style=BORDER))
+    grid = Table.grid(padding=(0, 2))
+    grid.add_column(ratio=1)
+    grid.add_column(ratio=1)
+
+    left = Text()
+    left.append(t("help.menu", lang) + "\n", style=f"bold {ACCENT}")
+    left.append(menu + "\n\n", style="white")
+    left.append(t("help.modes", lang) + "\n", style=f"bold {ACCENT}")
+    left.append(f"  {t('mode.simple', lang)}  ← 1\n", style="white")
+    left.append(f"  {t('mode.mini', lang)}  ← --mini\n", style="white")
+    left.append(f"  {t('mode.chat', lang)}  ← 3\n", style="white")
+    left.append(f"  {t('mode.normal', lang)} · {t('mode.site', lang)}\n", style=MUTED)
+    left.append(f"  {t('mode.compare', lang)} · {t('mode.deep', lang)} · "
+                f"{t('mode.person', lang)}\n\n", style=MUTED)
+    left.append(t("help.cli", lang) + "\n", style=f"bold {ACCENT}")
+    left.append(f"  {t('help.cli_body', lang)}\n\n", style=MUTED)
+    left.append(t("help.commands", lang) + "\n", style=f"bold {ACCENT}")
+    left.append(f"  {t('help.commands_body', lang)}\n", style=MUTED)
+
+    right = Text()
+    right.append(t("help.tools", lang) + "\n", style=f"bold {ACCENT}")
+    right.append(tools + "\n\n", style="white")
+    right.append(t("help.security", lang) + "\n", style=f"bold {ACCENT}")
+    right.append(f"  {t('help.security_body', lang)}\n\n", style=MUTED)
+    right.append(t("help.tip", lang) + "\n", style=f"bold {ACCENT}")
+    right.append(f"  {t('help.tip_body', lang)}\n", style=MUTED)
+    right.append(f"  {t('help.tip_report', lang)}\n", style=MUTED)
+
+    grid.add_row(left, right)
+    console.print(Panel(grid, title=" " + t("help.title", lang) + " ", border_style=BORDER))
     Prompt.ask("", default="")
+
+
+def chat_help(lang: str = "en"):
+    """Compact command palette shown by /help inside the chat loop."""
+    body = Text()
+    body.append(t("chat.cmd_help_title", lang) + "\n", style=f"bold {ACCENT}")
+    body.append(t("chat.cmd_help_body", lang) + "\n", style="white")
+    console.print(Panel(body, border_style=BORDER, padding=(0, 1)))

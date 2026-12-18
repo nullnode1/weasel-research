@@ -94,5 +94,10 @@
   "chat.report_empty": "Det er ingen samtale å lagre ennå.",
   "settings.browser_engine": "Nettlesermotor",
   "settings.enter_browser_engine": "Nettlesermotor (chromium/firefox/webkit)",
-  "reports.open_failed": "kunne ikke åpne rapport"
+  "reports.open_failed": "kunne ikke åpne rapport",
+  "chat.you": "Du",
+  "chat.assistant": "Assistent",
+  "menu.hint": "skriv et nummer og trykk Enter",
+  "settings.round_limits": "runde-grenser",
+  "mode.mini": "Mini"
 }

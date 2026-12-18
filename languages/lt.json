@@ -94,5 +94,10 @@
   "chat.report_empty": "Dar nėra pokalbio, kurį būtų galima išsaugoti.",
   "settings.browser_engine": "Naršyklės variklis",
   "settings.enter_browser_engine": "Naršyklės variklis (chromium/firefox/webkit)",
-  "reports.open_failed": "nepavyko atidaryti ataskaitos"
+  "reports.open_failed": "nepavyko atidaryti ataskaitos",
+  "chat.you": "Jūs",
+  "chat.assistant": "Asistentas",
+  "menu.hint": "įveskite skaičių ir paspauskite Enter",
+  "settings.round_limits": "raundų limitai",
+  "mode.mini": "Mini"
 }

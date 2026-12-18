@@ -94,5 +94,10 @@
   "chat.report_empty": "Pole veel vestlust, mida salvestada.",
   "settings.browser_engine": "Brauseri mootor",
   "settings.enter_browser_engine": "Brauseri mootor (chromium/firefox/webkit)",
-  "reports.open_failed": "aruande avamine ebaõnnestus"
+  "reports.open_failed": "aruande avamine ebaõnnestus",
+  "chat.you": "Sina",
+  "chat.assistant": "Assistent",
+  "menu.hint": "sisesta number ja vajuta Enter",
+  "settings.round_limits": "voorude piirid",
+  "mode.mini": "Mini"
 }

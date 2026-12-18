@@ -1,53 +1,47 @@
 # =============================================================================
-# ui/theme.py - "Vice City" neon theme
+# ui/theme.py - Monochrome (black & white) terminal theme
 # -----------------------------------------------------------------------------
-# 80s Miami neon over a dark terminal: hot pink accent, cyan borders, and a
-# sunset banner gradient (violet -> pink -> orange). Text stays white so the
-# neon frames it instead of fighting it for readability — full neon everywhere is
-# what makes a TUI unusable. Colour is used for: the banner gradient, panel
-# borders/titles, the token bar (neon green -> amber -> red) and tool-family chips.
-#
-# All colour values live here so the look can be retuned in one place. Styles are
-# registered on the rich Theme; raw hex is used only where rich needs a per-cell
-# colour (gradients, the token bar).
+# A clean grayscale look for dark terminals: pure white primary accent, soft
+# greys for secondary elements, and a silver banner gradient (white -> grey ->
+# white). No hue is used anywhere; hierarchy comes from brightness, boldness and
+# spacing. Constant names are kept from the old neon theme so existing imports
+# keep working — retune the whole look in this one file.
 # =============================================================================
 
 from rich.theme import Theme
 
 
-# --- Vice City neon palette ---------------------------------------------------
-# "Miami sunset" — the blue of dusk, the pink of neon signs, a violet horizon and
-# an orange sun. Cyan is the PRIMARY accent (it carries titles/borders/prompt) so
-# the whole UI does not drown in pink; pink, violet and orange are accents used for
-# contrast (user bubble, banner gradient, tool chips). Retune the whole look here.
-CYAN     = "#22e0ff"   # neon cyan — PRIMARY accent (titles, prompt, border)
-CYAN_SOFT = "#7fe9ff"  # lighter cyan — assistant bubble
-TEAL     = "#2ef0c8"   # neon teal — assistant accent / ok-ish
-PINK     = "#ff4fd8"   # neon pink — secondary accent (user bubble, highlights)
-PINK_SOFT = "#ff8fe6"  # lighter pink — user bubble border/name
-VIOLET   = "#9b5cff"   # neon violet — banner top / headings
-PURPLE   = "#c77dff"   # light violet
-ORANGE   = "#ffa94d"   # sunset orange — banner bottom / warnings-ish accent
-GOLD     = "#ffd23f"   # golden yellow
+# --- Monochrome palette -------------------------------------------------------
+# Brightness ladder: ACCENT/VIOLET are near-white, PINK/PURPLE mid-light greys,
+# ORANGE/GOLD softer greys. This keeps panels readable on a black terminal while
+# remaining strictly black/white/grey.
+CYAN     = "#ffffff"   # PRIMARY accent (titles, prompt, border)
+CYAN_SOFT = "#ededed"  # assistant bubble / secondary text
+TEAL     = "#d6d6d6"
+PINK     = "#bdbdbd"   # secondary accent / subtle highlights
+PINK_SOFT = "#c9c9c9"
+VIOLET   = "#f2f2f2"   # banner top
+PURPLE   = "#dddddd"
+ORANGE   = "#9a9a9a"   # banner bottom / quiet accent
+GOLD     = "#e8e8e8"
 
-ACCENT   = CYAN        # primary accent used everywhere a single hue is needed
+ACCENT   = CYAN
 ACCENT_2 = PINK
 ACCENT_3 = VIOLET
 
-OK       = "#39ff88"   # neon green
-WARN     = "#ffcf4d"   # neon amber
-ERR      = "#ff4d7d"   # neon red/pink
-MUTED    = "grey62"
-DIM      = "grey39"
+OK       = "#e6e6e6"
+WARN     = "#bdbdbd"
+ERR      = "#ffffff"
+MUTED    = "grey58"
+DIM      = "grey35"
 
-# Chat bubble colours: the user speaks in pink, the assistant answers in cyan so a
-# conversation is scannable at a glance even through a long transcript.
-USER     = PINK_SOFT   # user bubble border + name
-BOT      = CYAN_SOFT   # assistant bubble border + name
+# Chat bubble shades: user is a softer silver, assistant is bright white so the
+# transcript still reads as two distinct speakers without using colour.
+USER     = "#cfcfcf"
+BOT      = "#ffffff"
 
-# Banner gradient stops (top -> bottom): a full sunset sweep — violet, cyan, pink,
-# orange — so the word mark reads like neon over a dusk sky.
-BANNER_STOPS = (VIOLET, CYAN, PINK, ORANGE, PINK)
+# Silver banner gradient (top -> bottom): bright white -> silver -> white.
+BANNER_STOPS = ("#ffffff", "#c4c4c4", "#f4f4f4", "#8f8f8f", "#ffffff")
 
 
 THEME = Theme({
@@ -85,19 +79,19 @@ THEME = Theme({
 # Kept for older imports (ui.console applied MONO_THEME before).
 MONO_THEME = THEME
 
-# Panel border style: neon cyan frames, rounded box.
+# Panel border style: white frames, rounded box.
 BORDER = CYAN
 BORDER_THICK = "box.ROUNDED"
 
-# Tool-category chip colours (used by widgets to tint tool names by family) —
-# all neon so a run looks scannable against the dark background.
+# Tool-category chip shades (used by widgets to tint tool names by family) —
+# a grayscale brightness ladder so a run is still scannable in monochrome.
 TOOL_COLORS = {
-    "search":  "#22e0ff",   # web_search, smart_search, search_site
-    "read":    "#3df5d0",   # read_page, snapshot_page, extract_links
-    "browser": "#ff2fb3",   # browser_fetch, browser_search
-    "people":  "#ff8fd6",   # multi_identity, account_correlate ...
-    "forum":   "#39ff88",   # forum_profile, forum_info, forum_search
-    "platform": "#ffd23f",  # cms_info, save_report
+    "search":  "#ffffff",   # web_search, smart_search, search_site
+    "read":    "#dedede",   # read_page, snapshot_page, extract_links
+    "browser": "#c2c2c2",   # browser_fetch, browser_search
+    "people":  "#d4d4d4",   # multi_identity, account_correlate ...
+    "forum":   "#ededed",   # forum_profile, forum_info, forum_search
+    "platform": "#aaaaaa",  # cms_info, save_report
 }
 
 
@@ -132,7 +126,7 @@ def banner_line_color(index: int, total: int) -> str:
 
 
 def token_color(ratio: float) -> str:
-    """Green -> amber -> red as the budget fills (ratio 0..1)."""
+    """Monochrome brightness ladder as the budget fills (ratio 0..1)."""
     if ratio < 0.6:
         return OK
     if ratio < 0.85:

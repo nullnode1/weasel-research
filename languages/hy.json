@@ -94,5 +94,10 @@
   "chat.report_empty": "Դեռ պահպանելու զրույց չկա։",
   "settings.browser_engine": "Բրաուզերի շարժիչ",
   "settings.enter_browser_engine": "Բրաուզերի շարժիչ (chromium/firefox/webkit)",
-  "reports.open_failed": "չհաջողվեց բացել հաշվետվությունը"
+  "reports.open_failed": "չհաջողվեց բացել հաշվետվությունը",
+  "chat.you": "Դուք",
+  "chat.assistant": "Օգնական",
+  "menu.hint": "գրեք թիվ և սեղմեք Enter",
+  "settings.round_limits": "փուլերի սահմաններ",
+  "mode.mini": "Mini"
 }

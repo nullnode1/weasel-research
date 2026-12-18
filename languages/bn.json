@@ -94,5 +94,10 @@
   "chat.report_empty": "এখনো সংরক্ষণের জন্য কোনো কথোপকথন নেই।",
   "settings.browser_engine": "ব্রাউজার ইঞ্জিন",
   "settings.enter_browser_engine": "ব্রাউজার ইঞ্জিন (chromium/firefox/webkit)",
-  "reports.open_failed": "রিপোর্ট খোলা যায়নি"
+  "reports.open_failed": "রিপোর্ট খোলা যায়নি",
+  "chat.you": "আপনি",
+  "chat.assistant": "সহায়ক",
+  "menu.hint": "একটি সংখ্যা লিখে Enter চাপুন",
+  "settings.round_limits": "রাউন্ড সীমা",
+  "mode.mini": "Mini"
 }

@@ -3,7 +3,7 @@
 # =============================================================================
 
 from bs4 import BeautifulSoup
-from tools.common import safe_get, last_error
+from tools.common import safe_get
 from tools.search_engines.base import SearchEngine
 
 
@@ -22,10 +22,11 @@ class DuckDuckGo(SearchEngine):
         self.last_error = ""
         # Main HTML endpoint (POST)
         try:
+            diag = {}
             resp = safe_get("https://html.duckduckgo.com/html/", method="POST",
-                            data={"q": query})
+                            data={"q": query}, diag=diag)
             if resp is None:
-                self.last_error = last_error() or "request failed"
+                self.last_error = diag.get("error") or "request failed"
             elif resp.status_code == 202 or self._blocked(resp.text):
                 self.last_error = "HTTP 202 anomaly (IP rate-limited by DuckDuckGo)"
             elif resp.status_code == 200:
@@ -45,9 +46,13 @@ class DuckDuckGo(SearchEngine):
         # Lite fallback
         if not out:
             try:
+                diag = {}
                 resp = safe_get("https://lite.duckduckgo.com/lite/", method="POST",
-                                data={"q": query})
-                if (resp is not None and resp.status_code == 200
+                                data={"q": query}, diag=diag)
+                if resp is None:
+                    if not self.last_error:
+                        self.last_error = diag.get("error") or "request failed"
+                elif (resp.status_code == 200
                         and not self._blocked(resp.text)):
                     soup = BeautifulSoup(resp.text, "html.parser")
                     for a in soup.select("a.result-link")[:count]:

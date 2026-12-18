@@ -94,5 +94,10 @@
   "chat.report_empty": "Сè уште нема разговор за зачувување.",
   "settings.browser_engine": "Мотор на прелистувач",
   "settings.enter_browser_engine": "Мотор на прелистувач (chromium/firefox/webkit)",
-  "reports.open_failed": "не можеше да се отвори извештајот"
+  "reports.open_failed": "не можеше да се отвори извештајот",
+  "chat.you": "Вие",
+  "chat.assistant": "Асистент",
+  "menu.hint": "внесете број и притиснете Enter",
+  "settings.round_limits": "ограничувања на кругови",
+  "mode.mini": "Mini"
 }

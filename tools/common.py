@@ -72,7 +72,8 @@ def _fix_encoding(resp) -> None:
         ctype = resp.headers.get("Content-Type", "") or ""
         declared = ""
         if "charset=" in ctype.lower():
-            declared = ctype.lower().split("charset=", 1)[1].split(";")[0].strip()
+            declared = (ctype.lower().split("charset=", 1)[1]
+                        .split(";")[0].strip().strip("\"'"))
         if not declared:
             # Peek at the first bytes for <meta charset=...> / <meta http-equiv=...>
             head = (resp.content or b"")[:2048].decode("ascii", "ignore").lower()
@@ -133,8 +134,8 @@ def _request_following_safe_redirects(method: str, url: str, headers: dict,
             if not ok:
                 _LAST_ERROR = f"redirect to unsafe target ({nxt}): {reason}"
                 return None
-            # 303 -> GET; 307/308 keep the method; 301/302 behave as GET here.
-            if resp.status_code == 303 or method.upper() != "POST":
+            # 301/302/303 -> GET; 307/308 keep the method (and body).
+            if resp.status_code in (301, 302, 303) or method.upper() != "POST":
                 method = "GET"
                 data = None
             current = nxt

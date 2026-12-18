@@ -94,5 +94,10 @@
   "chat.report_empty": "अभी सहेजने के लिए कोई बातचीत नहीं है।",
   "settings.browser_engine": "ब्राउज़र इंजन",
   "settings.enter_browser_engine": "ब्राउज़र इंजन (chromium/firefox/webkit)",
-  "reports.open_failed": "रिपोर्ट नहीं खुल सकी"
+  "reports.open_failed": "रिपोर्ट नहीं खुल सकी",
+  "chat.you": "आप",
+  "chat.assistant": "सहायक",
+  "menu.hint": "संख्या लिखें और Enter दबाएँ",
+  "settings.round_limits": "राउंड सीमाएँ",
+  "mode.mini": "Mini"
 }

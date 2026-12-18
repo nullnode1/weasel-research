@@ -29,7 +29,11 @@ SCHEMA = {
 def run(args: dict) -> str:
     """Extract links from a page."""
     url = str(arg(args, "url", "adres")).strip()
-    same_only = bool(args.get("same_domain", False))
+    raw_same = args.get("same_domain", False)
+    if isinstance(raw_same, str):
+        same_only = raw_same.strip().lower() in ("1", "true", "yes", "on")
+    else:
+        same_only = bool(raw_same)
     if not url:
         return "URL is empty."
 

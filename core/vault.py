@@ -51,6 +51,8 @@ def _load() -> dict:
         data = {}
     for k, v in _DEFAULT.items():
         data.setdefault(k, {} if isinstance(v, dict) else v)
+        if isinstance(v, dict) and not isinstance(data.get(k), dict):
+            data[k] = {}
     return data
 
 
@@ -58,7 +60,9 @@ def _save(data: dict) -> None:
     global _LAST_ERROR
     try:
         VAULT_DIR.mkdir(parents=True, exist_ok=True)
-        VAULT_FILE.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+        fd = os.open(str(VAULT_FILE), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(json.dumps(data, indent=2, ensure_ascii=False))
     except Exception as e:
         _LAST_ERROR = f"could not write vault: {type(e).__name__}: {e}"
         return

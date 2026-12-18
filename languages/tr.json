@@ -98,5 +98,21 @@
   "reports.open_failed": "rapor açılamadı",
   "chat.you": "Sen",
   "chat.assistant": "Asistan",
-  "menu.hint": "numara yaz ve Enter'a bas"
+  "menu.hint": "numara yaz ve Enter'a bas",
+  "mode.mini": "Mini mod",
+  "status.budget": "bütçe",
+  "menu.invalid": "Geçersiz seçim — menüden bir numara seç.",
+  "chat.commands_hint": "/help komutlar · /status oturum · /clear ekran · çıkmak için exit",
+  "chat.cmd_help_title": "Sohbet komutları",
+  "chat.cmd_help_body": "/help bunu göster · /status model ve token · /clear ekranı temizle · exit çık",
+  "chat.cmd_unknown": "Bilinmeyen komut: {cmd} — komutlar için /help yaz.",
+  "chat.session": "oturum",
+  "chat.tokens": "token",
+  "reports.modified": "tarih",
+  "reports.count": "{n} rapor",
+  "help.cli": "CLI",
+  "help.cli_body": "--mini kompakt mod · --lang KOD dil · --version sürüm",
+  "help.commands": "SOHBET KOMUTLARI",
+  "help.commands_body": "/help · /status · /clear · exit",
+  "chat.messages": "mesaj"
 }

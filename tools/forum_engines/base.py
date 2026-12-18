@@ -160,10 +160,13 @@ def _fields_raw(text: str) -> dict:
         return {}
 
     found = {}
-    low = flat.lower()
+    # Match on the ORIGINAL text with re.IGNORECASE (not on flat.lower()):
+    # Turkish 'İ'.lower() expands to two codepoints, so indices taken from a
+    # lowered copy do not line up with flat and silently cut the first character(s)
+    # of every value after such a letter ("Joined 1 Jan" -> "Jan").
     for key, synonyms in _PROFILE_LABELS.items():
         for syn in synonyms:
-            m = re.search(_label_pattern(syn), low)
+            m = re.search(_label_pattern(syn), flat, re.IGNORECASE)
             if not m:
                 continue
             start = m.end()
@@ -176,7 +179,7 @@ def _fields_raw(text: str) -> dict:
                 if other_key == key:
                     continue
                 for osyn in other_syns:
-                    nxt = re.search(r"(?<!\w)" + re.escape(osyn) + r"(?!\w)\s*:?\s*", tail.lower())
+                    nxt = re.search(_label_pattern(osyn), tail, re.IGNORECASE)
                     if nxt and 0 < nxt.start() < cut:
                         cut = nxt.start()
             value = tail[:cut].strip(" :\t-|>")
@@ -205,23 +208,53 @@ def extract_profile_fields(text: str, html: str = "") -> dict:
 
 
 def extract_bio(text: str, html: str = "", limit: int = 1000) -> str:
-    """Return a cleaned (untrusted-wrapped) bio/excerpt, or "" if none is visible.
+    """Return a cleaned (untrusted-wrapped) labelled bio, or "" when none exists.
 
-    Preference order:
-      1) an explicit Bio/About/About-me block found by the raw field extractor;
-      2) otherwise the longest plain sentence group from the page text.
-    Always returns text already passed through ``clean_excerpt`` exactly ONCE (it
-    reads the raw value, never the already-wrapped public dict, so no nesting).
+    Only an explicit Bio/About/About-me field counts. Previously an unlabelled
+    profile fell back to the first page slice, so every profile got a "Bio" that
+    was really the menu + profile table; adapters already have an Excerpt fallback
+    for that case. Returns text already passed through ``clean_excerpt`` exactly
+    ONCE (it reads the raw value, never the already-wrapped public dict, so no
+    nesting).
     """
     bio = _fields_raw(text).get("Bio", "").strip()
-    if len(bio) < 15:
-        # No labelled bio: take the longest run of the flattened text as a hint.
-        flat = _flatten(text)
-        bio = flat[:limit] if flat else ""
-    bio = bio.strip()
     if not bio:
         return ""
     return clean_excerpt(bio, limit)
+
+
+def read_html_profile(engine_name: str, candidates: list, fallback_url: str) -> dict:
+    """Shared fetch/parse loop for the classic HTML forum adapters.
+
+    Each adapter only decides its candidate URLs (plus optional numeric-id
+    resolution); the repeated safe_get -> status -> html_to_text -> field/bio
+    extraction sequence lives here once, so a fix reaches XenForo, vBulletin,
+    MyBB and phpBB together.
+    """
+    from tools.common import safe_get, html_to_text
+
+    tried = []
+    for url in candidates:
+        diag = {}
+        resp = safe_get(url, headers=BROWSER_HEADERS, diag=diag)
+        if resp is None:
+            tried.append(f"{url} -> {diag.get('error', 'no response')}")
+            continue
+        if resp.status_code != 200:
+            tried.append(f"{url} -> HTTP {resp.status_code}")
+            continue
+        title, text = html_to_text(resp.text)
+        if len(text.strip()) < 200:
+            tried.append(f"{url} -> too little text")
+            continue
+        fields = extract_profile_fields(text, resp.text)
+        bio = extract_bio(text, resp.text)
+        if bio:
+            fields["Bio"] = bio
+        elif "Bio" not in fields:
+            fields["Excerpt"] = clean_excerpt(" ".join(text.split()))
+        return profile_result(True, engine_name, title=title, fields=fields, url=url)
+    return profile_result(False, engine_name, url=fallback_url, note="; ".join(tried))
 
 
 def resolve_member_url(domain: str, username: str, search_path: str,

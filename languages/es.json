@@ -94,5 +94,10 @@
   "chat.report_empty": "Aún no hay una conversación para guardar.",
   "settings.browser_engine": "Motor del navegador",
   "settings.enter_browser_engine": "Motor del navegador (chromium/firefox/webkit)",
-  "reports.open_failed": "no se pudo abrir el informe"
+  "reports.open_failed": "no se pudo abrir el informe",
+  "chat.you": "Tú",
+  "chat.assistant": "Asistente",
+  "menu.hint": "escribe un número y pulsa Enter",
+  "settings.round_limits": "límites de rondas",
+  "mode.mini": "Mini"
 }

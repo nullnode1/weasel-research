@@ -26,6 +26,22 @@ REPORTS_DIR = Path(__file__).resolve().parent.parent / "raporlar"
 # `.localhost` (RFC 6761) and `.home.arpa` are never public web targets, so a tool
 # fetch to them is always an SSRF attempt or a mistake.
 _BLOCKED_HOST_SUFFIXES = (".internal", ".local", ".localhost", ".home.arpa")
+# Carrier-grade NAT / shared address space (RFC 6598). Python's ipaddress does
+# not flag it as private, yet cloud metadata (e.g. 100.100.100.200) and Tailscale
+# peers live here, so it must be blocked explicitly.
+_CGNAT_NET = ipaddress.ip_network("100.64.0.0/10")
+
+
+def _is_public_ip(ip) -> bool:
+    """True only for globally routable unicast addresses (SSRF policy)."""
+    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
+        ip = ip.ipv4_mapped
+    if (ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved
+            or ip.is_multicast or ip.is_unspecified):
+        return False
+    if ip.version == 4 and ip in _CGNAT_NET:
+        return False
+    return True
 
 
 # -----------------------------------------------------------------------------
@@ -72,7 +88,7 @@ def is_safe_url(url: str) -> tuple:
     # A host that is literally an IP address can be judged directly.
     try:
         ip = ipaddress.ip_address(host_l)
-        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved:
+        if not _is_public_ip(ip):
             return False, "Private IP blocked."
         return True, "ok"
     except ValueError:
@@ -82,7 +98,7 @@ def is_safe_url(url: str) -> tuple:
     # if resolution fails we cannot prove the target is public, so we block it.
     try:
         infos = socket.getaddrinfo(host_l, None)
-    except (socket.gaierror, Exception):
+    except Exception:
         return False, "DNS resolution failed (cannot verify the host is public)."
     if not infos:
         return False, "DNS returned no address."
@@ -91,7 +107,7 @@ def is_safe_url(url: str) -> tuple:
             ip = ipaddress.ip_address(info[4][0])
         except ValueError:
             return False, "Unparseable resolved address."
-        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved:
+        if not _is_public_ip(ip):
             return False, "Domain points to internal network."
     return True, "ok"
 
@@ -138,6 +154,40 @@ _INJECTION_PATTERNS = [
 ]
 _INJECTION_RE = re.compile("|".join(f"(?:{p})" for p in _INJECTION_PATTERNS),
                            re.IGNORECASE | re.MULTILINE)
+# The wrapper itself is a structural boundary. If page text contains a literal
+# <untrusted>/</untrusted> tag it could close the block early and place the rest
+# of the page outside it, so those tags are masked before wrapping.
+_UNTRUSTED_TAG_RE = re.compile(r"<\s*/?\s*untrusted\b[^>]*>", re.IGNORECASE)
+
+
+def sanitize_tool_result(text: str, max_len: int = 20000,
+                         marker: str = "\n...(truncated)") -> str:
+    """Sanitize and cap a tool result WITHOUT breaking an <untrusted> block.
+
+    ``sanitize_text`` is fine for plain strings, but tool results are wrapped in
+    ``<untrusted>…</untrusted>``. Truncating them naively drops the closing tag,
+    leaving the model with an unclosed boundary (and the rest of the conversation
+    looking like it might still be page text). This caps the body and re-closes any
+    block that was cut, within ``max_len``.
+    """
+    if not text:
+        return ""
+    text = _CONTROL_CHARS.sub("", text)
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    if len(text) <= max_len:
+        return text.strip()
+
+    marker = marker or ""
+    budget = max(0, max_len - len(marker))
+    cut = text[:budget]
+    missing = max(0, cut.count("<untrusted>") - cut.count("</untrusted>"))
+    suffix = "\n</untrusted>" * missing
+    if suffix:
+        budget = max(0, max_len - len(marker) - len(suffix))
+        cut = text[:budget]
+        missing = max(0, cut.count("<untrusted>") - cut.count("</untrusted>"))
+        suffix = "\n</untrusted>" * missing
+    return (cut + marker + suffix).strip()
 
 
 def clean_untrusted(text: str, max_len: int = 20000, wrap: bool = True) -> str:
@@ -164,7 +214,8 @@ def clean_untrusted(text: str, max_len: int = 20000, wrap: bool = True) -> str:
         count += 1
         return "[filtered]"
 
-    cleaned = _INJECTION_RE.sub(_mask, text)
+    cleaned = _UNTRUSTED_TAG_RE.sub(_mask, text)
+    cleaned = _INJECTION_RE.sub(_mask, cleaned)
     if not wrap:
         if count:
             cleaned = ("[NOTE: untrusted web text; embedded 'instructions' were "

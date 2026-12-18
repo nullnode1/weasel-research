@@ -9,8 +9,9 @@
 import json
 from core.llm import call_model
 from core.prompts import build_prompt
-from core.security import sanitize_text
+from core.security import sanitize_text, sanitize_tool_result
 from core.i18n import t
+from core.history import trim_history as _trim_history
 from tools.registry import execute
 
 
@@ -35,6 +36,7 @@ def _result_cap(settings: dict) -> int:
 # and the TOKEN BUDGET is the real, cost-aware stop (checked every round, with an
 # 80% nudge). The user can override any of these via settings["round_limits"].
 MODE_ROUND_LIMITS = {
+    "mini": 4,        # compact mode for small local models
     "simple": 5,      # fast lane: a few tool calls, then answer
     "chat": 15,       # a conversation can chain many follow-ups
     "normal": 8,
@@ -88,6 +90,14 @@ def _safe_args(raw, ui=None, name: str = "") -> dict:
         return {}
 
 
+def _remove_message(messages: list, target: dict) -> None:
+    """Remove a specific internal nudge message by identity (never by content)."""
+    for i in range(len(messages) - 1, -1, -1):
+        if messages[i] is target:
+            del messages[i]
+            return
+
+
 def _run_tool_calls(tool_calls: list, messages: list, ui=None, cap: int = None) -> None:
     """Execute all tool calls in one assistant turn and append results."""
     cap = cap or MAX_TOOL_RESULT_CHARS
@@ -97,7 +107,7 @@ def _run_tool_calls(tool_calls: list, messages: list, ui=None, cap: int = None) 
         args = _safe_args(fn.get("arguments", "{}"), ui=ui, name=name)
         if ui:
             ui.tool_call(name, args)
-        result = sanitize_text(execute(name, args), cap)
+        result = sanitize_tool_result(execute(name, args), cap)
         if ui:
             ui.tool_result(result)
         messages.append({
@@ -180,15 +190,20 @@ def run_tool_loop(settings: dict, messages: list, system_prompt: str, mode_key: 
             break
 
         # On the last allowed round, tell the model to stop and synthesize.
+        # Internal nudges are removed again after the call so they never become
+        # part of a persistent chat transcript (or show up as "User: ...").
+        nudge = None
         if round_no == round_limit:
-            messages.append({"role": "user", "content":
-                             "This is your FINAL round. Do not call any more tools. "
-                             "Write the final answer now using the evidence already gathered."})
+            nudge = {"role": "user", "content":
+                     "This is your FINAL round. Do not call any more tools. "
+                     "Write the final answer now using the evidence already gathered."}
+            messages.append(nudge)
         # Near the budget: warn the model too, so it prefers to answer.
         elif total_tokens > budget * 0.8:
-            messages.append({"role": "user", "content":
-                             "TOKEN BUDGET ALMOST SPENT. Do not start new browsing; "
-                             "answer with what you already have."})
+            nudge = {"role": "user", "content":
+                     "TOKEN BUDGET ALMOST SPENT. Do not start new browsing; "
+                     "answer with what you already have."}
+            messages.append(nudge)
 
         if ui:
             ui.status(f"{t('agent.thinking', lang)}… ({round_no}/{round_limit})")
@@ -196,9 +211,13 @@ def run_tool_loop(settings: dict, messages: list, system_prompt: str, mode_key: 
         try:
             text, tool_calls, tokens = call_model(settings, messages, system_prompt, mode_key)
         except Exception as e:
+            if nudge is not None:
+                _remove_message(messages, nudge)
             if ui:
                 ui.error(str(e))
             return _finish(f"ERROR: {e}")
+        if nudge is not None:
+            _remove_message(messages, nudge)
 
         total_tokens += tokens
         if ui:
@@ -210,14 +229,16 @@ def run_tool_loop(settings: dict, messages: list, system_prompt: str, mode_key: 
         # No tool calls => this is the answer, but guard against empty text.
         if not tool_calls:
             if (text and text.strip()) or total_tokens > budget:
+                answer = text if (text and text.strip()) else no_answer
                 if append_answer:
-                    messages.append({"role": "assistant", "content": text})
+                    messages.append({"role": "assistant", "content": answer})
                 if ui and show_done:
-                    ui.done(text)
-                return _finish(text)
+                    ui.done(answer)
+                return _finish(answer)
             # Empty answer with no tools: ask the model to synthesize now.
-            messages.append({"role": "user", "content":
-                             "Now write the final answer using what you have. Do not call tools."})
+            nudge = {"role": "user", "content":
+                     "Now write the final answer using what you have. Do not call tools."}
+            messages.append(nudge)
             try:
                 text, _, tokens = call_model(settings, messages, system_prompt, mode_key)
                 total_tokens += tokens
@@ -225,13 +246,16 @@ def run_tool_loop(settings: dict, messages: list, system_prompt: str, mode_key: 
                 if ui:
                     ui.error(f"synthesis failed: {e}")
                 text = text or ""
+            finally:
+                _remove_message(messages, nudge)
+            answer = text if (text and text.strip()) else no_answer
             if append_answer:
-                messages.append({"role": "assistant", "content": text})
+                messages.append({"role": "assistant", "content": answer})
             if ui:
                 ui.update_tokens(total_tokens, budget)
                 if show_done:
-                    ui.done(text)
-            return _finish(text or no_answer)
+                    ui.done(answer)
+            return _finish(answer)
 
         # Has tool calls: record the assistant turn, run the tools, then trim.
         messages.append({"role": "assistant", "content": text or "", "tool_calls": tool_calls})
@@ -243,50 +267,23 @@ def run_tool_loop(settings: dict, messages: list, system_prompt: str, mode_key: 
     # Loop exhausted (rounds or budget): force a final synthesis, no tools.
     if ui:
         ui.status(t("agent.finalizing", lang) + "…")
-    messages.append({"role": "user", "content": exhausted_prompt or
-                     "You have finished. Write the final answer now. Do not call any tools."})
+    nudge = {"role": "user", "content": exhausted_prompt or
+             "You have finished. Write the final answer now. Do not call any tools."}
+    messages.append(nudge)
     try:
         text, _, tokens = call_model(settings, messages, system_prompt, mode_key)
         total_tokens += tokens
+        answer = text if (text and text.strip()) else no_answer
         if append_answer:
-            messages.append({"role": "assistant", "content": text})
+            messages.append({"role": "assistant", "content": answer})
         if ui:
             ui.update_tokens(total_tokens, budget)
             if show_done:
-                ui.done(text)
-        return _finish(text or no_answer)
+                ui.done(answer)
+        return _finish(answer)
     except Exception as e:
         if ui:
             ui.error(str(e))
         return _finish(f"ERROR: {e}")
-
-
-def _trim_history(messages: list, ui=None, lang: str = "en",
-                  max_chars: int = 40_000, keep_chars: int = 300) -> list:
-    """Shrink old tool results when the context grows too large (token saving).
-
-    Keeps the log consistent — an assistant turn that carries ``tool_calls`` must
-    always be followed by a ``tool`` reply for each call. We therefore trim
-    content *in place* (never drop messages) so the OpenAI message schema stays
-    valid. Tool results (which dominate token use, e.g. browser pages) are capped
-    to ``keep_chars``.
-    """
-    total = sum(len(str(m.get("content", ""))) for m in messages)
-    if total < max_chars:
-        return messages
-    if ui:
-        ui.warn(t("agent.compressing", lang))
-
-    # Keep the system + first user message intact, then shorten every long tool
-    # result. The assistant(tool_calls) <-> tool pairing is preserved because we
-    # never remove messages, only cap their content length.
-    trimmed = []
-    for i, m in enumerate(messages):
-        content = str(m.get("content", ""))
-        if i < 2 and m.get("role") in ("system", "user"):
-            trimmed.append(m)
-        elif m.get("role") == "tool" and len(content) > keep_chars:
-            trimmed.append({**m, "content": content[:keep_chars] + "…(trimmed)"})
-        else:
-            trimmed.append(m)
-    return trimmed
+    finally:
+        _remove_message(messages, nudge)

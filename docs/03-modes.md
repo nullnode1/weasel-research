@@ -6,8 +6,8 @@
 A **mode** tells the agent **how** to answer. Different questions need different
 strategies: a quick fact, a deep report, a comparison, a person search, etc.
 
-There are **7 modes**. Two of them are entry points in the main menu; the rest are
-selected internally by the app.
+There are **8 modes**. Two of them are entry points in the main menu; the rest are
+selected internally by the app (or directly with `--mini`).
 
 | Main menu | Mode used | What changes |
 |---|---|---|
@@ -31,13 +31,14 @@ instructions the agent follows, and each mode also gets a subset of the tools
 
 | Mode | One-line purpose | Good for | Tools | Round ceiling |
 |------|------------------|----------|-------|---------------|
-| `simple` | Fast answer, no browser window | Quick facts, definitions | 11 (no browser) | 5 |
-| `chat` | Free, multi-turn conversation | Back-and-forth, follow-ups | 16 | 15 |
-| `normal` | A sourced answer to a question | Everyday questions | 9 | 8 |
-| `site` | Deep search inside one website | "Search only on this site" | 11 | 15 |
-| `compare` | Side-by-side table + verdict | "A vs B" decisions | 9 | 12 |
-| `deep` | Long, multi-step sourced report | Complex topics | 19 | 40 |
-| `person` | Find a username across sites | People / username research | 20 | 30 |
+| `mini` | Compact mode for small/local models (`--mini`) | 4k-8k context local models | 6 | 4 |
+| `simple` | Fast answer, no browser window | Quick facts, definitions | 10 (no browser) | 5 |
+| `chat` | Free, multi-turn conversation | Back-and-forth, follow-ups | 18 | 15 |
+| `normal` | A sourced answer to a question | Everyday questions | 12 | 8 |
+| `site` | Deep search inside one website | "Search only on this site" | 12 | 15 |
+| `compare` | Side-by-side table + verdict | "A vs B" decisions | 12 | 12 |
+| `deep` | Long, multi-step sourced report | Complex topics | 20 | 40 |
+| `person` | Find a username across sites | People / username research | 22 | 30 |
 
 The tool counts are the number of tool *schemas* each mode exposes to the model
 (see `tools/registry.py → _MODE_TOOLS`); fewer tools = fewer tokens and fewer

@@ -7,7 +7,7 @@ A **tool** is a small helper the agent can run to get real information (search
 the web, read a page, query an API...). The agent decides which tools to use,
 based on the mode and your question. You do not call tools yourself.
 
-There are **26 tools**. Each tool lives in its own file in the `tools/` folder.
+There are **27 tools**. Each tool lives in its own file in the `tools/` folder.
 All tool names are in English.
 
 > Think of tools as the agent's "hands". The AI model is the "brain"; the tools
@@ -51,6 +51,7 @@ All tool names are in English.
 | `topic_hunt` | `topic_hunt.py` | Find other sites hosting the same title/quote |
 | `compare_profiles` | `compare_profiles.py` | Score overlap between two profiles |
 | `archive_lookup` | `archive_lookup.py` | Read a page from the Wayback Machine |
+| `sitemap` | `sitemap.py` | Discover page URLs from robots.txt + sitemap.xml/index |
 
 ---
 

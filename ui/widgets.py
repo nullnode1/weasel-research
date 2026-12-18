@@ -8,16 +8,20 @@
 # rich renderable (no threads beyond Live's own), so it cannot destabilise a run.
 # =============================================================================
 
+import json
+import math
 import time
+from rich import box
 from rich.console import Group
 from rich.panel import Panel
+from rich.rule import Rule
 from rich.table import Table
 from rich.live import Live
-from rich.spinner import Spinner
+from rich.markup import escape
 from rich.text import Text
 from ui.console import console
 from ui.theme import (BORDER, ACCENT, OK, WARN, ERR, MUTED, DIM,
-                      TOOL_COLORS, token_color, bar)
+                      TOOL_COLORS, token_color, bar, _lerp_hex)
 from core.i18n import t
 
 
@@ -26,6 +30,7 @@ _TOOL_FAMILY = {
     "web_search": "search", "smart_search": "search", "search_site": "search",
     "site_url": "search", "list_sites": "search", "wikipedia": "search",
     "archive_lookup": "search", "file_search": "search", "torrent_search": "search",
+    "sitemap": "search",
     "read_page": "read", "snapshot_page": "read", "extract_links": "read",
     "browser_fetch": "browser", "browser_search": "browser",
     "multi_identity": "people", "account_correlate": "people",
@@ -35,12 +40,56 @@ _TOOL_FAMILY = {
     "topic_hunt": "forum", "cms_info": "platform", "save_report": "platform",
 }
 
-# Spinner frame sets cycled by phase so the motion changes with what is happening.
-_SPINNERS = ("dots", "dots2", "line", "arc", "bouncingBar", "dots12")
-
-
 def _tool_color(name: str) -> str:
     return TOOL_COLORS.get(_TOOL_FAMILY.get(name, ""), ACCENT)
+
+
+class _ThinkingSweep:
+    """Monochrome breathing comet + phase label (evaluated on every Live frame).
+
+    The bright segment changes width as it travels (2..6 cells) and its tail
+    always trails BEHIND the direction of travel: moving right the head is on
+    the right, moving left the head is on the left. This avoids the old constant
+    block that looked identical in both directions.
+    """
+
+    def __init__(self, phase: str, width: int = 16):
+        self.phase = phase
+        self.width = width
+
+    def __rich_console__(self, console, options):
+        now = time.time()
+        cycle = (now * 0.85) % 2.0
+        forward = cycle <= 1.0
+        progress = cycle if forward else 2.0 - cycle
+        max_seg = max(2, min(6, self.width - 2))
+        seg = 2 + int(round((max_seg - 2) *
+                            (0.5 + 0.5 * math.sin(now * 4.2))))
+        seg = max(2, min(seg, max_seg))
+        pos = int(round(progress * max(0, self.width - seg)))
+
+        line = Text()
+        line.append("  ")
+        for i in range(self.width):
+            if pos <= i < pos + seg:
+                k = (i - pos) / max(1, seg - 1)
+                head = k if forward else (1.0 - k)   # head leads, tail trails
+                shade = _lerp_hex("#8a8a8a", "#ffffff", head)
+                line.append("━", style=f"bold {shade}" if head > 0.55 else shade)
+            else:
+                line.append("─", style=DIM)
+        line.append("  " + self.phase + "  ", style=f"bold {ACCENT}")
+        yield line
+
+
+def _format_arg(key: str, value) -> str:
+    """Compact, readable tool-argument preview (URLs get room, dicts stay JSON)."""
+    if isinstance(value, (dict, list, tuple)):
+        text = json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+    else:
+        text = str(value)
+    limit = 80 if (key in ("url", "target") or text.startswith("http")) else 28
+    return f"{key}={text[:limit]}"
 
 
 class AgentUI:
@@ -56,21 +105,18 @@ class AgentUI:
         self.tool_count = 0
         self.started = time.time()
         self.last_render_error = None
-        self._spin_i = 0
         self._glow_until = 0.0     # token bar briefly brightens after an update
         self._live = Live(self._render(), console=console, refresh_per_second=20)
 
     def _render(self) -> Panel:
         elapsed = int(time.time() - self.started)
-        # Cycle the spinner frame set so the motion feels alive; the phase text
-        # carries the accent hue.
-        self._spin_i = (self._spin_i + 1) % len(_SPINNERS)
-        sp = Spinner(_SPINNERS[self._spin_i],
-                     text=Text(f" {self.phase}  ", style=f"bold {ACCENT}"))
+        elapsed_s = (f"{elapsed // 60}:{elapsed % 60:02d}"
+                     if elapsed >= 60 else f"{elapsed}s")
         head = Table(show_header=False, box=None, pad_edge=False)
         head.add_column("a")
         head.add_column("b", justify="right")
-        head.add_row(sp, Text(f"{elapsed}s · {self.tool_count} tools ", style=DIM))
+        head.add_row(_ThinkingSweep(self.phase),
+                     Text(f"{elapsed_s} · {self.tool_count} tools ", style=DIM))
 
         # Event log (each line is already a rich-markup string).
         log = Table(show_header=False, box=None, pad_edge=False)
@@ -78,24 +124,30 @@ class AgentUI:
         for line in self.logs[-8:]:
             log.add_row(line)
 
-        # Token bar, coloured green -> amber -> red as the budget fills. For a short
-        # moment after the budget is refreshed the bar is drawn bold (a "pulse"),
-        # which makes tokens visibly tick up instead of silently changing.
+        # Token bar, brightening as the budget fills. For a short moment after
+        # the budget is refreshed the bar is drawn bold (a "pulse"), which makes
+        # tokens visibly tick up instead of silently changing.
         ratio = (self.tokens / self.budget) if self.budget else 0.0
         base = token_color(ratio)
         glowing = time.time() < self._glow_until
         style = f"bold {base}" if glowing else base
         token_line = Text()
         token_line.append(f" {t('agent.tokens', self.language)} ", style=DIM)
-        token_line.append(bar(self.tokens, self.budget or 1, 24, colors=False), style=style)
+        token_line.append(bar(self.tokens, self.budget or 1, 28, colors=False), style=style)
         token_line.append(f"  {self.tokens}", style=f"bold {base}" if glowing else base)
         if self.budget:
             token_line.append(f"/{self.budget}", style=DIM)
 
-        title = Text(" ◈ deep research ", style=f"bold {ACCENT}")
+        title = Text(" ◈ research ", style=f"bold {ACCENT}")
         if self.mode_name:
             title.append(f"· {self.mode_name} ", style=MUTED)
-        return Panel(Group(head, log, token_line), title=title, border_style=BORDER)
+        # Gently breathe the frame brightness so a long run still feels alive
+        # even when no new log line arrives (monochrome-safe).
+        pulse = 0.5 + 0.5 * math.sin(time.time() * 2.4)
+        border = _lerp_hex(BORDER, "#7a7a7a", 0.12 + 0.38 * pulse)
+        body = Group(head, Rule(style=DIM), log, token_line)
+        return Panel(body, title=title, border_style=border, box=box.ROUNDED,
+                     padding=(0, 1))
 
     def _refresh(self):
         try:
@@ -117,16 +169,14 @@ class AgentUI:
 
     def status(self, msg: str):
         self.phase = msg
-        # A new phase may swap the spinner set too, so the motion visibly changes.
-        self._spin_i = (self._spin_i + 1) % len(_SPINNERS)
         self._refresh()
 
     def warn(self, msg: str):
-        self.logs.append(f"[bold {WARN}]! {msg}[/]")
+        self.logs.append(f"[bold {WARN}]! {escape(str(msg))}[/]")
         self._refresh()
 
     def error(self, msg: str):
-        self.logs.append(f"[bold {ERR}]✗ {msg}[/]")
+        self.logs.append(f"[bold {ERR}]✗ {escape(str(msg))}[/]")
         self._refresh()
 
     def update_tokens(self, tokens: int, budget: int):
@@ -139,13 +189,10 @@ class AgentUI:
         # URLs need room to stay readable: a 28-char cap turns every target into
         # a meaningless prefix like "https://www.akakce.com/cep-t" and makes a
         # working click look broken. Keep short values short, give URLs 80 chars.
-        parts = []
-        for k, v in args.items():
-            s = str(v)
-            limit = 80 if (k in ("url", "target") or s.startswith("http")) else 28
-            parts.append(f"{k}={s[:limit]}")
+        parts = [_format_arg(k, v) for k, v in args.items()]
         color = _tool_color(name)
-        self.logs.append(f"[bold {color}]▸ {name}[/] [grey58]({', '.join(parts)})[/]")
+        self.logs.append(f"[bold {color}]▸ {escape(str(name))}[/] "
+                         f"[grey58]({escape(', '.join(parts))})[/]")
         self._refresh()
 
     def tool_result(self, result: str):
@@ -161,7 +208,7 @@ class AgentUI:
             level = OK
         else:
             level = "grey66"
-        self.logs.append(f"[{level}]  ↳ {first}[/]")
+        self.logs.append(f"[{level}]  ↳ {escape(first)}[/]")
         self._refresh()
 
     def done(self, text: str):
@@ -169,5 +216,5 @@ class AgentUI:
         self.stop()
         console.print()
         from ui import bubbles
-        console.print(bubbles.assistant_bubble(text or t("agent.empty", self.language),
-                                               self.language))
+        bubbles.print_assistant_bubble(
+            text or t("agent.empty", self.language), self.language)

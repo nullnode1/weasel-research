@@ -119,7 +119,7 @@ differ only in trivia (round ceiling, result cap, whether to print the answer):
   token total across turns.
 - `_round_limit(settings, mode)` — the effective ceiling. Precedence:
   `settings["round_limits"][mode]` (your Settings `10` value) > `MODE_ROUND_LIMITS`
-  (`simple 5, chat 15, normal 8, site 15, compare 12, deep 40, person 30`) > the
+  (`mini 4, simple 5, chat 15, normal 8, site 15, compare 12, deep 40, person 30`) > the
   legacy `max_tool_rounds`. A stale `max_tool_rounds` can never clip a mode default.
 - `_safe_args()` — parse tool arguments safely (a bad JSON call shows a warning
   instead of silently using empty arguments).

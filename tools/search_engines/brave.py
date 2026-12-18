@@ -7,7 +7,7 @@
 
 from urllib.parse import urlencode
 from bs4 import BeautifulSoup
-from tools.common import safe_get, last_error
+from tools.common import safe_get
 from tools.search_engines.base import SearchEngine
 
 
@@ -19,9 +19,10 @@ class Brave(SearchEngine):
         self.last_error = ""
         try:
             url = "https://search.brave.com/search?" + urlencode({"q": query})
-            resp = safe_get(url, headers={"Accept": "text/html"})
+            diag = {}
+            resp = safe_get(url, headers={"Accept": "text/html"}, diag=diag)
             if resp is None:
-                self.last_error = last_error() or "request failed"
+                self.last_error = diag.get("error") or "request failed"
             elif resp.status_code == 429:
                 self.last_error = "HTTP 429 (Brave rate-limited this IP)"
             elif resp.status_code != 200:

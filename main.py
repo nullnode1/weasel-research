@@ -3,13 +3,15 @@
 # All UI text comes from core.i18n.t() in the selected language.
 # =============================================================================
 
-from core.config import load_config, get_effective_settings, get_provider
-from core.i18n import t
+from core.config import (load_config_with_explicit, merge_last_session,
+                         get_effective_settings, get_provider)
+from core.i18n import t, has_language
+from core.cli import parse_args, version_string
 from ui.console import console
 from ui.theme import BORDER, ACCENT
 from ui import screens
 from ui import animations
-from ui.help import show_help
+from ui.help import show_help, chat_help
 from ui.reports import show_reports
 from ui.settings_flow import settings_menu
 from ui.widgets import AgentUI
@@ -131,7 +133,8 @@ def _chat_loop(config: dict, s: dict, mode_key: str = "chat"):
     screens.clear()
     screens.banner(lang)
     screens.status_bar(config, lang)
-    console.print(f"[grey62]• {title} ({hint})[/grey62]\n")
+    console.print(f"[grey62]• {title} ({hint})[/grey62]")
+    console.print(f"[grey39]  {t('chat.commands_hint', lang)}[/grey39]\n")
 
     while True:
         # No clear here: keep the previous turns visible.
@@ -139,13 +142,27 @@ def _chat_loop(config: dict, s: dict, mode_key: str = "chat"):
             msg = console.input(f"[bold {ACCENT}]› [/]").strip()
         except (EOFError, KeyboardInterrupt):
             return
-        if msg.lower() in ("exit", "quit", "q", ":q"):
+        low = msg.lower()
+        if low in ("exit", "quit", "q", ":q", "/exit"):
             return
         if not msg:
             continue
+        if low.startswith("/"):
+            if low in ("/help", "/?"):
+                chat_help(lang)
+            elif low == "/status":
+                screens.session_status(session, lang)
+            elif low == "/clear":
+                screens.clear()
+                screens.banner(lang)
+                screens.status_bar(config, lang)
+                console.print(f"[grey62]• {title} ({hint})[/grey62]\n")
+            else:
+                console.print(f"[yellow]{t('chat.cmd_unknown', lang, cmd=msg.split()[0])}[/yellow]")
+            continue
 
         # Echo the user's turn as a bubble so the transcript reads like a chat.
-        console.print(bubbles.user_bubble(msg, lang))
+        bubbles.print_user_bubble(msg, lang)
 
         # No report keyword check here: the agent decides via the save_report
         # tool (see the note above start_chat()). Every message goes to the model.
@@ -154,29 +171,25 @@ def _chat_loop(config: dict, s: dict, mode_key: str = "chat"):
         reply = session.ask(msg, ui)
         ui.stop()
         console.print()
-        console.print(bubbles.assistant_bubble(reply or t("agent.empty", lang), lang))
+        bubbles.print_assistant_bubble(reply or t("agent.empty", lang), lang)
+        screens.session_footer(session, lang)
 
 
 
 # -----------------------------------------------------------------------------
 # Main loop
 # -----------------------------------------------------------------------------
-def main():
-    """Run the app."""
+def main(mini: bool = False, lang_override: str = None):
+    """Run the app (``--mini`` starts the compact mode directly)."""
     from core import vault
-    config = load_config()
+    config, explicit = load_config_with_explicit()
 
-    # Restore the remembered session. Provider and language are safe to restore
-    # as-is; the model is only restored when it still matches the provider we
-    # are about to use (otherwise an old model from another provider would be
-    # forced onto the current one and cause 404 "model not found" errors).
-    last = vault.last_session()
-    if last.get("provider"):
-        config["provider"] = last["provider"]
-    if last.get("language"):
-        config["language"] = last["language"]
-    if last.get("model") and last.get("provider") == config.get("provider"):
-        config["model"] = last["model"]
+    # Remembered session values are a FALLBACK only: anything explicitly present
+    # in config.json (provider/model/language) must win, otherwise a model edited
+    # in config was silently overwritten on every startup.
+    config = merge_last_session(config, explicit, vault.last_session())
+    if lang_override and has_language(lang_override):
+        config["language"] = lang_override
 
     lang = config.get("language", "en")
     screens.clear()
@@ -186,12 +199,18 @@ def main():
         screens.banner(lang)
     animations.boot_sequence(lang=lang)
 
+    if mini:
+        start_chat(config, mode_key="mini")
+        return
+
+    notice = ""
     while True:
         lang = config.get("language", "en")
         screens.clear()
         screens.banner(lang)
         screens.status_bar(config, lang)
-        choice = screens.main_menu(lang)
+        choice = screens.main_menu(lang, notice=notice)
+        notice = ""
 
         if choice == "1":
             start_chat(config, mode_key="simple")         # fast lane, no browser
@@ -212,11 +231,17 @@ def main():
             screens.clear()
             console.print(f"[grey62]{t('common.bye', lang)}.[/grey62]")
             break
+        else:
+            notice = t("menu.invalid", lang)
 
 
 if __name__ == "__main__":
     try:
-        main()
+        args = parse_args()
+        if args.version:
+            console.print(version_string())
+        else:
+            main(mini=args.mini, lang_override=args.lang)
     except (KeyboardInterrupt, EOFError):
         console.print("\n[grey62]cancelled.[/grey62]")
 

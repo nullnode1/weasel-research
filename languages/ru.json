@@ -94,5 +94,10 @@
   "chat.report_empty": "Пока нет беседы для сохранения.",
   "settings.browser_engine": "Движок браузера",
   "settings.enter_browser_engine": "Движок браузера (chromium/firefox/webkit)",
-  "reports.open_failed": "не удалось открыть отчёт"
+  "reports.open_failed": "не удалось открыть отчёт",
+  "chat.you": "Вы",
+  "chat.assistant": "Ассистент",
+  "menu.hint": "введите число и нажмите Enter",
+  "settings.round_limits": "лимиты раундов",
+  "mode.mini": "Mini"
 }

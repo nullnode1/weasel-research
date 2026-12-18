@@ -94,5 +94,10 @@
   "chat.report_empty": "Még nincs menthető beszélgetés.",
   "settings.browser_engine": "Böngészőmotor",
   "settings.enter_browser_engine": "Böngészőmotor (chromium/firefox/webkit)",
-  "reports.open_failed": "nem sikerült megnyitni a jelentést"
+  "reports.open_failed": "nem sikerült megnyitni a jelentést",
+  "chat.you": "Te",
+  "chat.assistant": "Asszisztens",
+  "menu.hint": "írj be egy számot és nyomj Entert",
+  "settings.round_limits": "körlimitek",
+  "mode.mini": "Mini"
 }

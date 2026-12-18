@@ -94,5 +94,10 @@
   "chat.report_empty": "Chưa có cuộc trò chuyện để lưu.",
   "settings.browser_engine": "Bộ máy trình duyệt",
   "settings.enter_browser_engine": "Bộ máy trình duyệt (chromium/firefox/webkit)",
-  "reports.open_failed": "không mở được báo cáo"
+  "reports.open_failed": "không mở được báo cáo",
+  "chat.you": "Bạn",
+  "chat.assistant": "Trợ lý",
+  "menu.hint": "nhập số rồi nhấn Enter",
+  "settings.round_limits": "giới hạn vòng",
+  "mode.mini": "Mini"
 }

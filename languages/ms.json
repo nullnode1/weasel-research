@@ -94,5 +94,10 @@
   "chat.report_empty": "Belum ada perbualan untuk disimpan.",
   "settings.browser_engine": "Enjin pelayar",
   "settings.enter_browser_engine": "Enjin pelayar (chromium/firefox/webkit)",
-  "reports.open_failed": "gagal membuka laporan"
+  "reports.open_failed": "gagal membuka laporan",
+  "chat.you": "Anda",
+  "chat.assistant": "Pembantu",
+  "menu.hint": "taip nombor dan tekan Enter",
+  "settings.round_limits": "had pusingan",
+  "mode.mini": "Mini"
 }

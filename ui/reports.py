@@ -5,6 +5,7 @@
 # literal "#" and "**"), and the screen waits for Enter so the output is readable.
 # =============================================================================
 
+from datetime import datetime
 from rich.panel import Panel
 from rich.table import Table
 from rich.markdown import Markdown
@@ -26,12 +27,21 @@ def show_reports(lang: str):
         console.print(f"[grey39]{REPORTS_DIR}[/grey39]")
     else:
         table = Table(box=None)
-        table.add_column("#", style="bright_white")
+        table.add_column("#", style="bright_white", width=4)
         table.add_column("file")
+        table.add_column(t("reports.modified", lang), style="grey58")
         table.add_column(t("reports.size", lang), justify="right", style="grey58")
         for i, f in enumerate(files, 1):
-            table.add_row(str(i), f.name, f"{f.stat().st_size/1024:.1f} KB")
-        console.print(Panel(table, title=" " + t("reports.title", lang) + " ", border_style=BORDER))
+            try:
+                st = f.stat()
+                when = datetime.fromtimestamp(st.st_mtime).strftime("%Y-%m-%d %H:%M")
+                size = f"{st.st_size / 1024:.1f} KB"
+            except OSError:
+                when, size = "?", "?"
+            table.add_row(str(i), f.name, when, size)
+        count = t("reports.count", lang, n=len(files))
+        console.print(Panel(table, title=f" {t('reports.title', lang)} · {count} ",
+                            border_style=BORDER))
         console.print(f"[grey39]{REPORTS_DIR}[/grey39]")
         # Open one by number
         pick = Prompt.ask(f"[grey62]{t('reports.open', lang)}[/grey62]", default="").strip()

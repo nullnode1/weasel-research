@@ -6,7 +6,7 @@
 
 from urllib.parse import urlencode
 from bs4 import BeautifulSoup
-from tools.common import safe_get, last_error
+from tools.common import safe_get
 from tools.search_engines.base import SearchEngine
 
 
@@ -18,9 +18,10 @@ class Mojeek(SearchEngine):
         self.last_error = ""
         try:
             url = "https://www.mojeek.com/search?" + urlencode({"q": query})
-            resp = safe_get(url)
+            diag = {}
+            resp = safe_get(url, diag=diag)
             if resp is None:
-                self.last_error = last_error() or "request failed"
+                self.last_error = diag.get("error") or "request failed"
             elif resp.status_code != 200:
                 self.last_error = f"HTTP {resp.status_code}"
             else:

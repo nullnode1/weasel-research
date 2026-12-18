@@ -94,5 +94,10 @@
   "chat.report_empty": "ابھی محفوظ کرنے کے لیے کوئی گفتگو نہیں۔",
   "settings.browser_engine": "براؤزر انجن",
   "settings.enter_browser_engine": "براؤزر انجن (chromium/firefox/webkit)",
-  "reports.open_failed": "رپورٹ نہیں کھل سکی"
+  "reports.open_failed": "رپورٹ نہیں کھل سکی",
+  "chat.you": "آپ",
+  "chat.assistant": "معاون",
+  "menu.hint": "نمبر لکھیں اور Enter دبائیں",
+  "settings.round_limits": "راؤنڈ حدیں",
+  "mode.mini": "Mini"
 }

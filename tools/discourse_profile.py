@@ -14,7 +14,7 @@
 # =============================================================================
 
 from urllib.parse import urlparse
-from core.security import sanitize_text
+from core.security import sanitize_text, clean_untrusted
 from tools.forum_engines import registry
 
 
@@ -69,7 +69,8 @@ def run(args: dict) -> str:
 
     engine = result.get("engine", "unknown")
     title = result.get("title") or f"@{uname}"
-    out = [f"Forum profile {title} on {domain}  (engine: {engine})"]
+    title_block = clean_untrusted(sanitize_text(title, 200), 300)
+    out = [f"Forum profile on {domain}  (engine: {engine})", title_block]
     for label, value in (result.get("fields") or {}).items():
         if value not in (None, ""):
             out.append(f"- {label}: {value}")

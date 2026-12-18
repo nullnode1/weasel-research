@@ -11,8 +11,7 @@ from tools._engine_base import CmsEngine
 class PrestaShop(CmsEngine):
     NAME = "PrestaShop"
     CATEGORY = "ecommerce"
-    SIGNATURES = ("prestashop", "/themes/classic/assets", "var prestashop",
-                  "modules/ps_")
+    SIGNATURES = ("prestashop", "/themes/classic/assets", "var prestashop")
     PATTERNS = (r'<meta[^>]+generator[^>]+prestashop',)
     API = "Product pages under /<id>-<slug>.html ; search: /search?controller=search&s=<q>"
     NOTES = "Open-source e-commerce. Use the on-site search (?controller=search) and product URLs."

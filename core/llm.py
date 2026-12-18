@@ -142,32 +142,64 @@ def convert_tools_for_anthropic(mode: str = None) -> list:
     return out
 
 
+def _anthropic_blocks(content) -> list:
+    """Normalise an OpenAI content value to Anthropic content blocks."""
+    if isinstance(content, list):
+        return list(content)
+    if content is None:
+        return []
+    text = str(content)
+    if not text:
+        return []
+    return [{"type": "text", "text": text}]
+
+
+def _append_anthropic(out: list, role: str, blocks: list) -> None:
+    """Append a message, merging consecutive same-role turns.
+
+    Anthropic requires roles to alternate and all tool_result blocks for one
+    assistant turn to live in a SINGLE following user message. The old converter
+    emitted one user message per tool result (and one per internal nudge), which
+    the API rejects with a role-alternation error.
+    """
+    if not blocks:
+        return
+    if out and out[-1]["role"] == role:
+        prev = out[-1]["content"]
+        out[-1]["content"] = _anthropic_blocks(prev) + blocks
+        return
+    if len(blocks) == 1 and blocks[0].get("type") == "text":
+        out.append({"role": role, "content": blocks[0]["text"]})
+    else:
+        out.append({"role": role, "content": blocks})
+
+
 def convert_messages_for_anthropic(messages: list) -> list:
-    """Convert OpenAI-style messages to Claude style."""
+    """Convert OpenAI-style messages to Claude style (alternating, merged tools)."""
     out = []
     for m in messages:
         role = m.get("role")
         if role == "system":
             continue
         if role == "user":
-            out.append({"role": "user", "content": m.get("content", "")})
+            _append_anthropic(out, "user", _anthropic_blocks(m.get("content", "")))
         elif role == "assistant":
-            content = []
+            blocks = []
             if m.get("content"):
-                content.append({"type": "text", "text": m["content"]})
+                blocks.append({"type": "text", "text": str(m["content"])})
             for tc in m.get("tool_calls", []) or []:
                 fn = tc.get("function", {})
                 try:
                     args = json.loads(fn.get("arguments", "{}"))
                 except Exception:
                     args = {}
-                content.append({"type": "tool_use", "id": tc.get("id"),
-                                "name": fn.get("name"), "input": args})
-            out.append({"role": "assistant", "content": content or m.get("content", "")})
+                blocks.append({"type": "tool_use", "id": tc.get("id"),
+                               "name": fn.get("name"), "input": args})
+            _append_anthropic(out, "assistant", blocks)
         elif role == "tool":
-            out.append({"role": "user", "content": [{
+            _append_anthropic(out, "user", [{
                 "type": "tool_result", "tool_use_id": m.get("tool_call_id"),
-                "content": m.get("content", "")}]})
+                "content": m.get("content", "")}])
     return out
 
 

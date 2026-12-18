@@ -126,12 +126,18 @@ def _fetch_profile(name: str, provider: tuple, uname: str) -> dict:
         result["note"] = f"invalid JSON ({type(e).__name__})"
         return result
 
-    # GitLab returns a list; pick the exact username match if present.
+    # GitLab returns a list; only an EXACT username match counts (a partial match
+    # from the search endpoint is a different account).
     if name == "GitLab":
         if not (isinstance(data, list) and data):
             return result
-        data = next((x for x in data if str(x.get("username", "")).lower() == uname.lower()), data[0])
-    elif name == "GitHub" and isinstance(data, dict) and data.get("login", "").lower() != uname.lower():
+        exact = next((x for x in data
+                      if str(x.get("username", "")).lower() == uname.lower()), None)
+        if exact is None:
+            return result
+        data = exact
+    elif (name == "GitHub" and isinstance(data, dict)
+          and str(data.get("login") or "").lower() != uname.lower()):
         return result
     elif isinstance(data, dict) and data.get("error"):
         return result
@@ -172,13 +178,28 @@ def run(args: dict) -> str:
 
     # Score each found profile against the target identity.
     target_terms = " ".join(x for x in (real_name, clues) if x)
+    clue_low = clues.lower()
+
+    def _shared_links(links):
+        if not clue_low:
+            return 0
+        count = 0
+        for link in links:
+            s = str(link).lower().strip().rstrip("/")
+            if not s:
+                continue
+            host = s.split("//", 1)[-1].split("/", 1)[0]
+            if s in clue_low or (host and host in clue_low):
+                count += 1
+        return count
+
     scored = []
     for p in found:
         m = similarity.score_match(
             username=uname, target_username=uname,
             display_name=p["name"], target_name=real_name or uname,
             bio=" ".join([p["bio"]] + p["links"]), target_terms=target_terms,
-            shared_links=len(p["links"]) if clues else 0,
+            shared_links=_shared_links(p["links"]),
         )
         scored.append((m["percent"], m, p))
 

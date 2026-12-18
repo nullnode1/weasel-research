@@ -94,5 +94,10 @@
   "chat.report_empty": "Er is nog geen gesprek om op te slaan.",
   "settings.browser_engine": "Browser-engine",
   "settings.enter_browser_engine": "Browser-engine (chromium/firefox/webkit)",
-  "reports.open_failed": "kon rapport niet openen"
+  "reports.open_failed": "kon rapport niet openen",
+  "chat.you": "Jij",
+  "chat.assistant": "Assistent",
+  "menu.hint": "typ een nummer en druk op Enter",
+  "settings.round_limits": "ronde-limieten",
+  "mode.mini": "Mini"
 }

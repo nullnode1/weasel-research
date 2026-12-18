@@ -94,5 +94,10 @@
   "chat.report_empty": "Все още няма разговор за запазване.",
   "settings.browser_engine": "Двигател на браузъра",
   "settings.enter_browser_engine": "Двигател на браузъра (chromium/firefox/webkit)",
-  "reports.open_failed": "докладът не можа да се отвори"
+  "reports.open_failed": "докладът не можа да се отвори",
+  "chat.you": "Вие",
+  "chat.assistant": "Асистент",
+  "menu.hint": "въведете номер и натиснете Enter",
+  "settings.round_limits": "лимити на кръговете",
+  "mode.mini": "Mini"
 }

@@ -94,5 +94,10 @@
   "chat.report_empty": "Il n'y a pas encore de conversation à enregistrer.",
   "settings.browser_engine": "Moteur de navigateur",
   "settings.enter_browser_engine": "Moteur de navigateur (chromium/firefox/webkit)",
-  "reports.open_failed": "impossible d'ouvrir le rapport"
+  "reports.open_failed": "impossible d'ouvrir le rapport",
+  "chat.you": "Vous",
+  "chat.assistant": "Assistant",
+  "menu.hint": "tapez un numéro et appuyez sur Entrée",
+  "settings.round_limits": "limites de tours",
+  "mode.mini": "Mini"
 }

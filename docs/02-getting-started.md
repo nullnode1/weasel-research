@@ -79,6 +79,9 @@ The main menu has two ways in:
 4. When finished, the panel closes and the **answer** is shown as formatted
    text (headings, lists, tables). Sources (URLs) are included.
 5. Type another question, or type `exit` to return to the menu.
+6. In **Quick answer** and **Chat**, slash commands help without calling the
+   model: `/help` shows commands, `/status` shows the active model and token
+   usage, `/clear` redraws the screen, and `/exit` leaves the chat.
 
 > There is **no mode picker**: the agent decides how deep to research. "Start
 > research" (`2`) saves each answer as a Markdown report; "Quick answer" (`1`) and
@@ -98,6 +101,10 @@ The main menu has two ways in:
 
 To read saved reports later: main menu → `5` (Saved reports).
 
+> **CLI shortcuts:** `python3 main.py --mini` starts the compact mode for small
+> local models, `--lang tr` overrides the UI language for one run, and
+> `--version` prints the version.
+
 ---
 
 ## The main menu
@@ -109,7 +116,7 @@ To read saved reports later: main menu → `5` (Saved reports).
 | `3` | Chat | Multi-turn conversation; remembers context, saves only when you ask |
 | `4` | Settings | Provider, key, model, language, limits |
 | `5` | Saved reports | List and open saved reports |
-| `6` | Help | Menu map, all seven modes, all 26 tools, security tips |
+| `6` | Help | Menu map, all eight modes, all 27 tools, security tips |
 | `0` | Quit | Exit the app |
 
 To go back from any sub-screen, type `0` (or open an empty line where prompted).

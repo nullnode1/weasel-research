@@ -94,5 +94,10 @@
   "chat.report_empty": "아직 저장할 대화가 없습니다.",
   "settings.browser_engine": "브라우저 엔진",
   "settings.enter_browser_engine": "브라우저 엔진 (chromium/firefox/webkit)",
-  "reports.open_failed": "리포트를 열 수 없습니다"
+  "reports.open_failed": "리포트를 열 수 없습니다",
+  "chat.you": "사용자",
+  "chat.assistant": "어시스턴트",
+  "menu.hint": "숫자를 입력하고 Enter를 누르세요",
+  "settings.round_limits": "라운드 제한",
+  "mode.mini": "Mini"
 }

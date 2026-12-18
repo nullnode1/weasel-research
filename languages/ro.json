@@ -94,5 +94,10 @@
   "chat.report_empty": "Încă nu există o conversație de salvat.",
   "settings.browser_engine": "Motor de browser",
   "settings.enter_browser_engine": "Motor de browser (chromium/firefox/webkit)",
-  "reports.open_failed": "nu s-a putut deschide raportul"
+  "reports.open_failed": "nu s-a putut deschide raportul",
+  "chat.you": "Tu",
+  "chat.assistant": "Asistent",
+  "menu.hint": "scrie un număr și apasă Enter",
+  "settings.round_limits": "limite de runde",
+  "mode.mini": "Mini"
 }

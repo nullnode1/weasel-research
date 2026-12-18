@@ -8,6 +8,7 @@ from rich.table import Table
 from rich.text import Text
 from rich.align import Align
 from rich.console import Group
+from rich.markup import escape
 from ui.console import console
 from ui.theme import (BORDER, ACCENT, OK, WARN, ERR, MUTED, DIM,
                       banner_line_color)
@@ -45,6 +46,18 @@ def banner(lang: str = "en"):
     console.print()
 
 
+def _compact_number(value) -> str:
+    try:
+        n = int(value)
+    except (TypeError, ValueError):
+        return str(value)
+    if n >= 1_000_000:
+        return f"{n / 1_000_000:.1f}M".replace(".0M", "M")
+    if n >= 10_000:
+        return f"{n / 1_000:.0f}k"
+    return str(n)
+
+
 def status_bar(config: dict, lang: str):
     """Top status bar with fixed-width icons and colour-coded key state."""
     s = get_effective_settings(config)
@@ -53,7 +66,8 @@ def status_bar(config: dict, lang: str):
     has = "✔" if has_key else "✘"
     txt = Text()
     txt.append(" ◆ " + t("status.provider", lang) + " ", style=DIM)
-    txt.append(get_provider(s["provider_key"])["name"], style=f"bold {ACCENT}")
+    provider = get_provider(s["provider_key"])
+    txt.append(provider.get("name", s["provider_key"]), style=f"bold {ACCENT}")
     txt.append("   ● " + t("status.model", lang) + " ", style=DIM)
     txt.append(s["model"], style="white")
     txt.append("   ● " + t("status.key", lang) + " ", style=DIM)
@@ -66,6 +80,8 @@ def status_bar(config: dict, lang: str):
         local = False
     if local:
         txt.append("   ● free/local", style=f"bold {OK}")
+    txt.append("   ● " + t("status.budget", lang) + " ", style=DIM)
+    txt.append(_compact_number(s.get("token_budget", 0)), style="white")
     txt.append("   ● " + t("status.lang", lang) + " ", style=DIM)
     txt.append(s["language"].upper(), style="white")
     console.print(Panel(Align.left(txt), border_style=BORDER))
@@ -88,10 +104,12 @@ def _row(key: str, label: str, active: bool = True) -> Text:
     return row
 
 
-def main_menu(lang: str) -> str:
+def main_menu(lang: str, notice: str = "") -> str:
     """Main menu: grouped rows with coloured key badges + a dim hint line."""
     from rich.rule import Rule
 
+    if notice:
+        console.print(f"[bold {WARN}]! {escape(str(notice))}[/]")
     table = Table(show_header=False, box=None, expand=True, pad_edge=False)
     table.add_column("row")
     # Fast lane first (most common entry), then the deeper research option, then
@@ -139,6 +157,7 @@ def provider_table(config: dict, lang: str) -> str:
     table.add_column("provider", style="white")
     table.add_column("model", style="grey58")
     table.add_column("key", justify="center")
+    current = config.get("provider", "")
     for i, k in enumerate(keys, 1):
         p = get_provider(k)
         if not p.get("needs_key", True):
@@ -147,15 +166,21 @@ def provider_table(config: dict, lang: str) -> str:
             has = Text("✔", style=f"bold {OK}")
         else:
             has = Text("✘", style=f"bold {ERR}")
-        table.add_row(str(i), p["name"], p["model"], has)
+        mark = "▸ " if k == current else "  "
+        name = Text(mark + p.get("name", k),
+                    style=f"bold {ACCENT}" if k == current else "white")
+        table.add_row(str(i), name, p.get("model", ""), has)
     console.print(Panel(table, title=" " + t("provider.title", lang) + " ", border_style=BORDER))
     ch = console.input(f"[bold {ACCENT}]› [/]").strip()
     if not ch:
         return config.get("provider", "deepinfra")
     try:
-        return keys[int(ch) - 1]
+        idx = int(ch)
+        if 1 <= idx <= len(keys):
+            return keys[idx - 1]
     except Exception:
-        return config.get("provider", "deepinfra")
+        pass
+    return config.get("provider", "deepinfra")
 
 
 def language_table(lang: str) -> str:
@@ -167,15 +192,49 @@ def language_table(lang: str) -> str:
     table.add_column("code", style="grey58", width=6)
     table.add_column("language", style="white")
     for i, (code, native, english) in enumerate(langs, 1):
-        table.add_row(str(i), code, f"{native}  ({english})")
+        mark = "▸ " if code == lang else "  "
+        table.add_row(str(i), Text(mark + code,
+                                  style=f"bold {ACCENT}" if code == lang else "grey58"),
+                      f"{native}  ({english})")
     console.print(Panel(table, title=" " + t("settings.language", lang) + " ", border_style=BORDER))
     console.print(f"[grey39]{len(langs)} languages · add/edit files in languages/[/grey39]")
     ch = console.input(f"[bold {ACCENT}]› [/]").strip()
     if not ch:
         return lang
     try:
-        return langs[int(ch) - 1][0]
+        idx = int(ch)
+        if 1 <= idx <= len(langs):
+            return langs[idx - 1][0]
     except Exception:
-        if any(ch == c for c, _, _ in langs):
-            return ch
-        return lang
+        pass
+    if any(ch == c for c, _, _ in langs):
+        return ch
+    return lang
+
+
+def session_status(session, lang: str = "en"):
+    """Render the current chat session summary (/status command)."""
+    s = session.settings
+    provider = get_provider(s.get("provider_key", "")).get("name", s.get("provider_key", "?"))
+    budget = s.get("token_budget", 0) or 0
+    used = getattr(session, "total_tokens", 0)
+    txt = Text()
+    txt.append(" ◆ " + t("chat.session", lang) + " ", style=DIM)
+    txt.append(f"{getattr(session, 'mode', 'chat')}", style=f"bold {ACCENT}")
+    txt.append("   ● " + t("status.provider", lang) + " ", style=DIM)
+    txt.append(str(provider), style="white")
+    txt.append("   ● " + t("status.model", lang) + " ", style=DIM)
+    txt.append(str(s.get("model", "?")), style="white")
+    txt.append("   ● " + t("chat.tokens", lang) + " ", style=DIM)
+    txt.append(f"{used}/{budget}", style="white")
+    txt.append("   ● " + t("chat.messages", lang) + " ", style=DIM)
+    txt.append(str(len(getattr(session, "messages", []) or [])), style="white")
+    console.print(Panel(Align.left(txt), border_style=BORDER))
+
+
+def session_footer(session, lang: str = "en"):
+    """One dim line under each reply: token use and active mode."""
+    budget = session.settings.get("token_budget", 0) or 0
+    used = getattr(session, "total_tokens", 0)
+    mode = getattr(session, "mode", "chat")
+    console.print(f"[{DIM}]  {t('chat.tokens', lang)} {used}/{budget} · {escape(str(mode))}[/]")

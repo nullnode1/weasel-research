@@ -94,5 +94,10 @@
   "chat.report_empty": "هنوز گفتگویی برای ذخیره وجود ندارد.",
   "settings.browser_engine": "موتور مرورگر",
   "settings.enter_browser_engine": "موتور مرورگر (chromium/firefox/webkit)",
-  "reports.open_failed": "گزارش باز نشد"
+  "reports.open_failed": "گزارش باز نشد",
+  "chat.you": "شما",
+  "chat.assistant": "دستیار",
+  "menu.hint": "یک عدد بنویس و Enter بزن",
+  "settings.round_limits": "محدودیت دورها",
+  "mode.mini": "Mini"
 }

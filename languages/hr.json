@@ -94,5 +94,10 @@
   "chat.report_empty": "Još nema razgovora za spremanje.",
   "settings.browser_engine": "Pogon preglednika",
   "settings.enter_browser_engine": "Pogon preglednika (chromium/firefox/webkit)",
-  "reports.open_failed": "nije moguće otvoriti izvješće"
+  "reports.open_failed": "nije moguće otvoriti izvješće",
+  "chat.you": "Vi",
+  "chat.assistant": "Asistent",
+  "menu.hint": "upišite broj i pritisnite Enter",
+  "settings.round_limits": "ograničenja krugova",
+  "mode.mini": "Mini"
 }

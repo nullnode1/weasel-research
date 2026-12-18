@@ -94,5 +94,10 @@
   "chat.report_empty": "Hozircha saqlanadigan suhbat yo‘q.",
   "settings.browser_engine": "Brauzer dvigateli",
   "settings.enter_browser_engine": "Brauzer dvigateli (chromium/firefox/webkit)",
-  "reports.open_failed": "hisobotni ochib bo‘lmadi"
+  "reports.open_failed": "hisobotni ochib bo‘lmadi",
+  "chat.you": "Siz",
+  "chat.assistant": "Yordamchi",
+  "menu.hint": "raqam yozing va Enter bosing",
+  "settings.round_limits": "tur chegaralari",
+  "mode.mini": "Mini"
 }

@@ -94,5 +94,10 @@
   "chat.report_empty": "Encara no hi ha cap conversa per desar.",
   "settings.browser_engine": "Motor del navegador",
   "settings.enter_browser_engine": "Motor del navegador (chromium/firefox/webkit)",
-  "reports.open_failed": "no s'ha pogut obrir l'informe"
+  "reports.open_failed": "no s'ha pogut obrir l'informe",
+  "chat.you": "Vostè",
+  "chat.assistant": "Assistent",
+  "menu.hint": "escriviu un número i premeu Enter",
+  "settings.round_limits": "límits de rondes",
+  "mode.mini": "Mini"
 }

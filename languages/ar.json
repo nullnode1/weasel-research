@@ -94,5 +94,10 @@
   "chat.report_empty": "لا توجد محادثة لحفظها بعد.",
   "settings.browser_engine": "محرك المتصفح",
   "settings.enter_browser_engine": "محرك المتصفح (chromium/firefox/webkit)",
-  "reports.open_failed": "تعذّر فتح التقرير"
+  "reports.open_failed": "تعذّر فتح التقرير",
+  "chat.you": "أنت",
+  "chat.assistant": "المساعد",
+  "menu.hint": "اكتب رقمًا واضغط Enter",
+  "settings.round_limits": "حدود الجولات",
+  "mode.mini": "Mini"
 }

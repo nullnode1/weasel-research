@@ -94,5 +94,10 @@
   "chat.report_empty": "Vēl nav sarunas, ko saglabāt.",
   "settings.browser_engine": "Pārlūka dzinējs",
   "settings.enter_browser_engine": "Pārlūka dzinējs (chromium/firefox/webkit)",
-  "reports.open_failed": "neizdevās atvērt atskaiti"
+  "reports.open_failed": "neizdevās atvērt atskaiti",
+  "chat.you": "Jūs",
+  "chat.assistant": "Asistents",
+  "menu.hint": "ievadiet skaitli un nospiediet Enter",
+  "settings.round_limits": "raundu ierobežojumi",
+  "mode.mini": "Mini"
 }

@@ -94,5 +94,10 @@
   "chat.report_empty": "Nuk ka ende bisedë për të ruajtur.",
   "settings.browser_engine": "Motori i shfletuesit",
   "settings.enter_browser_engine": "Motori i shfletuesit (chromium/firefox/webkit)",
-  "reports.open_failed": "raporti nuk u hap"
+  "reports.open_failed": "raporti nuk u hap",
+  "chat.you": "Ju",
+  "chat.assistant": "Asistenti",
+  "menu.hint": "shkruani një numër dhe shtypni Enter",
+  "settings.round_limits": "kufijtë e raundeve",
+  "mode.mini": "Mini"
 }

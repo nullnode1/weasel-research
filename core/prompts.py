@@ -11,12 +11,12 @@ from pathlib import Path
 PROMPTS_DIR = Path(__file__).resolve().parent.parent / "prompts"
 STRATEGIES_DIR = PROMPTS_DIR / "research_strategies"
 
-MODES = ["simple", "normal", "site", "compare", "deep", "person", "chat"]
+MODES = ["simple", "mini", "normal", "site", "compare", "deep", "person", "chat"]
 
 # Mode used by the "Start research" entry point. There is no picker any more: the
 # agent decides on its own how much research a question needs ("who is X?" -> one
 # search; "compare A and B and dig through forums" -> a plan with many rounds). We
-# give it the DEEP profile, not "normal": normal caps a run at 4 tool rounds and its
+# give it the DEEP profile, not "normal": normal has a low 8-round ceiling and its
 # prompt says "at most 2-3 tool calls", which is right for a quick question but
 # silently prevents a real research task. The autopilot block below restores the
 # cheap path for trivial questions, so the model still knows when to stop early.
@@ -179,8 +179,12 @@ def build_prompt(mode: str, lang: str = "en", auto: bool = False) -> str:
     ``auto=True`` appends the autopilot block (the agent is running without a
     user-chosen mode, so it must decide the research depth itself).
     """
-    base = _read("base")
     key = mode if mode in MODES else "normal"
+    if key == "mini":
+        # Compact standalone prompt for small/local models: no base + strategies +
+        # site-layout bundle (that fixed cost is what overflows a 4k-8k window).
+        return _read("mini").strip() + _lang_instruction(lang)
+    base = _read("base")
     body = _read(key)
     parts = [(base + "\n\n" + body).strip()]
 

@@ -2,7 +2,7 @@ TASK MODE: QUICK ANSWER (fast, no live browser)
 Give a fast, useful answer with the lightest tools. There is NO browser window in
 this mode — never plan around opening one.
 
-TOOLS: web_search, wikipedia, read_page, extract_links, smart_search, search_site,
+TOOLS: web_search, wikipedia, read_page, extract_links, search_site,
 site_url, archive_lookup, basic identity lookups.
 
 HOW TO WORK

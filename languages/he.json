@@ -94,5 +94,10 @@
   "chat.report_empty": "עדיין אין שיחה לשמור.",
   "settings.browser_engine": "מנוע דפדפן",
   "settings.enter_browser_engine": "מנוע דפדפן (chromium/firefox/webkit)",
-  "reports.open_failed": "לא ניתן לפתוח את הדוח"
+  "reports.open_failed": "לא ניתן לפתוח את הדוח",
+  "chat.you": "אתה",
+  "chat.assistant": "העוזר",
+  "menu.hint": "הקלד מספר ולחץ Enter",
+  "settings.round_limits": "מגבלות סבבים",
+  "mode.mini": "Mini"
 }

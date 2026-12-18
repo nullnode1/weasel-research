@@ -94,5 +94,10 @@
   "chat.report_empty": "Non c'è ancora una conversazione da salvare.",
   "settings.browser_engine": "Motore del browser",
   "settings.enter_browser_engine": "Motore del browser (chromium/firefox/webkit)",
-  "reports.open_failed": "impossibile aprire il rapporto"
+  "reports.open_failed": "impossibile aprire il rapporto",
+  "chat.you": "Tu",
+  "chat.assistant": "Assistente",
+  "menu.hint": "digita un numero e premi Invio",
+  "settings.round_limits": "limiti di round",
+  "mode.mini": "Mini"
 }

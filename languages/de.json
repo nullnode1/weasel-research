@@ -94,5 +94,10 @@
   "chat.report_empty": "Es gibt noch kein Gespräch zum Speichern.",
   "settings.browser_engine": "Browser-Engine",
   "settings.enter_browser_engine": "Browser-Engine (chromium/firefox/webkit)",
-  "reports.open_failed": "Bericht konnte nicht geöffnet werden"
+  "reports.open_failed": "Bericht konnte nicht geöffnet werden",
+  "chat.you": "Du",
+  "chat.assistant": "Assistent",
+  "menu.hint": "Nummer eingeben und Enter drücken",
+  "settings.round_limits": "Rundenlimits",
+  "mode.mini": "Mini"
 }

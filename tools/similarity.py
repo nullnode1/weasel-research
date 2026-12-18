@@ -51,8 +51,8 @@ def name_similarity(name_a: str, name_b: str) -> float:
 
 def keyword_overlap(terms_a, terms_b) -> float:
     """Jaccard overlap of two term collections -> 0..1."""
-    a = {t for t in (_words(terms_a) if isinstance(terms_a, str) else terms_a) if t}
-    b = {t for t in (_words(terms_b) if isinstance(terms_b, str) else terms_b) if t}
+    a = {t for t in (_words(terms_a) if isinstance(terms_a, str) else (terms_a or [])) if t}
+    b = {t for t in (_words(terms_b) if isinstance(terms_b, str) else (terms_b or [])) if t}
     if not a or not b:
         return 0.0
     return round(len(a & b) / len(a | b), 3)

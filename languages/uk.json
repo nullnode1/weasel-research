@@ -94,5 +94,10 @@
   "chat.report_empty": "Ще немає розмови для збереження.",
   "settings.browser_engine": "Рушій браузера",
   "settings.enter_browser_engine": "Рушій браузера (chromium/firefox/webkit)",
-  "reports.open_failed": "не вдалося відкрити звіт"
+  "reports.open_failed": "не вдалося відкрити звіт",
+  "chat.you": "Ви",
+  "chat.assistant": "Асистент",
+  "menu.hint": "введіть число й натисніть Enter",
+  "settings.round_limits": "ліміти раундів",
+  "mode.mini": "Mini"
 }

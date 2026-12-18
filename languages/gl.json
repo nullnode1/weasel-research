@@ -94,5 +94,10 @@
   "chat.report_empty": "Aínda non hai conversa para gardar.",
   "settings.browser_engine": "Motor do navegador",
   "settings.enter_browser_engine": "Motor do navegador (chromium/firefox/webkit)",
-  "reports.open_failed": "non se puido abrir o informe"
+  "reports.open_failed": "non se puido abrir o informe",
+  "chat.you": "Vostede",
+  "chat.assistant": "Asistente",
+  "menu.hint": "escribe un número e preme Enter",
+  "settings.round_limits": "límites de quendas",
+  "mode.mini": "Mini"
 }

@@ -94,5 +94,10 @@
   "chat.report_empty": "Әзірге сақтайтын әңгіме жоқ.",
   "settings.browser_engine": "Браузер қозғалтқышы",
   "settings.enter_browser_engine": "Браузер қозғалтқышы (chromium/firefox/webkit)",
-  "reports.open_failed": "есепті ашу мүмкін болмады"
+  "reports.open_failed": "есепті ашу мүмкін болмады",
+  "chat.you": "Сіз",
+  "chat.assistant": "Көмекші",
+  "menu.hint": "сан енгізіп Enter басыңыз",
+  "settings.round_limits": "раунд шектеулері",
+  "mode.mini": "Mini"
 }

@@ -66,6 +66,23 @@ def _one(query: str) -> str:
     return web_search.run({"query": query, "count": 6})
 
 
+def _balanced_sweep(limit: int = 12) -> list:
+    """Pick an evenly spread subset of SITE_SWEEP across all regions.
+
+    Taking ``SITE_SWEEP[:10]`` only ever queried the first English/Turkish
+    entries, so the Spanish/German/French/Asian/Russian communities the list was
+    built to cover were silently never searched. Even sampling keeps the number
+    of queries bounded while touching every region.
+    """
+    n = len(SITE_SWEEP)
+    if n <= limit:
+        return list(SITE_SWEEP)
+    if limit <= 1:
+        return [SITE_SWEEP[0]]
+    step = (n - 1) / (limit - 1)
+    return [SITE_SWEEP[round(i * step)] for i in range(limit)]
+
+
 def run(args: dict) -> str:
     """Hunt a phrase across many sites."""
     phrase = str(args.get("phrase", "")).strip()
@@ -82,8 +99,8 @@ def run(args: dict) -> str:
     if extra:
         queries.append((f'"{phrase}" "{extra}"', "bing"))
 
-    # 2) site-restricted sweeps (only a subset likely to matter)
-    for domain in SITE_SWEEP[:10]:
+    # 2) site-restricted sweeps (balanced sample across all regions)
+    for domain in _balanced_sweep():
         queries.append((f"site:{domain} {phrase} {extra}".strip(), "bing"))
 
     def job(qe):

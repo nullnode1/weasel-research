@@ -138,7 +138,10 @@ def run(args: dict) -> str:
     """Fetch posts by platform. Accepts username (TR fallback: kullanici)."""
     platform = str(args.get("platform", "")).lower().strip()
     user = arg(args, "username", "kullanici")
-    limit = max(1, min(int(args.get("limit", 10) or 10), 25))
+    try:
+        limit = max(1, min(int(args.get("limit", 10) or 10), 25))
+    except Exception:
+        limit = 10
     if platform == "bluesky":
         return _bluesky(user, limit)
     if platform == "reddit":

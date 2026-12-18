@@ -87,7 +87,7 @@ def _round_limits_label(s: dict) -> str:
 # -----------------------------------------------------------------------------
 def _edit_provider(config: dict, s: dict, lang: str) -> None:
     config["provider"] = screens.provider_table(config, lang)
-    config["model"] = get_provider(config["provider"])["model"]
+    config["model"] = get_provider(config["provider"]).get("model", "")
     config["base_url"] = ""
 
 
@@ -106,8 +106,8 @@ def _edit_language(config: dict, s: dict, lang: str) -> None:
 
 
 def _edit_temperature(config: dict, s: dict, lang: str) -> None:
-    config["temperature"] = _ask_float(t("settings.enter_temperature", lang),
-                                       s["temperature"])
+    val = _ask_float(t("settings.enter_temperature", lang), s["temperature"])
+    config["temperature"] = max(0.0, min(val, 1.0))
 
 
 def _edit_max_tokens(config: dict, s: dict, lang: str) -> None:
@@ -137,15 +137,25 @@ def _edit_round_limits(config: dict, s: dict, lang: str) -> None:
     """
     from core.agent import MODE_ROUND_LIMITS, _round_limit
     console.print()
-    console.print("[grey39]her mod icin tur limiti (bos = varsayilan · Enter = mevcut)[/grey39]")
+    if lang == "tr":
+        console.print("[grey39]her mod icin tur limiti "
+                      "(0 = varsayilan · bos/Enter = mevcut)[/grey39]")
+    else:
+        console.print("[grey39]round limit per mode "
+                      "(0 = default · empty/Enter = keep current)[/grey39]")
     limits = dict(config.get("round_limits") or {})
     for mode in _ROUND_LIMIT_MODES:
         cur = _round_limit(s, mode)
-        new = max(1, _ask_int(f"  {mode}  (varsayilan {MODE_ROUND_LIMITS[mode]}, mevcut {cur})", cur))
-        if new == MODE_ROUND_LIMITS[mode]:
-            limits.pop(mode, None)          # equals default -> store nothing
+        default = MODE_ROUND_LIMITS[mode]
+        raw = Prompt.ask(f"  {mode}  ({default} / {cur})", default=str(cur)).strip()
+        try:
+            val = int(raw) if raw else cur
+        except Exception:
+            val = cur
+        if val <= 0 or val == default:
+            limits.pop(mode, None)          # 0 or equals default -> store nothing
         else:
-            limits[mode] = new
+            limits[mode] = max(1, val)
     config["round_limits"] = limits
 
 
@@ -202,8 +212,10 @@ def _show_local_models(models: list, current: str, lang: str) -> None:
 def _menu_rows(config: dict, s: dict, lang: str) -> list:
     """The numbered settings list as ``(key, text)`` pairs (back row included)."""
     masked = mask_key(s["api_key"]) if s["api_key"] else "—"
+    provider = get_provider(config["provider"])
     return [
-        ("1", _row(t("settings.provider", lang), get_provider(config["provider"])["name"])),
+        ("1", _row(t("settings.provider", lang),
+                   provider.get("name", config["provider"]))),
         ("2", _row(t("settings.api_key", lang), masked)),
         ("3", _row(t("settings.model", lang), s["model"])),
         ("4", _row(t("settings.base_url", lang), s["base_url"])),

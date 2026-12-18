@@ -12,7 +12,7 @@ from tools._engine_base import CmsEngine
 class ReadTheDocs(CmsEngine):
     NAME = "Read the Docs / Sphinx / MkDocs"
     CATEGORY = "docs"
-    SIGNATURES = ("readthedocs", "sphinx", "mkdocs", "_static/", "_sources/")
+    SIGNATURES = ("readthedocs", "sphinx_rtd_theme")
     PATTERNS = (r'<meta[^>]+name="generator"[^>]+(sphinx|mkdocs)',)
     API = "Sitemap: /sitemap.xml ; search index: /searchindex.js ; Sphinx: objects.inv"
     NOTES = "Technical docs (API/library manuals). Prefer /sitemap.xml and the built-in search index."

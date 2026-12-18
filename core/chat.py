@@ -6,11 +6,11 @@
 # =============================================================================
 
 from core.prompts import build_prompt
+from core.history import (trim_history, MAX_HISTORY_CHARS,
+                          TOOL_TRIM_CHARS)
 
 
 MAX_TOOL_RESULT_CHARS = 3000      # cap each tool result (token saving)
-MAX_HISTORY_CHARS = 40_000        # trim old tool output when the transcript grows
-TOOL_TRIM_CHARS = 300             # cap per-tool content during trimming
 
 
 class ChatSession:
@@ -34,17 +34,13 @@ class ChatSession:
     def _trim(self):
         """Shorten old tool results so the transcript stays bounded.
 
-        Never drops messages (an assistant ``tool_calls`` turn must stay paired
-        with its ``tool`` replies), only caps long tool content.
+        Delegates to core.history.trim_history (same rule as the agent loop):
+        never drops messages, only caps long tool content and keeps untrusted
+        blocks closed.
         """
-        total = sum(len(str(m.get("content", ""))) for m in self.messages)
-        if total < MAX_HISTORY_CHARS:
-            return
-        for i, m in enumerate(self.messages):
-            if i < 2:
-                continue
-            if m.get("role") == "tool" and len(str(m.get("content", ""))) > TOOL_TRIM_CHARS:
-                m["content"] = str(m["content"])[:TOOL_TRIM_CHARS] + "…(trimmed)"
+        self.messages[:] = trim_history(
+            self.messages, max_chars=MAX_HISTORY_CHARS,
+            keep_chars=TOOL_TRIM_CHARS)
 
     def transcript(self) -> str:
         """Plain-text conversation history (user + assistant turns only).

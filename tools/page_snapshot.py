@@ -90,5 +90,6 @@ def run(args: dict) -> str:
 
     preview = clean_untrusted(text[:_PREVIEW_CHARS], _PREVIEW_CHARS + 200)
     more = "" if len(text) <= _PREVIEW_CHARS else f"\n…({len(text)} chars total saved)"
-    return (f"Saved: {path}\nTitle: {sanitize_text(title, 300)}\nChars: {len(text)}\n\n"
+    title_block = clean_untrusted(sanitize_text(title, 300), 400) if title else ""
+    return (f"Saved: {path}\n{title_block}\nChars: {len(text)}\n\n"
             f"{preview}{more}")

@@ -94,5 +94,10 @@
   "chat.report_empty": "Још нема разговора за чување.",
   "settings.browser_engine": "Мотор прегледача",
   "settings.enter_browser_engine": "Мотор прегледача (chromium/firefox/webkit)",
-  "reports.open_failed": "није могуће отворити извештај"
+  "reports.open_failed": "није могуће отворити извештај",
+  "chat.you": "Ви",
+  "chat.assistant": "Асистент",
+  "menu.hint": "унесите број и притисните Enter",
+  "settings.round_limits": "ограничења кругова",
+  "mode.mini": "Mini"
 }

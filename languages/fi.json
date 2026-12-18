@@ -94,5 +94,10 @@
   "chat.report_empty": "Ei vielä tallennettavaa keskustelua.",
   "settings.browser_engine": "Selainmoottori",
   "settings.enter_browser_engine": "Selainmoottori (chromium/firefox/webkit)",
-  "reports.open_failed": "raportin avaaminen epäonnistui"
+  "reports.open_failed": "raportin avaaminen epäonnistui",
+  "chat.you": "Sinä",
+  "chat.assistant": "Avustaja",
+  "menu.hint": "kirjoita numero ja paina Enter",
+  "settings.round_limits": "kierrosrajat",
+  "mode.mini": "Mini"
 }

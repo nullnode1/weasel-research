@@ -125,10 +125,18 @@ def search_many(query: str, count: int = 5, engines: list = None) -> list:
     nothing (HTTP 403 blocked, 429 rate-limited, parse failure ...) instead of a
     vague "no results".
     """
+    explicit = engines is not None
     targets = [get(n) for n in (engines or names())]
     targets = [t for t in targets if t]
 
     def job(e):
+        # The circuit breaker must apply to the parallel auto path too: web_search
+        # uses search_many, so skipping only in sequential search() meant blocked
+        # engines were retried on every single query. Explicit engine lists still
+        # bypass the cooldown (the caller forced them).
+        if not explicit and _blocked_now(e.NAME):
+            return {"engine": e.NAME, "results": [],
+                    "error": "skipped (cooldown)"}
         try:
             res = _dedupe(e.search(query, count))
             if res:

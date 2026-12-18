@@ -94,5 +94,10 @@
   "chat.report_empty": "ยังไม่มีบทสนทนาที่จะบันทึก",
   "settings.browser_engine": "เอนจินเบราว์เซอร์",
   "settings.enter_browser_engine": "เอนจินเบราว์เซอร์ (chromium/firefox/webkit)",
-  "reports.open_failed": "เปิดรายงานไม่สำเร็จ"
+  "reports.open_failed": "เปิดรายงานไม่สำเร็จ",
+  "chat.you": "คุณ",
+  "chat.assistant": "ผู้ช่วย",
+  "menu.hint": "พิมพ์ตัวเลขแล้วกด Enter",
+  "settings.round_limits": "ขีดจำกัดรอบ",
+  "mode.mini": "Mini"
 }

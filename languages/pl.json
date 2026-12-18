@@ -94,5 +94,10 @@
   "chat.report_empty": "Nie ma jeszcze rozmowy do zapisania.",
   "settings.browser_engine": "Silnik przeglądarki",
   "settings.enter_browser_engine": "Silnik przeglądarki (chromium/firefox/webkit)",
-  "reports.open_failed": "nie udało się otworzyć raportu"
+  "reports.open_failed": "nie udało się otworzyć raportu",
+  "chat.you": "Ty",
+  "chat.assistant": "Asystent",
+  "menu.hint": "wpisz numer i naciśnij Enter",
+  "settings.round_limits": "limity rund",
+  "mode.mini": "Mini"
 }
