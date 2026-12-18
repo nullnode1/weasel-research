@@ -139,8 +139,9 @@ When you are done, type `deactivate` to leave the box.
 python3 main.py
 ```
 
-You should see a big "WEASEL" logo, a short boot animation, and then the main
-menu. If you see that, **installation worked**.
+In an interactive terminal, a short animated splash gives way to the centered
+dashboard. If the dashboard appears, **installation worked**. Redirected output
+skips the animation.
 
 If something went wrong, see [Chapter 10 — Troubleshooting](10-troubleshooting.md).
 

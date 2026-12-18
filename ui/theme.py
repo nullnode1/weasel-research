@@ -3,9 +3,8 @@
 # -----------------------------------------------------------------------------
 # A clean grayscale look for dark terminals: pure white primary accent, soft
 # greys for secondary elements, and a silver banner gradient (white -> grey ->
-# white). No hue is used anywhere; hierarchy comes from brightness, boldness and
-# spacing. Constant names are kept from the old neon theme so existing imports
-# keep working — retune the whole look in this one file.
+# white). The dashboard and chat share a small accent palette alongside the
+# grayscale base theme.
 # =============================================================================
 
 from rich.theme import Theme
@@ -34,6 +33,15 @@ WARN     = "#bdbdbd"
 ERR      = "#ffffff"
 MUTED    = "grey58"
 DIM      = "grey35"
+
+# Shared by the dashboard and conversation. Keep colour in the chrome so message
+# text is readable against the terminal's own background.
+UI_PRIMARY   = "#c4b5fd"   # lavender: dashboard and assistant
+UI_SECONDARY = "#7ddfc5"   # mint: input and user
+UI_FRAME     = "#727c9c"   # slate: secondary borders and unlit animation cells
+UI_INK       = "#182033"   # dark text on filled key badges
+CONTENT_WIDTH = 104
+CHAT_CARD_WIDTH = 92
 
 # Chat bubble shades: user is a softer silver, assistant is bright white so the
 # transcript still reads as two distinct speakers without using colour.

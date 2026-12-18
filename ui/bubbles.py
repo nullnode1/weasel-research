@@ -1,33 +1,23 @@
 # =============================================================================
 # ui/bubbles.py - Chat "bubbles" for the conversation view
 # -----------------------------------------------------------------------------
-# The chat/research view prints one message per turn. A flat Panel for every line
-# reads like a wall of boxes; instead we draw chat-style rounded bubbles:
-#   * the USER speaks in a pink bubble, right-aligned title + timestamp;
-#   * the ASSISTANT answers in a cyan bubble with the Markdown rendered;
-#   * a short TTY-only border glow animates each bubble in (piped/scripted runs
-#     print instantly, so tests and logs stay deterministic);
-#   * the THINKING state is the live AgentUI panel (ui/widgets.py), styled to match.
-# Everything is plain rich renderables. Text that reaches a bubble is already
-# sanitised/untrusted-wrapped upstream; here we only decorate.
+# Both speakers share the same centred column. Short messages get a brief
+# border glow; long replies are printed directly into scrollback.
 # =============================================================================
 
 from datetime import datetime
-import time
 
 from rich import box
-from rich.live import Live
+from rich.align import Align
 from rich.panel import Panel
 from rich.text import Text
 from rich.markdown import Markdown
 
 from core.i18n import t
+from ui.animations import print_transition
 from ui.console import console
-from ui.animations import is_interactive
-from ui.theme import USER, BOT, DIM, _lerp_hex
-
-
-_GLOW_START = "#2e2e2e"     # dim grey that brightens into the bubble shade
+from ui.theme import (CHAT_CARD_WIDTH, DIM, MUTED,
+                      UI_PRIMARY, UI_SECONDARY, UI_FRAME, _lerp_hex)
 
 
 def _now() -> str:
@@ -44,89 +34,73 @@ def _label(name: str, color: str, icon: str = "●") -> Text:
 
 
 def _make_panel(body, title, align: str, color: str, subtitle: str = "",
-                padding=(0, 2)) -> Panel:
+                padding=(0, 2), width=CHAT_CARD_WIDTH) -> Panel:
     return Panel(
         body,
         title=title,
         title_align=align,
-        subtitle=Text(subtitle, style=DIM) if subtitle else "",
-        subtitle_align="right" if align == "right" else "left",
+        subtitle=Text(subtitle, style=MUTED) if subtitle else "",
+        subtitle_align=align,
         border_style=color,
         box=box.ROUNDED,
         padding=padding,
+        width=width,
     )
 
 
 def user_bubble(message: str, lang: str = "en", timestamp: str = None) -> Panel:
-    """A pink rounded bubble for the user's message, titled 'You'."""
+    """A mint bubble for the user's message."""
     name = t("chat.you", lang)
     if name == "chat.you":            # i18n fallback: key missing -> plain word
         name = "You"
     body = Text(message or "", style="white")
-    return _make_panel(body, _label(name, USER, "◆"), "right", USER,
+    return _make_panel(body, _label(name, UI_SECONDARY, "◆"), "center", UI_SECONDARY,
                        timestamp or _now())
 
 
 def assistant_bubble(markdown_text: str, lang: str = "en",
                      timestamp: str = None) -> Panel:
-    """A cyan rounded bubble for the assistant's answer, with Markdown rendered."""
+    """A lavender bubble for the assistant's Markdown reply."""
     name = t("chat.assistant", lang)
     if name == "chat.assistant":
         name = "Assistant"
     body = Markdown(markdown_text or t("agent.empty", lang))
-    return _make_panel(body, _label(name, BOT, "◈"), "left", BOT,
+    return _make_panel(body, _label(name, UI_PRIMARY, "◈"), "center", UI_PRIMARY,
                        timestamp or _now())
 
 
 def note_bubble(text: str, lang: str = "en") -> Panel:
     """A slim, dim bubble for system notes/hints inside the conversation."""
-    return _make_panel(Text(text or "", style="grey66"), None, "left",
-                       "grey42", "", padding=(0, 1))
+    return _make_panel(Text(text or "", style=MUTED), None, "left", DIM,
+                       padding=(0, 1), width=None)
 
 
-def _print_with_glow(build, color: str, animate=None) -> None:
-    """Print a bubble, glowing its border in on a real TTY (instant otherwise)."""
-    if animate is None:
-        animate = is_interactive()
-    if not animate:
-        console.print(build(color))
-        return
-    frames = 8
-    with Live(build(_GLOW_START), console=console, transient=True,
-              refresh_per_second=60) as live:
-        for i in range(1, frames + 1):
-            t = i / frames
-            # Ease-out: fast initial glow, soft settle into the final border.
-            eased = 1 - (1 - t) ** 2
-            live.update(build(_lerp_hex(_GLOW_START, color, eased)))
-            time.sleep(0.014)
-    console.print(build(color))
+def _print_bubble(panel: Panel, animate: bool) -> None:
+    bubble = Align.center(panel, pad=False)
+    accent = panel.border_style
+
+    if animate and console.is_terminal and not console.is_dumb_terminal:
+        # Live would crop a tall reply to the terminal height while glowing.
+        # Put those replies directly into scrollback instead.
+        animate = len(console.render_lines(bubble, pad=False)) <= min(12, console.height - 2)
+
+    def frame(progress: float):
+        panel.border_style = _lerp_hex(UI_FRAME, accent, progress)
+        return bubble
+
+    print_transition(console, frame, animate=animate)
 
 
 def print_user_bubble(message: str, lang: str = "en", animate=None,
                       timestamp: str = None) -> None:
     """Animate and print the user's bubble."""
-    name = t("chat.you", lang)
-    if name == "chat.you":
-        name = "You"
-    body = Text(message or "", style="white")
-    title = _label(name, USER, "◆")
-    ts = timestamp or _now()
-    _print_with_glow(
-        lambda c: _make_panel(body, title, "right", c, ts), USER, animate)
+    _print_bubble(user_bubble(message, lang, timestamp), animate is not False)
 
 
 def print_assistant_bubble(markdown_text: str, lang: str = "en", animate=None,
                            timestamp: str = None) -> None:
     """Animate and print the assistant's Markdown bubble."""
-    name = t("chat.assistant", lang)
-    if name == "chat.assistant":
-        name = "Assistant"
-    body = Markdown(markdown_text or t("agent.empty", lang))
-    title = _label(name, BOT, "◈")
-    ts = timestamp or _now()
-    _print_with_glow(
-        lambda c: _make_panel(body, title, "left", c, ts), BOT, animate)
+    _print_bubble(assistant_bubble(markdown_text, lang, timestamp), animate is not False)
 
 
 def gap():

@@ -1,20 +1,28 @@
 # =============================================================================
 # ui/screens.py - Screens (banner, menus, settings, pickers)
-# Monochrome, aligned, iconised layout. All text via core.i18n.t().
+# Terminal screens. UI labels come from core.i18n.t().
 # =============================================================================
 
+from rich.columns import Columns
+from rich.constrain import Constrain
+from rich.control import Control
+from rich.padding import Padding
 from rich.panel import Panel
+from rich.rule import Rule
 from rich.table import Table
 from rich.text import Text
 from rich.align import Align
 from rich.console import Group
-from rich.markup import escape
+from ui.animations import accent_line, print_transition
 from ui.console import console
-from ui.theme import (BORDER, ACCENT, OK, WARN, ERR, MUTED, DIM,
-                      banner_line_color)
+from ui.theme import (ACCENT, OK, WARN, ERR, MUTED, DIM,
+                      UI_PRIMARY, UI_SECONDARY, UI_FRAME, UI_INK, CONTENT_WIDTH, CHAT_CARD_WIDTH)
 from core.i18n import t
 from core.config import get_effective_settings, get_key, list_provider_keys, get_provider
 from core.prompts import AUTO_MODE
+
+
+SETTINGS_WIDTH = 78
 
 
 def clear():
@@ -23,27 +31,49 @@ def clear():
 
 
 def banner(lang: str = "en"):
-    """Centred header: the gradient word mark, title/version, and tagline."""
-    from ui.animations import logo_text
-
-    title = t("app.title", lang)
-    tagline = t("app.tagline", lang)
-    version = t("app.version", lang)
-
-    # Use the SAME logo builder as the boot animation so the word mark lines up on
-    # every screen (one shared axis for the block glyphs).
-    logo = logo_text()
-
-    line = Text(justify="center")
-    line.append("◆ ", style=f"bold {ACCENT}")
-    line.append(title, style=f"bold {ACCENT}")
-    line.append(f"   {version}", style=DIM)
-    line.append("\n")
-    line.append(tagline, style=MUTED)
-
-    head = Group(logo, line)
-    console.print(Align.center(head))
+    """Compact application header for the research screen."""
+    width = min(console.width, CONTENT_WIDTH)
+    heading = Text("◆ " + t("app.title", lang), style=f"bold {UI_PRIMARY}", justify="center")
+    heading.append("  " + t("app.version", lang), style=MUTED)
+    console.print(centered(Group(heading, accent_line(width, 1.0)), width))
     console.print()
+
+
+def centered(renderable, width: int = CONTENT_WIDTH):
+    """Keep a panel or block within a centred reading column."""
+    return Align.center(Constrain(renderable, width), pad=False)
+
+
+def read_page(heading: Text, body, prompt: str, *, width: int = CONTENT_WIDTH,
+              animate: bool = False) -> str:
+    """Open a full screen with a centred block and input just below it."""
+    clear()
+    columns, rows = console.size
+    width = min(columns, width)
+    heading.justify = "center"
+
+    def header(progress: float):
+        return centered(Group(heading, accent_line(width, progress)), width)
+
+    content = centered(body, width)
+    if console.is_terminal and not console.is_dumb_terminal:
+        # Move the cursor rather than printing padding into the scrollback.
+        page_rows = len(console.render_lines(Group(header(1.0), content), pad=False))
+        top = (rows - page_rows - 1) // 2  # reserve the input row
+        if top > 0:
+            console.control(Control.move(y=top))
+
+    print_transition(console, header, animate=animate)
+    console.print(content)
+    line = Text(f"❯ {prompt}", style=f"bold {UI_SECONDARY}")
+    line.pad_left(max(0, (columns - line.cell_len) // 2))
+    return console.input(line).strip()
+
+
+def section_title(label: str, lang: str) -> Text:
+    heading = Text("◈ " + label, style=f"bold {UI_PRIMARY}")
+    heading.append("  /  " + t("app.title", lang), style=MUTED)
+    return heading
 
 
 def _compact_number(value) -> str:
@@ -58,81 +88,135 @@ def _compact_number(value) -> str:
     return str(n)
 
 
-def status_bar(config: dict, lang: str):
-    """Top status bar with fixed-width icons and colour-coded key state."""
-    s = get_effective_settings(config)
-    needs = get_provider(s["provider_key"]).get("needs_key", True)
-    has_key = bool(get_key(config, s["provider_key"])) or not needs
-    has = "✔" if has_key else "✘"
-    txt = Text()
-    txt.append(" ◆ " + t("status.provider", lang) + " ", style=DIM)
+def _status_fields(s: dict, lang: str) -> list[tuple[str, Text]]:
+    from core.llm import is_local
+
     provider = get_provider(s["provider_key"])
-    txt.append(provider.get("name", s["provider_key"]), style=f"bold {ACCENT}")
-    txt.append("   ● " + t("status.model", lang) + " ", style=DIM)
-    txt.append(s["model"], style="white")
-    txt.append("   ● " + t("status.key", lang) + " ", style=DIM)
-    txt.append(has, style=f"bold {OK}" if has_key else f"bold {ERR}")
-    # A local model costs nothing, so advertise that instead of a key state.
-    try:
-        from core.llm import is_local
-        local = is_local(s)
-    except Exception:
-        local = False
-    if local:
-        txt.append("   ● free/local", style=f"bold {OK}")
-    txt.append("   ● " + t("status.budget", lang) + " ", style=DIM)
-    txt.append(_compact_number(s.get("token_budget", 0)), style="white")
-    txt.append("   ● " + t("status.lang", lang) + " ", style=DIM)
-    txt.append(s["language"].upper(), style="white")
-    console.print(Panel(Align.left(txt), border_style=BORDER))
+    provider_name = provider.get("name", s["provider_key"])
+    if s["api_key"]:
+        key_state = Text("✔ " + t("provider.key_yes", lang), style=f"bold {OK}")
+    elif provider.get("needs_key", True):
+        key_state = Text("✘ " + t("provider.key_no", lang), style=f"bold {ERR}")
+    else:
+        key_state = Text(t("common.none", lang), style=MUTED)
+    if is_local(s):
+        key_state.append(" · " + t("status.local", lang), style=OK)
+
+    return [
+        (t("status.provider", lang), Text(provider_name, style=f"bold {ACCENT}")),
+        (t("status.model", lang), Text(s["model"], style="white")),
+        (t("status.key", lang), key_state),
+        (t("status.budget", lang), Text(_compact_number(s["token_budget"]), style="white")),
+        (t("status.lang", lang), Text(s["language"].upper(), style="white")),
+    ]
 
 
-def _badge(key: str, active: bool = True) -> Text:
-    """A slim key marker like '❯ 1' — coloured number, no heavy fill."""
-    color = ACCENT if active else DIM
-    t2 = Text()
-    t2.append("   ", style="")
-    t2.append(f"{key}", style=f"bold {color}")
-    t2.append("  ", style="")
-    return t2
+def status_bar(config: dict, lang: str):
+    """Compact status strip for the research screen."""
+    txt = Text()
+    for index, (label, value) in enumerate(_status_fields(get_effective_settings(config), lang)):
+        txt.append((" ◆ " if index == 0 else "   ● ") + label + " ", style=MUTED)
+        txt.append_text(value)
+    console.print(centered(Panel(txt, border_style=UI_FRAME)))
 
 
-def _row(key: str, label: str, active: bool = True) -> Text:
-    """One menu row: slim coloured key + label (bright for primary actions)."""
-    row = _badge(key, active)
-    row.append(label, style="white" if active else MUTED)
+def _menu_shortcut(key: str, label: str) -> Text:
+    row = Text()
+    row.append(f"[{key}] ", style=f"bold {UI_PRIMARY}")
+    row.append(label, style=MUTED)
     return row
 
 
-def main_menu(lang: str, notice: str = "") -> str:
-    """Main menu: grouped rows with coloured key badges + a dim hint line."""
-    from rich.rule import Rule
+def main_menu(config: dict, lang: str, notice: str = "") -> str:
+    """Draw the dashboard and read a numbered shortcut."""
+    width, height = console.size
+    wide = width >= 76
+    show_descriptions = width >= 52 and height >= 22
 
+    actions = Table.grid(padding=(0, 1), expand=True)
+    actions.add_column(width=3)
+    actions.add_column(ratio=1)
+    entries = (
+        ("1", t("menu.quick", lang), t("help.h_quick", lang)),
+        ("2", t("menu.start", lang), t("help.h_start", lang)),
+        ("3", t("menu.chat", lang), t("help.h_chat", lang)),
+    )
+    for index, (key, label, description) in enumerate(entries):
+        item = Text(label, style=f"bold {ACCENT}")
+        if show_descriptions:
+            if index:
+                actions.add_row()
+            item = Group(item, Text(description, style=MUTED))
+        color = UI_SECONDARY if index == 0 else UI_PRIMARY
+        actions.add_row(Text(f" {key} ", style=f"bold {UI_INK} on {color}"), item)
+    menu = Panel(actions, title=Text("◆ " + t("menu.title", lang), style=f"bold {UI_PRIMARY}"),
+                 title_align="left", border_style=UI_PRIMARY)
+
+    details = Table.grid(padding=(0, 2), expand=True)
+    details.add_column(style=MUTED)
+    details.add_column(ratio=1, overflow="fold")
+    for label, value in _status_fields(get_effective_settings(config), lang):
+        details.add_row(Text(label), value)
+    status = Panel(details, title=Text("◇ " + t("chat.session", lang), style=UI_SECONDARY),
+                   title_align="left", border_style=UI_FRAME, padding=(1 if wide else 0, 1))
+
+    if wide:
+        body = Table.grid(padding=(0, 2), expand=True)
+        body.add_column(ratio=3)
+        body.add_column(ratio=2)
+        body.add_row(menu, status)
+    else:
+        body = Group(menu, status)
+
+    shortcuts = Columns([
+        _menu_shortcut("4", t("menu.settings", lang)),
+        _menu_shortcut("5", t("menu.reports", lang)),
+        _menu_shortcut("6", t("menu.help", lang)),
+        _menu_shortcut("0", t("menu.quit", lang)),
+    ], padding=(0, 3))
+    heading = Text("◆ " + t("app.title", lang), style=f"bold {UI_PRIMARY}")
+    heading.append("  " + t("app.version", lang), style=MUTED)
+    if wide:
+        heading.append("  /  " + t("app.tagline", lang), style=MUTED)
+    dashboard = [Text(), body, Align.center(shortcuts, pad=False), Rule(style=UI_FRAME)]
     if notice:
-        console.print(f"[bold {WARN}]! {escape(str(notice))}[/]")
-    table = Table(show_header=False, box=None, expand=True, pad_edge=False)
-    table.add_column("row")
-    # Fast lane first (most common entry), then the deeper research option, then
-    # chat. Settings/reports/help are secondary, quit last — the reading order that
-    # matters most for a first-time user.
-    table.add_row(_row("1", t("menu.quick", lang)))
-    table.add_row(_row("2", t("menu.start", lang)))
-    table.add_row(_row("3", t("menu.chat", lang)))
-    table.add_row(Rule(style=DIM))
-    table.add_row(_row("4", t("menu.settings", lang), active=False))
-    table.add_row(_row("5", t("menu.reports", lang), active=False))
-    table.add_row(_row("6", t("menu.help", lang), active=False))
-    table.add_row(Rule(style=DIM))
-    table.add_row(_row("0", t("menu.quit", lang), active=False))
+        dashboard.append(Text(f"! {notice}", style=f"bold {WARN}", justify="center"))
+    dashboard.append(Text(t("menu.hint", lang), style=MUTED, justify="center"))
+    return read_page(heading, Group(*dashboard), f"{t('menu.choice', lang)}: ",
+                     animate=not notice)
 
-    console.print(Panel(table, title=" ◆ " + t("menu.title", lang) + " ",
-                        border_style=BORDER, padding=(0, 1)))
-    hint = t("menu.hint", lang)
-    if hint == "menu.hint":
-        hint = "number + Enter"
-    console.print(f"[{DIM}]  {hint}[/]")
-    return console.input(f"[bold {ACCENT}]› [/]").strip()
 
+def _print_header(title: Text, width: int, margin: int, *, animate: bool):
+    def frame(progress: float):
+        line = accent_line(width - margin * 2, progress)
+        return Padding(Group(title, line), (0, margin))
+
+    print_transition(console, frame, animate=animate)
+
+
+def chat_header(settings: dict, title: str, lang: str, *, animate: bool = True):
+    width = console.width
+    margin = max(0, (width - CONTENT_WIDTH) // 2)
+    heading = Text("◈ " + title, style=f"bold {UI_PRIMARY}")
+    heading.append("  /  " + t("app.title", lang), style=MUTED)
+    _print_header(heading, width, margin, animate=animate)
+
+    fields = []
+    for label, value in _status_fields(settings, lang):
+        field = Text(label + " ", style=MUTED)
+        field.append_text(value)
+        fields.append(field)
+    console.print(Padding(Group(
+        Columns(fields, padding=(0, 2)),
+        Text(t("chat.hint", lang), style=MUTED),
+        Text(t("chat.commands_hint", lang), style=UI_FRAME),
+        Text(),
+    ), (0, margin)))
+
+
+def chat_prompt(lang: str) -> Text:
+    margin = max(0, (console.width - CONTENT_WIDTH) // 2)
+    return Text(" " * margin + f"❯ {t('chat.you', lang)}: ", style=f"bold {UI_SECONDARY}")
 
 
 def research_mode(lang: str = "en") -> str:
@@ -153,10 +237,10 @@ def provider_table(config: dict, lang: str) -> str:
     """Pick a provider."""
     keys = list_provider_keys()
     table = Table(show_header=True, box=None, expand=False)
-    table.add_column("#", style=f"bold {ACCENT}", width=3)
-    table.add_column("provider", style="white")
-    table.add_column("model", style="grey58")
-    table.add_column("key", justify="center")
+    table.add_column("#", style=f"bold {UI_PRIMARY}", width=3)
+    table.add_column(t("status.provider", lang), style="white")
+    table.add_column(t("status.model", lang), style=MUTED)
+    table.add_column(t("status.key", lang), justify="center")
     current = config.get("provider", "")
     for i, k in enumerate(keys, 1):
         p = get_provider(k)
@@ -168,10 +252,11 @@ def provider_table(config: dict, lang: str) -> str:
             has = Text("✘", style=f"bold {ERR}")
         mark = "▸ " if k == current else "  "
         name = Text(mark + p.get("name", k),
-                    style=f"bold {ACCENT}" if k == current else "white")
+                    style=f"bold {UI_SECONDARY}" if k == current else "white")
         table.add_row(str(i), name, p.get("model", ""), has)
-    console.print(Panel(table, title=" " + t("provider.title", lang) + " ", border_style=BORDER))
-    ch = console.input(f"[bold {ACCENT}]› [/]").strip()
+    title = t("provider.title", lang)
+    ch = read_page(section_title(title, lang), Panel(table, border_style=UI_FRAME),
+                   f"{t('menu.choice', lang)}: ", width=SETTINGS_WIDTH)
     if not ch:
         return config.get("provider", "deepinfra")
     try:
@@ -188,17 +273,17 @@ def language_table(lang: str) -> str:
     from core.i18n import available_languages
     langs = available_languages()
     table = Table(show_header=True, box=None, expand=False)
-    table.add_column("#", style=f"bold {ACCENT}", width=4)
-    table.add_column("code", style="grey58", width=6)
-    table.add_column("language", style="white")
+    table.add_column("#", style=f"bold {UI_PRIMARY}", width=4)
+    table.add_column(t("settings.pick_language", lang), style=MUTED)
+    table.add_column(t("settings.language", lang), style="white")
     for i, (code, native, english) in enumerate(langs, 1):
         mark = "▸ " if code == lang else "  "
         table.add_row(str(i), Text(mark + code,
-                                  style=f"bold {ACCENT}" if code == lang else "grey58"),
+                                  style=f"bold {UI_SECONDARY}" if code == lang else MUTED),
                       f"{native}  ({english})")
-    console.print(Panel(table, title=" " + t("settings.language", lang) + " ", border_style=BORDER))
-    console.print(f"[grey39]{len(langs)} languages · add/edit files in languages/[/grey39]")
-    ch = console.input(f"[bold {ACCENT}]› [/]").strip()
+    title = t("settings.language", lang)
+    ch = read_page(section_title(title, lang), Panel(table, border_style=UI_FRAME),
+                   f"{t('settings.pick_language', lang)}: ", width=SETTINGS_WIDTH)
     if not ch:
         return lang
     try:
@@ -229,12 +314,16 @@ def session_status(session, lang: str = "en"):
     txt.append(f"{used}/{budget}", style="white")
     txt.append("   ● " + t("chat.messages", lang) + " ", style=DIM)
     txt.append(str(len(getattr(session, "messages", []) or [])), style="white")
-    console.print(Panel(Align.left(txt), border_style=BORDER))
+    console.print(centered(Panel(txt, border_style=UI_FRAME)))
 
 
 def session_footer(session, lang: str = "en"):
     """One dim line under each reply: token use and active mode."""
     budget = session.settings.get("token_budget", 0) or 0
     used = getattr(session, "total_tokens", 0)
-    mode = getattr(session, "mode", "chat")
-    console.print(f"[{DIM}]  {t('chat.tokens', lang)} {used}/{budget} · {escape(str(mode))}[/]")
+    mode_key = getattr(session, "mode", "chat")
+    mode = t("mode." + mode_key, lang)
+    margin = max(0, (console.width - CHAT_CARD_WIDTH) // 2)
+    footer = Text(" " * margin + "╰─ ", style=UI_FRAME)
+    footer.append(f"{t('chat.tokens', lang)} {used}/{budget} · {mode}", style=MUTED)
+    console.print(footer)

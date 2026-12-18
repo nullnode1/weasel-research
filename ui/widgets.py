@@ -11,7 +11,9 @@
 import json
 import math
 import time
+from typing import Union
 from rich import box
+from rich.align import Align
 from rich.console import Group
 from rich.panel import Panel
 from rich.rule import Rule
@@ -21,7 +23,8 @@ from rich.markup import escape
 from rich.text import Text
 from ui.console import console
 from ui.theme import (BORDER, ACCENT, OK, WARN, ERR, MUTED, DIM,
-                      TOOL_COLORS, token_color, bar, _lerp_hex)
+                      TOOL_COLORS, UI_PRIMARY, UI_FRAME, CHAT_CARD_WIDTH,
+                      token_color, bar, _lerp_hex)
 from core.i18n import t
 
 
@@ -45,7 +48,7 @@ def _tool_color(name: str) -> str:
 
 
 class _ThinkingSweep:
-    """Monochrome breathing comet + phase label (evaluated on every Live frame).
+    """Breathing comet + phase label (evaluated on every Live frame).
 
     The bright segment changes width as it travels (2..6 cells) and its tail
     always trails BEHIND the direction of travel: moving right the head is on
@@ -53,9 +56,10 @@ class _ThinkingSweep:
     block that looked identical in both directions.
     """
 
-    def __init__(self, phase: str, width: int = 16):
+    def __init__(self, phase: str, width: int = 16, accent: str = ACCENT):
         self.phase = phase
         self.width = width
+        self.accent = accent
 
     def __rich_console__(self, console, options):
         now = time.time()
@@ -74,11 +78,11 @@ class _ThinkingSweep:
             if pos <= i < pos + seg:
                 k = (i - pos) / max(1, seg - 1)
                 head = k if forward else (1.0 - k)   # head leads, tail trails
-                shade = _lerp_hex("#8a8a8a", "#ffffff", head)
+                shade = _lerp_hex("#8a8a8a", self.accent, head)
                 line.append("━", style=f"bold {shade}" if head > 0.55 else shade)
             else:
                 line.append("─", style=DIM)
-        line.append("  " + self.phase + "  ", style=f"bold {ACCENT}")
+        line.append("  " + self.phase + "  ", style=f"bold {self.accent}")
         yield line
 
 
@@ -95,9 +99,12 @@ def _format_arg(key: str, value) -> str:
 class AgentUI:
     """Live status panel while the agent runs."""
 
-    def __init__(self, mode_name: str = "", language: str = "en"):
+    def __init__(self, mode_name: str = "", language: str = "en", *,
+                 chat: bool = False, model: str = ""):
         self.mode_name = mode_name
         self.language = language
+        self.chat = chat
+        self.model = model
         self.tokens = 0
         self.budget = 0
         self.phase = t("agent.starting", language)
@@ -106,62 +113,76 @@ class AgentUI:
         self.started = time.time()
         self.last_render_error = None
         self._glow_until = 0.0     # token bar briefly brightens after an update
-        self._live = Live(self._render(), console=console, refresh_per_second=20)
+        self._live = Live(self._render(), console=console, refresh_per_second=20,
+                          auto_refresh=console.is_terminal and not console.is_dumb_terminal)
 
-    def _render(self) -> Panel:
-        elapsed = int(time.time() - self.started)
-        elapsed_s = (f"{elapsed // 60}:{elapsed % 60:02d}"
-                     if elapsed >= 60 else f"{elapsed}s")
-        head = Table(show_header=False, box=None, pad_edge=False)
-        head.add_column("a")
-        head.add_column("b", justify="right")
-        head.add_row(_ThinkingSweep(self.phase),
-                     Text(f"{elapsed_s} · {self.tool_count} tools ", style=DIM))
+    def _render(self) -> Union[Panel, Align]:
+        accent = UI_PRIMARY if self.chat else ACCENT
+        if self.chat:
+            title = Text(f" ◈ {self.mode_name} ", style=f"bold {accent}")
+            model_line = Text(t("status.model", self.language) + "  ", style=MUTED)
+            model_line.append(self.model, style="white")
+            head = Group(_ThinkingSweep(self.phase, width=10, accent=accent), model_line)
+        else:
+            title = Text(" ◈ research ", style=f"bold {accent}")
+            if self.mode_name:
+                title.append(f"· {self.mode_name} ", style=MUTED)
+            elapsed = int(time.time() - self.started)
+            elapsed_s = (f"{elapsed // 60}:{elapsed % 60:02d}"
+                         if elapsed >= 60 else f"{elapsed}s")
+            head = Table(show_header=False, box=None, pad_edge=False)
+            head.add_column("a")
+            head.add_column("b", justify="right")
+            head.add_row(_ThinkingSweep(self.phase, accent=accent),
+                         Text(f"{elapsed_s} · {self.tool_count} tools ", style=DIM))
 
-        # Event log (each line is already a rich-markup string).
-        log = Table(show_header=False, box=None, pad_edge=False)
-        log.add_column("log", style="white")
-        for line in self.logs[-8:]:
-            log.add_row(line)
+        # Gently breathe the frame brightness so a long run still feels alive
+        # even when no new log line arrives.
+        pulse = 0.5 + 0.5 * math.sin(time.time() * 2.4)
+        edge, shade = (accent, UI_FRAME) if self.chat else (BORDER, "#7a7a7a")
+        border = _lerp_hex(edge, shade, 0.12 + 0.38 * pulse)
+        body = head
+        if not self.chat or self.logs:
+            log = Table(show_header=False, box=None, pad_edge=False)
+            log.add_column("log", style="white")
+            for line in self.logs[-8:]:
+                log.add_row(line)
+            body = Group(head, Rule(style=DIM), log, self._token_line())
 
-        # Token bar, brightening as the budget fills. For a short moment after
-        # the budget is refreshed the bar is drawn bold (a "pulse"), which makes
-        # tokens visibly tick up instead of silently changing.
+        panel = Panel(body, title=title, border_style=border, box=box.ROUNDED,
+                      title_align="left" if self.chat else "center", padding=(0, 1),
+                      width=CHAT_CARD_WIDTH if self.chat else None)
+        return Align.center(panel, pad=False) if self.chat else panel
+
+    def _token_line(self) -> Text:
+        """Briefly brighten the token bar when the budget is updated."""
         ratio = (self.tokens / self.budget) if self.budget else 0.0
         base = token_color(ratio)
-        glowing = time.time() < self._glow_until
-        style = f"bold {base}" if glowing else base
-        token_line = Text()
-        token_line.append(f" {t('agent.tokens', self.language)} ", style=DIM)
-        token_line.append(bar(self.tokens, self.budget or 1, 28, colors=False), style=style)
-        token_line.append(f"  {self.tokens}", style=f"bold {base}" if glowing else base)
+        style = f"bold {base}" if time.time() < self._glow_until else base
+        line = Text(f" {t('agent.tokens', self.language)} ", style=DIM)
+        line.append(bar(self.tokens, self.budget or 1, 28, colors=False), style=style)
+        line.append(f"  {self.tokens}", style=style)
         if self.budget:
-            token_line.append(f"/{self.budget}", style=DIM)
+            line.append(f"/{self.budget}", style=DIM)
+        return line
 
-        title = Text(" ◈ research ", style=f"bold {ACCENT}")
-        if self.mode_name:
-            title.append(f"· {self.mode_name} ", style=MUTED)
-        # Gently breathe the frame brightness so a long run still feels alive
-        # even when no new log line arrives (monochrome-safe).
-        pulse = 0.5 + 0.5 * math.sin(time.time() * 2.4)
-        border = _lerp_hex(BORDER, "#7a7a7a", 0.12 + 0.38 * pulse)
-        body = Group(head, Rule(style=DIM), log, token_line)
-        return Panel(body, title=title, border_style=border, box=box.ROUNDED,
-                     padding=(0, 1))
-
-    def _refresh(self):
+    def _refresh(self, *, refresh: bool = False):
         try:
-            self._live.update(self._render())
+            self._live.update(self._render(), refresh=refresh)
         except Exception as e:
             # Never let a render glitch crash the run; keep the reason visible.
             self.last_render_error = f"{type(e).__name__}: {e}"
 
     def start(self):
         self._live.start()
-        self._refresh()
+        self._refresh(refresh=True)
 
     def stop(self):
         try:
+            # Keep warnings and tool activity in scrollback. A plain chat turn
+            # only needs its temporary thinking indicator while it is working.
+            if self.chat:
+                self._live.transient = not self.logs
             self._live.stop()
         except Exception as e:
             # Surface (do not swallow) a failure to tear down the live panel.
@@ -198,7 +219,11 @@ class AgentUI:
     def tool_result(self, result: str):
         # The first line is usually "URL: https://…" or an error message; 72
         # chars cut the domain path off, so allow a bit more when it is a URL.
-        line = str(result).strip().splitlines()[0] if result else ""
+        lines = str(result).strip().splitlines()
+        line = lines[0] if lines else ""
+        if line.startswith("[UNTRUSTED WEB CONTENT — "):
+            # The wrapper belongs in the model's tool result, not the UI preview.
+            line = t("agent.web_content", self.language)
         limit = 110 if line.startswith("URL:") else 72
         first = line[:limit]
         low = first.lower()

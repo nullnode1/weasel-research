@@ -14,22 +14,14 @@ We assume you finished [Chapter 1](01-installation.md).
 python3 main.py
 ```
 
-You will see:
+An interactive terminal shows a short **boot animation**, then a centered
+dashboard with mint and lavender accents. The main actions and the session
+panel sit side by side in a wide terminal and stack in a narrow one. Settings,
+saved reports, help, and quit are listed below.
 
-1. The **WEASEL logo**.
-2. A short **boot animation** (loading security, providers, tools, languages).
-3. A **status bar** showing your provider, model, whether you have a key, and
-   your language.
-4. The **main menu**.
-
-The status bar looks like this:
-
-```text
-◆ provider DeepInfra   ● model deepseek-ai/DeepSeek-V4.1-Flash-1017   ● key ✔   ● lang EN
-```
-
-- `key ✔` means you have a working API key for the current provider.
-- `key ✘` means you still need to add one (Step 2).
+The session panel shows your provider, model, key status, token budget, and
+language. `✔` means a key is stored for the current provider; `✘` means you
+still need to add one. Key presence does not verify that the provider accepts it.
 
 ---
 
@@ -55,7 +47,7 @@ Where do I get a key?
 
 ## Step 3 — Run your first research
 
-The main menu has two ways in:
+The main menu has three ways in:
 
 ```text
   1    Quick answer      ← fast: no browser window opens
@@ -71,17 +63,17 @@ The main menu has two ways in:
    What is quantum computing?
    ```
 
-3. Press Enter. A **live panel** appears showing:
-   - a spinner and the current phase ("Thinking…"),
-   - elapsed time and tool count,
-   - a token usage bar,
-   - a log of the tools the agent uses (e.g. `▸ web_search (query=...)`).
-4. When finished, the panel closes and the **answer** is shown as formatted
-   text (headings, lists, tables). Sources (URLs) are included.
+3. Press Enter. Your message appears in a centered mint bubble. A live card
+   shows the active model and the current phase. When tools run, the card adds
+   recent tool activity and token usage.
+4. The reply appears in a centered lavender bubble of the same width. Markdown
+   headings, lists, and tables are rendered, and the session token count is
+   shown underneath. Tool activity stays visible after a tool-assisted reply.
 5. Type another question, or type `exit` to return to the menu.
 6. In **Quick answer** and **Chat**, slash commands help without calling the
    model: `/help` shows commands, `/status` shows the active model and token
-   usage, `/clear` redraws the screen, and `/exit` leaves the chat.
+   usage, `/clear` redraws the screen without forgetting the conversation, and
+   `/exit` leaves the chat.
 
 > There is **no mode picker**: the agent decides how deep to research. "Start
 > research" (`2`) saves each answer as a Markdown report; "Quick answer" (`1`) and
@@ -96,8 +88,9 @@ The main menu has two ways in:
   file in the `raporlar/` folder, and the path is printed under the answer.
 - In **Quick answer** (`1`) and **Chat** (`3`) nothing is written unless you ask
   for it — say *"save this as a report"* and the agent saves it.
-- Press Enter to return to the question prompt, or press Enter on an empty line
-  to go back to the menu.
+- In **Start research**, press Enter after an answer to return to the question
+  prompt. Leave the question blank to go back to the menu. In chat, keep typing
+  at the prompt or use `/exit` to return.
 
 To read saved reports later: main menu → `5` (Saved reports).
 
@@ -119,7 +112,8 @@ To read saved reports later: main menu → `5` (Saved reports).
 | `6` | Help | Menu map, all eight modes, all 27 tools, security tips |
 | `0` | Quit | Exit the app |
 
-To go back from any sub-screen, type `0` (or open an empty line where prompted).
+Use `0` or Enter to leave Settings. In the provider/language pickers and saved
+reports, an empty selection goes back. In Quick answer and Chat, use `/exit`.
 
 ---
 

@@ -8,19 +8,15 @@
 
 from rich.panel import Panel
 from rich.table import Table
-from rich.prompt import Prompt
 from rich.text import Text
 from core.i18n import t
 from ui.console import console
-from ui.theme import BORDER, ACCENT, MUTED
+from ui.theme import UI_PRIMARY, UI_FRAME, MUTED
 from ui import screens
 
 
 def show_help(lang: str):
     """Help screen: menu map, modes, tools, CLI flags, chat commands, safety."""
-    screens.clear()
-    screens.banner(lang)
-
     menu = (f"  1  {t('menu.quick', lang)}     {t('help.h_quick', lang)}\n"
             f"  2  {t('menu.start', lang)}     {t('help.h_start', lang)}\n"
             f"  3  {t('menu.chat', lang)}     {t('help.h_chat', lang)}\n"
@@ -43,37 +39,39 @@ def show_help(lang: str):
     grid.add_column(ratio=1)
 
     left = Text()
-    left.append(t("help.menu", lang) + "\n", style=f"bold {ACCENT}")
+    left.append(t("help.menu", lang) + "\n", style=f"bold {UI_PRIMARY}")
     left.append(menu + "\n\n", style="white")
-    left.append(t("help.modes", lang) + "\n", style=f"bold {ACCENT}")
+    left.append(t("help.modes", lang) + "\n", style=f"bold {UI_PRIMARY}")
     left.append(f"  {t('mode.simple', lang)}  ← 1\n", style="white")
     left.append(f"  {t('mode.mini', lang)}  ← --mini\n", style="white")
     left.append(f"  {t('mode.chat', lang)}  ← 3\n", style="white")
     left.append(f"  {t('mode.normal', lang)} · {t('mode.site', lang)}\n", style=MUTED)
     left.append(f"  {t('mode.compare', lang)} · {t('mode.deep', lang)} · "
                 f"{t('mode.person', lang)}\n\n", style=MUTED)
-    left.append(t("help.cli", lang) + "\n", style=f"bold {ACCENT}")
+    left.append(t("help.cli", lang) + "\n", style=f"bold {UI_PRIMARY}")
     left.append(f"  {t('help.cli_body', lang)}\n\n", style=MUTED)
-    left.append(t("help.commands", lang) + "\n", style=f"bold {ACCENT}")
+    left.append(t("help.commands", lang) + "\n", style=f"bold {UI_PRIMARY}")
     left.append(f"  {t('help.commands_body', lang)}\n", style=MUTED)
 
     right = Text()
-    right.append(t("help.tools", lang) + "\n", style=f"bold {ACCENT}")
+    right.append(t("help.tools", lang) + "\n", style=f"bold {UI_PRIMARY}")
     right.append(tools + "\n\n", style="white")
-    right.append(t("help.security", lang) + "\n", style=f"bold {ACCENT}")
+    right.append(t("help.security", lang) + "\n", style=f"bold {UI_PRIMARY}")
     right.append(f"  {t('help.security_body', lang)}\n\n", style=MUTED)
-    right.append(t("help.tip", lang) + "\n", style=f"bold {ACCENT}")
+    right.append(t("help.tip", lang) + "\n", style=f"bold {UI_PRIMARY}")
     right.append(f"  {t('help.tip_body', lang)}\n", style=MUTED)
     right.append(f"  {t('help.tip_report', lang)}\n", style=MUTED)
 
     grid.add_row(left, right)
-    console.print(Panel(grid, title=" " + t("help.title", lang) + " ", border_style=BORDER))
-    Prompt.ask("", default="")
+    body = grid if console.width >= 78 else Text.assemble(left, "\n", right)
+    title = screens.section_title(t("help.title", lang).capitalize(), lang)
+    screens.read_page(title, Panel(body, border_style=UI_FRAME),
+                      t("common.press_enter", lang) + " ")
 
 
 def chat_help(lang: str = "en"):
     """Compact command palette shown by /help inside the chat loop."""
     body = Text()
-    body.append(t("chat.cmd_help_title", lang) + "\n", style=f"bold {ACCENT}")
+    body.append(t("chat.cmd_help_title", lang) + "\n", style=f"bold {UI_PRIMARY}")
     body.append(t("chat.cmd_help_body", lang) + "\n", style="white")
-    console.print(Panel(body, border_style=BORDER, padding=(0, 1)))
+    console.print(screens.centered(Panel(body, border_style=UI_FRAME)))

@@ -1968,13 +1968,33 @@ class TestReportRendering(unittest.TestCase):
 class TestMenuOrder(unittest.TestCase):
     """The fast lane is the first entry: it is the most common way in."""
 
-    def test_quick_is_first_start_is_second(self):
+    def test_dashboard_keeps_menu_order_in_wide_and_narrow_terminals(self):
+        import io
+        from unittest import mock
+        from rich.console import Console
         from ui import screens
-        import inspect
-        src = inspect.getsource(screens.main_menu)
-        quick = src.index('t("menu.quick"')
-        start = src.index('t("menu.start"')
-        self.assertLess(quick, start, "Hızlı yanıt must come before Araştırma başlat")
+
+        for width in (86, 38):
+            with self.subTest(width=width):
+                output = io.StringIO()
+                console = Console(file=output, width=width, height=24)
+                config = {"provider": "ollama", "model": "qwen2.5:14b", "language": "tr"}
+                with mock.patch.object(screens, "console", console), \
+                     mock.patch("core.config.get_key", return_value=""), \
+                     mock.patch.object(console, "input", return_value=" 1 "):
+                    self.assertEqual(screens.main_menu(config, "tr", notice="[uyarı]"), "1")
+
+                rendered = output.getvalue()
+                labels = ("Hızlı yanıt", "Araştırma başlat", "Sohbet (otomatik)",
+                          "[4] Ayarlar", "[5] Kayıtlı raporlar", "[6] Yardım", "[0] Çıkış")
+                positions = [rendered.index(label) for label in labels]
+                self.assertEqual(positions, sorted(positions))
+                self.assertIn("qwen2.5:14b", rendered)
+                self.assertIn("yerel", rendered)
+                self.assertIn("! [uyarı]", rendered)
+                titles_share_row = any("◆ menü" in line and "◇ oturum" in line
+                                       for line in rendered.splitlines())
+                self.assertEqual(titles_share_row, width == 86)
 
     def test_menu_routes_match_the_displayed_order(self):
         """A number must call what the menu says it calls."""
@@ -2666,28 +2686,27 @@ class TestAgentNudgesAndEmptyAnswer(unittest.TestCase):
 
 
 class TestWidgetMarkupEscape(unittest.TestCase):
-    def _ui(self):
-        import time
-        from ui import widgets
-        ui = widgets.AgentUI.__new__(widgets.AgentUI)
-        ui.logs, ui.tool_count = [], 0
-        ui.started = time.time()
-        ui._spin_i = 0
-        ui.phase = "x"
-        ui.mode_name = ""
-        ui.language = "en"
-        ui.tokens, ui.budget = 0, 0
-        ui._glow_until = 0.0
-        return ui
-
     def test_untrusted_markup_does_not_break_render(self):
         from unittest import mock
-        ui = self._ui()
+        from ui import widgets
+
+        ui = widgets.AgentUI()
         with mock.patch.object(ui, "_refresh", lambda: None):
             ui.tool_call("t", {"q": "[/]"})
             ui.tool_result("[/]")
             ui.warn("[/]")
         ui._render()  # must not raise MarkupError
+
+    def test_wrapped_web_result_gets_a_readable_log_preview(self):
+        from core.security import clean_untrusted
+        from ui.widgets import AgentUI
+
+        ui = AgentUI(language="tr")
+        result = clean_untrusted("An example page.")
+        ui.tool_result(result)
+        self.assertIn("Web içeriği alındı", ui.logs[-1])
+        self.assertNotIn("UNTRUSTED WEB CONTENT", ui.logs[-1])
+        self.assertIn("<untrusted>\nAn example page.\n</untrusted>", result)
 
 
 class TestSimilarityNoneFix(unittest.TestCase):
@@ -2729,6 +2748,22 @@ class TestScreensIndexValidation(unittest.TestCase):
         with mock.patch.object(screens.console, "print"), \
              mock.patch.object(screens.console, "input", return_value="0"):
             self.assertEqual(screens.language_table("en"), "en")
+
+    def test_returning_from_provider_picker_keeps_custom_model_and_url(self):
+        from unittest import mock
+        from core.config import get_effective_settings, list_provider_keys
+        from ui import screens, settings_flow
+
+        current = list_provider_keys().index("deepinfra") + 1
+        original = {"provider": "deepinfra", "model": "example/custom-model",
+                    "base_url": "https://example.com/v1"}
+        with mock.patch("core.vault.load_key", return_value=""), \
+             mock.patch.object(screens.console, "print"), \
+             mock.patch.object(screens.console, "input", side_effect=["", "0", str(current)]):
+            for _ in range(3):
+                config = dict(original)
+                settings_flow._edit_provider(config, get_effective_settings(config), "en")
+                self.assertEqual(config, original)
 
 
 class TestKeyNotDuplicatedInConfig(unittest.TestCase):
@@ -2921,6 +2956,39 @@ class TestSitemapTool(unittest.TestCase):
 
 
 class TestUiEnhancements(unittest.TestCase):
+    def test_full_pages_are_centred_in_a_tall_terminal(self):
+        import io
+        import re
+        from unittest import mock
+        from rich.console import Console
+        from ui import screens, settings_flow
+
+        config = {"provider": "ollama", "language": "tr"}
+        for page, label, width in ((screens.main_menu, "◆ menü", 104),
+                                   (settings_flow.settings_menu, "╭", 78)):
+            with self.subTest(page=page.__name__):
+                output = io.StringIO()
+                display = Console(file=output, width=212, height=46,
+                                  force_terminal=True, color_system=None)
+                with mock.patch.object(screens, "console", display), \
+                     mock.patch.object(Console, "is_dumb_terminal", False), \
+                     mock.patch("core.config.get_key", return_value=""), \
+                     mock.patch("ui.animations.time.sleep"), \
+                     mock.patch.object(display, "input", return_value="0") as read:
+                    if page is screens.main_menu:
+                        page(config, "tr")
+                    else:
+                        page(config)
+                rendered = output.getvalue()
+                self.assertRegex(rendered, r"\x1b\[[1-9][0-9]*B")  # move down without blank lines
+                left = (212 - width) // 2
+                rendered = re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", rendered)
+                self.assertTrue(any(line.startswith(" " * left + "╭") and label in line
+                                    for line in rendered.splitlines()))
+                prompt = read.call_args.args[0]
+                self.assertEqual(len(prompt.plain) - len(prompt.plain.lstrip()),
+                                 (212 - len(prompt.plain.lstrip())) // 2)
+
     def test_chat_commands_exist_and_do_not_autosave(self):
         import inspect
         import main
@@ -2961,12 +3029,40 @@ class TestUiEnhancements(unittest.TestCase):
         self.assertEqual(cfg["temperature"], 1.0)
 
     def test_status_bar_includes_budget(self):
-        import inspect
+        import io
+        from unittest import mock
+        from rich.console import Console
         from ui import screens
-        self.assertIn("status.budget", inspect.getsource(screens.status_bar))
+
+        output = io.StringIO()
+        console = Console(file=output, width=100)
+        with mock.patch.object(screens, "console", console), \
+             mock.patch("core.config.get_key", return_value=""):
+            screens.status_bar({"token_budget": 42000}, "en")
+        self.assertIn("budget 42k", output.getvalue())
 
 
 class TestUiAnimations(unittest.TestCase):
+    def test_entrance_uses_motion_only_on_a_terminal(self):
+        import io
+        from unittest import mock
+        from rich.console import Console
+        from ui import animations
+
+        for terminal in (False, True):
+            with self.subTest(terminal=terminal):
+                stream = io.StringIO()
+                console = Console(file=stream, width=40, force_terminal=terminal,
+                                  color_system="truecolor")
+                with mock.patch.object(animations.time, "sleep") as pause, \
+                     mock.patch.object(type(console), "is_dumb_terminal", False):
+                    animations.print_transition(console, lambda progress: animations.accent_line(12, progress))
+                self.assertEqual(pause.called, terminal)
+                rendered = stream.getvalue()
+                self.assertEqual("\x1b[" in rendered, terminal)
+                if not terminal:
+                    self.assertEqual(rendered, "━" * 12 + "\n")
+
     def test_bubbles_are_rounded_panels_with_timestamps(self):
         from rich.panel import Panel
         from ui import bubbles
@@ -2976,6 +3072,50 @@ class TestUiAnimations(unittest.TestCase):
         self.assertIsInstance(a, Panel)
         self.assertIn("12:34", str(u.subtitle))
         self.assertIn("12:35", str(a.subtitle))
+
+    def test_both_bubbles_are_centred_and_have_matching_widths(self):
+        import io
+        from unittest import mock
+        from rich.cells import cell_len
+        from rich.console import Console
+        from ui import bubbles
+
+        for width in (39, 213):
+            with self.subTest(width=width):
+                output = io.StringIO()
+                display = Console(file=output, width=width)
+                with mock.patch.object(bubbles, "console", display):
+                    bubbles.print_user_bubble("Merhaba", "tr", animate=False)
+                    bubbles.print_assistant_bubble("**Daha uzun bir Markdown yanıtı.** " * 3,
+                                                   "tr", animate=False)
+                user, assistant = [line for line in output.getvalue().splitlines() if "╭" in line]
+                left = user.index("╭")
+                right = width - cell_len(user.rstrip())
+                self.assertLessEqual(abs(left - right), 1)
+                self.assertEqual(left, assistant.index("╭"))
+                self.assertEqual(cell_len(user.strip()), cell_len(assistant.strip()))
+
+    def test_chat_thinking_card_shows_model_before_any_tool_activity(self):
+        import io
+        from unittest import mock
+        from rich.console import Console
+        from ui import widgets
+
+        output = io.StringIO()
+        display = Console(file=output, width=100, force_terminal=True,
+                          force_interactive=True, color_system=None)
+        with mock.patch.object(widgets, "console", display), \
+             mock.patch.object(Console, "is_dumb_terminal", False):
+            ui = widgets.AgentUI("Sohbet", language="tr", chat=True, model="example/chat-model")
+            ui.start()
+            try:
+                first_frame = output.getvalue()
+                self.assertIn("╭─", first_frame)
+                self.assertIn("model  example/chat-model", first_frame)
+                self.assertIn("━", first_frame)
+                self.assertFalse(ui.logs)
+            finally:
+                ui.stop()
 
     def test_print_bubbles_non_interactive_is_immediate(self):
         from unittest import mock

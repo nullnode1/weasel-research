@@ -412,8 +412,8 @@ and `chat` (3). The other modes are reached from code.
 
 `ui/settings_flow.py` is data-driven, so a new setting is three small edits:
 
-1. **Row**: add a `_row(label, value)` line to `_menu_rows()` (labels share one
-   width, so values stay aligned).
+1. **Row**: add a `(key, label, value)` entry to `_menu_rows()`. The settings
+   table aligns those columns and wraps values as needed.
 2. **Editor**: write a tiny `_edit_<setting>(config, s, lang)` that changes one key
    of `config` (reuse `_ask_int` / `_ask_float` for numeric input).
 3. **Dispatch**: map the menu key to your editor in the `_HANDLERS` table.
@@ -452,7 +452,7 @@ python3 -m unittest tests.test_core -v
 
 ### What is already covered
 
-`tests/test_core.py` (290 tests, network-free) covers, among other things:
+`tests/test_core.py` covers, among other things:
 
 - `is_safe_url` (blocks localhost/private/bad schemes and internal names; allows
   public — DNS is mocked so no real lookup happens).
@@ -467,6 +467,9 @@ python3 -m unittest tests.test_core -v
 - `_round_limit` precedence (`round_limits[mode]` > mode default > legacy
   `max_tool_rounds`); a stale `max_tool_rounds: 10` no longer clips deep below 40.
 - Chat session token accumulation and the shared tool loop.
+- Centered menu and settings layouts, matching chat bubble widths, the model in
+  the first thinking frame, and preservation of settings on a cancelled
+  provider selection.
 - `safe_get` diagnostics (SSRF block sets a reason).
 
 To add a test, write a `unittest.TestCase` class with `test_...` methods in a

@@ -310,21 +310,23 @@ list + one line in `site_fingerprint.py`.
 
 ### `ui/` — the terminal interface
 
-- `console.py` — one shared `Console` with the "Vice City" neon theme.
-- `theme.py` — the single source of colour (ACCENT/BORDER/OK/WARN/ERR), the
-  gradient helpers, and the `bar()` progress-bar helper. Never hard-code a hex
-  elsewhere; import it from here.
-- `widgets.py` — `AgentUI`: the live status panel (cycling spinner, elapsed time,
-  tool count, a token bar that turns green→amber→red, and a log of the last 8 tool
-  lines). Tool names are tinted by family (search/read/browser/people/forum/
-  platform).
-- `bubbles.py` — chat bubbles: the user's turn (pink, "You"), the assistant answer
-  (cyan, Markdown), and dim system notes.
-- `screens.py` — banner/logo, status bar, main menu, and the provider/language
-  pickers.
+- `console.py` — one shared Rich `Console`.
+- `theme.py` — grayscale base styles, mint/lavender accents, shared content
+  widths, gradient helpers, and the `bar()` progress-bar helper.
+- `widgets.py` — `AgentUI`: the animated status card. Chat shows the configured
+  model from the first frame and keeps recent tool activity and token usage
+  visible when a turn uses tools. Tool previews are presentation only; the
+  model still receives the full sanitized result.
+- `bubbles.py` — equal-width, centered conversation panels. The user message is
+  mint; the assistant reply is lavender and renders Markdown. Short panels
+  animate in a terminal; long replies go straight to scrollback.
+- `screens.py` — the responsive dashboard, chat header, status displays, and
+  provider/language pickers. Shared page layout measures the content before
+  centering it, so a long list can still scroll.
 - `settings_flow.py` — the Settings screen (data-driven rows + a handler table).
 - `help.py` / `reports.py` — the help screen and the saved-reports browser.
-- `animations.py` — the cinematic boot (TTY-only; piped/scripted output skips it).
+- `animations.py` — the boot splash uses the alternate screen so it leaves no
+  frames in the menu's scrollback. Piped output skips the animations.
 
 ---
 

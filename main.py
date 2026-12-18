@@ -127,19 +127,14 @@ def _chat_loop(config: dict, s: dict, mode_key: str = "chat"):
     lang = config.get("language", "en")
     session = ChatSession(s, mode=mode_key)   # created ONCE -> context persists
     title = t("mode." + mode_key, lang)
-    hint = t("chat.hint", lang)
 
-    # Header shown once.
     screens.clear()
-    screens.banner(lang)
-    screens.status_bar(config, lang)
-    console.print(f"[grey62]• {title} ({hint})[/grey62]")
-    console.print(f"[grey39]  {t('chat.commands_hint', lang)}[/grey39]\n")
+    screens.chat_header(s, title, lang)
 
     while True:
         # No clear here: keep the previous turns visible.
         try:
-            msg = console.input(f"[bold {ACCENT}]› [/]").strip()
+            msg = console.input(screens.chat_prompt(lang)).strip()
         except (EOFError, KeyboardInterrupt):
             return
         low = msg.lower()
@@ -154,9 +149,7 @@ def _chat_loop(config: dict, s: dict, mode_key: str = "chat"):
                 screens.session_status(session, lang)
             elif low == "/clear":
                 screens.clear()
-                screens.banner(lang)
-                screens.status_bar(config, lang)
-                console.print(f"[grey62]• {title} ({hint})[/grey62]\n")
+                screens.chat_header(s, title, lang, animate=False)
             else:
                 console.print(f"[yellow]{t('chat.cmd_unknown', lang, cmd=msg.split()[0])}[/yellow]")
             continue
@@ -166,11 +159,12 @@ def _chat_loop(config: dict, s: dict, mode_key: str = "chat"):
 
         # No report keyword check here: the agent decides via the save_report
         # tool (see the note above start_chat()). Every message goes to the model.
-        ui = AgentUI(title, language=lang)
+        ui = AgentUI(title, language=lang, chat=True, model=s["model"])
         ui.start()
-        reply = session.ask(msg, ui)
-        ui.stop()
-        console.print()
+        try:
+            reply = session.ask(msg, ui)
+        finally:
+            ui.stop()
         bubbles.print_assistant_bubble(reply or t("agent.empty", lang), lang)
         screens.session_footer(session, lang)
 
@@ -192,11 +186,6 @@ def main(mini: bool = False, lang_override: str = None):
         config["language"] = lang_override
 
     lang = config.get("language", "en")
-    screens.clear()
-    # On a real TTY the boot sequence draws the animated word-mark itself, so we
-    # only pre-draw the static banner when output is piped (boot is a no-op then).
-    if not animations.is_interactive():
-        screens.banner(lang)
     animations.boot_sequence(lang=lang)
 
     if mini:
@@ -206,10 +195,7 @@ def main(mini: bool = False, lang_override: str = None):
     notice = ""
     while True:
         lang = config.get("language", "en")
-        screens.clear()
-        screens.banner(lang)
-        screens.status_bar(config, lang)
-        choice = screens.main_menu(lang, notice=notice)
+        choice = screens.main_menu(config, lang, notice=notice)
         notice = ""
 
         if choice == "1":

@@ -10,7 +10,10 @@ your computer.
 
 ## The Settings menu
 
-Main menu → `4` opens Settings. Every change is **saved immediately**.
+Main menu → `4` opens the centered Settings screen. Enter a row number to edit
+it; `0` or Enter returns to the dashboard. Every change is **saved immediately**.
+Leaving the provider picker blank or reselecting the current provider preserves
+your model and base URL. Switching to a different provider uses its defaults.
 
 | Key | Setting | What it means |
 |-----|---------|---------------|
@@ -21,7 +24,7 @@ Main menu → `4` opens Settings. Every change is **saved immediately**.
 | `5` | language | Interface + answer language (50 languages) |
 | `6` | temperature | 0.0–1.0. Lower = more focused, higher = more creative |
 | `7` | max tokens | Max length of a single model reply |
-| `8` | token budget | Total token budget per research run |
+| `8` | token budget | Total token budget per research run or chat session |
 | `9` | browser engine | Which engine the optional browser uses: `chromium` / `firefox` / `webkit` |
 | `10` | round limits | Per-mode tool-round ceilings, shown as `fast, chat, research` (e.g. `5, 15, 40`) |
 | `0` | back | Return to the main menu |

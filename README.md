@@ -55,7 +55,7 @@ The project is **modular and data-driven**. Providers, site definitions, interfa
 | AI providers | 24 configurable providers, including hosted APIs and local model servers |
 | Prompt system | Shared base instructions plus a separate prompt file for each mode |
 | Reports | Research results can be saved as Markdown files |
-| Terminal UI | Rich-powered interface with status information and live research activity |
+| Terminal UI | Centered dashboard, matching chat bubbles, and animated model and tool activity |
 | Extensibility | Add site definitions, languages, providers, and prompts without redesigning the core |
 
 ## <img src="https://api.iconify.design/octicon/workflow-16.svg?color=%238b949e" width="22" height="22" align="absmiddle"> Research modes
@@ -226,7 +226,7 @@ Run the test suite from the project root:
 python3 -m unittest discover -s tests -v
 ```
 
-The suite (290 tests) is **network-free**: Playwright, search engines, and DNS are
+The suite is **network-free**: Playwright, search engines, and DNS are
 mocked, so tests never touch the internet. Real runs still depend on connectivity,
 provider availability, rate limits, and the policies of external websites.
 

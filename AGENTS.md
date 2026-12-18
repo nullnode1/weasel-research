@@ -164,10 +164,9 @@ Read this list before debugging; each one cost a session once.
   not in test fixtures. Use `example.com`, `alice`, `testuser`. The published
   catalogue (`sites/*.json`) declares only parameterised templates
   (`https://github.com/{u}`), never a concrete account.
-- **`raporlar/` and the test suite are git-ignored.** Reports are the user's own
-  research output, and tests are the easiest place for a debugging handle to slip
-  in. `topic_hunt.SITE_SWEEP` is a list of public *communities* to look in, kept
-  geographically balanced — it is not a list of people to look at.
+- **`raporlar/` is git-ignored; the test suite is tracked.** Reports are the
+  user's own research output. Keep test fixtures generic. `topic_hunt.SITE_SWEEP`
+  is a list of public *communities* to look in, kept geographically balanced.
 
 ### Sites / prompts
 - **A tool's NAME is part of its prompt.** The forum-profile tool is served by
@@ -203,39 +202,38 @@ Read this list before debugging; each one cost a session once.
   `blocked_fallback`, `search_ladder` are mechanics-only now.
   See the per-mode sizes with `python3 -c "import core.prompts as p; p.reload(); ..."`.
 ### UI
-- **Theme lives in `ui/theme.py` = "Vice City" neon.** Hot-pink accent (`#ff2fb3`),
-  neon-cyan borders (`#22e0ff`), and a sunset banner gradient (violet->pink->orange).
-  Text stays white so the neon frames it. Colour is reserved for the banner gradient,
-  panel borders/titles, the token bar and tool-family chips — retune in one file.
-  Never hard-code a hex in the UI code; import `ACCENT`/`BORDER`/`OK`/`WARN`/`ERR`.
+- **Theme lives in `ui/theme.py`.** The base is grayscale, with shared mint and
+  lavender accents for page headers, key badges, activity, and chat bubbles.
+  Keep palettes and shared content widths there.
 - **`bar(value, total, width, colors=...)`** returns rich markup when `colors=True`
   (the token bar uses it inside a `Text` via `style=`, so widgets pass `colors=False`
   and colour the append explicitly — markup does NOT parse inside `Text.append`).
-- **Tool names are tinted by family** (`_TOOL_FAMILY` + `TOOL_COLORS`) so a run is
-  scannable: browser=pink, forum=green, search=cyan, people=pink, platform=amber.
-- **`boot_sequence()` is TTY-gated** (`animations._interactive()`): piped/scripted
-  output and tests skip it instantly — never add an unconditional `sleep` there.
-- **What is animated (rich only, no extra dep):** on a TTY the boot is CENTERED and
-  cinematic — the word-mark draws in diagonally (rows top-down + columns left-right
-  via `animations.logo_reveal` / `logo_text(reveal_cols, reveal_rows)`), a neon scan
-  line sweeps under it, then a centered progress bar ticks steps green. `main.py`
-  pre-draws the static banner ONLY when not interactive, so the logo is never drawn
-  twice. `screens.banner()` is also centered (`Align.center`). The live panel
-  (`ui/widgets.AgentUI`) runs at 20 fps, cycles spinner frame sets per phase, and
-  pulses the token bar (`_glow_until`) briefly after every token update.
+- **Tool names are styled by family** (`_TOOL_FAMILY` + `TOOL_COLORS`). Keep the
+  user-facing tool preview separate from the sanitized result sent to the model:
+  the terminal can show a short localized label for a web result, but the model
+  still needs its full `<untrusted>` boundary.
+- **Boot and page animations are TTY-only.** Boot shows loading progress and
+  a diagonal word-mark reveal in Rich's alternate screen, so it leaves the main
+  menu's scrollback clean. Do not add a static copy of the splash or an
+  unconditional sleep for piped/scripted runs.
+- **`screens.read_page()`** centers full-screen content when it fits. It moves
+  the terminal cursor instead of printing top padding and lets long lists
+  overflow into scrollback. The menu stacks its two panels on narrow terminals.
+- **`AgentUI`** shows the configured model from the first chat frame. The
+  thinking-only card disappears when the reply arrives; tools and warnings
+  stay in scrollback. The live display refreshes at 20 fps on a terminal and
+  briefly pulses the token bar after updates.
 - `ui/widgets.py` truncates tool arguments for display. The old 28-char cap made
   working URLs look broken (`https://www.akakce.com/cep-t`). URLs get 80 chars.
 - The live panel shows only the **last 8 log lines** — a warning logged earlier
   is invisible. Put important notices in the final answer, not only in `warn()`.
-- **Chat bubbles live in `ui/bubbles.py`** (`user_bubble` = pink/right/"You",
-  `assistant_bubble` = cyan/left/"Assistant" with Markdown, `note_bubble` = dim).
-  The chat loop and `AgentUI.done()` both use them so a conversation reads as a
-  chat, not a stack of identical panels. Names come from i18n (`chat.you`,
-  `chat.assistant`) with a plain-English fallback when a language lacks the key.
-- **The main menu is grouped with coloured key badges** (`screens._badge/_row`):
-  primary actions (1-3) are bright pink chips, secondary (4-6) and quit (0) are
-  dim, separated by `Rule` lines. Keep the row ORDER (1,2,3,4,5,6,0) — a test
-  checks it.
+- **Chat bubbles live in `ui/bubbles.py`.** The mint user panel and lavender
+  assistant Markdown panel share `CHAT_CARD_WIDTH` and are both centered. The
+  token receipt aligns with their left edge. Short bubbles can glow into view;
+  tall replies print directly so they are not clipped by Rich Live.
+- **Keep the menu order (1,2,3,4,5,6,0).** Primary actions have badge chips;
+  secondary actions and quit sit below. Tests check the order at wide and narrow
+  terminal sizes.
 
 ### Chat / reports
 - **Never decide an action from a keyword.** `main.py` used to run
@@ -272,12 +270,12 @@ and `arg(args, "query", "sorgu")` replaces the TR-fallback
 `args.get("query") or args.get("sorgu")`. Tools with bespoke status handling
 (e.g. 404 vs 200 vs 429) may stay on `safe_get`.
 
-**"Start research" has two entry points, no depth picker.** `main.py` calls
+**"Start research" has no depth picker.** `main.py` calls
 `screens.research_mode()` → `core.prompts.AUTO_MODE` (`"deep"`) with
 `run_agent(..., auto=True)`, so the prompt gets `AUTO_HINT` and the model decides
 the depth itself. `normal` would be the wrong default: it caps a run at a few tool
 rounds. The menu's FIRST entry (`start_chat(config, mode_key="simple")`) is the
-FAST LANE: a small tool set with **no browser tools at all** and a 3-round limit.
+FAST LANE: a small tool set with **no browser tools at all** and a 5-round default.
 It is a CHAT, not a one-shot research run — pointing it at `start_research()` made
 every answer a saved report, cleared the screen and blocked on Enter, so a second
 question was impossible. `ChatSession(mode=...)` picks the prompt, the tool subset
@@ -345,7 +343,7 @@ that is the real limit, not context size.
 
 ```bash
 python3 -m compileall -q core tools ui main.py     # must be silent
-python3 -m unittest discover -s tests              # must be OK (342 tests)
+python3 -m unittest discover -s tests              # must be OK
 python3 -c "import main"                           # import-time errors
 ```
 
