@@ -298,7 +298,7 @@ class TestSimilarity(unittest.TestCase):
 
     def test_name_fuzzy_high_for_typo(self):
         from tools import similarity
-        self.assertGreater(similarity.name_similarity("Recep Baltaş", "Recep Baltas"), 0.8)
+        self.assertGreater(similarity.name_similarity("Test Kişi", "Test Kisi"), 0.8)
 
     def test_name_empty_is_zero(self):
         from tools import similarity
