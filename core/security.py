@@ -10,8 +10,10 @@
 # =============================================================================
 
 import ipaddress
+import os
 import re
 import socket
+from itertools import count
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -37,7 +39,7 @@ def _is_public_ip(ip) -> bool:
     if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
         ip = ip.ipv4_mapped
     if (ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved
-            or ip.is_multicast or ip.is_unspecified):
+            or ip.is_multicast or ip.is_unspecified or getattr(ip, "is_site_local", False)):
         return False
     if ip.version == 4 and ip in _CGNAT_NET:
         return False
@@ -236,19 +238,31 @@ def clean_untrusted(text: str, max_len: int = 20000, wrap: bool = True) -> str:
 # 3) Safe file writing (reports only)
 # -----------------------------------------------------------------------------
 def safe_write_report(filename: str, content: str) -> str:
-    """Write a report only into the reports folder (path-traversal safe)."""
-    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+    """Create a new private report without overwriting an existing one."""
+    REPORTS_DIR.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if REPORTS_DIR.is_symlink():
+        raise ValueError("The reports folder cannot be a symbolic link.")
     safe_name = re.sub(r"[^A-Za-z0-9_.\-]", "_", filename)
     if not safe_name.endswith(".md"):
         safe_name += ".md"
-
-    target = (REPORTS_DIR / safe_name).resolve()
-    # The file must live *directly* inside the reports folder (defeats ".." tricks
-    # and any symlink whose parent is not exactly REPORTS_DIR).
-    if target.parent != REPORTS_DIR.resolve():
-        raise ValueError("Security: cannot write outside the reports folder.")
-    target.write_text(content, encoding="utf-8")
-    return str(target)
+    stem = safe_name[:-3][:180]
+    directory = REPORTS_DIR.resolve()
+    for index in count(1):
+        name = f"{stem}.md" if index == 1 else f"{stem}_{index}.md"
+        target = directory / name
+        try:
+            fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        except FileExistsError:
+            if target.is_symlink() and target.resolve().parent != directory:
+                raise ValueError("Security: cannot write outside the reports folder.")
+            continue
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as file:
+                file.write(content)
+        except (OSError, UnicodeError):
+            target.unlink(missing_ok=True)
+            raise
+        return str(target)
 
 
 # -----------------------------------------------------------------------------

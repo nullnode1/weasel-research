@@ -34,7 +34,7 @@ hosting, education, forums, shopping, data, papers, media and platforms.
 |-------|----------|---------|
 | `name` | yes | Display name (e.g. "Reddit") |
 | `domain` | yes | The site's domain (e.g. `reddit.com`) |
-| `engine` | no | `site` (use a `site:domain` query) or `direct` (use `search` URL). Default `site` |
+| `engine` | no | Catalogue metadata; `search_site` decides whether to try a direct search from the `search` URL |
 | `search` | no | Direct search URL. `{q}` is replaced by the query |
 | `profile` | no | Profile URL. `{u}` is replaced by the username |
 | `tags` | no | Free labels, e.g. `forum`, `platform`, `tr`, `news` |
@@ -70,29 +70,31 @@ build_site_url("akakce", "category_filters_sorted", category="cep-telefonu",
 # -> https://www.akakce.com/cep-telefonu.html/139593,1150-50000tl?sort=1
 ```
 
-Every site with `url_patterns` is appended to the system prompt as a
-**KNOWN SITE URL LAYOUTS** block, so the agent opens the exact URL instead of
-clicking filters by hand. An unknown site or an unfilled placeholder returns `""`
-— never a half-built URL.
+The **KNOWN SITE URL LAYOUTS** block includes up to six catalogue entries, with
+priority given to shopping sites. The `site_url` tool can list and fill other
+declared templates on demand. `build_site_url()` returns `""` for an unknown
+site or an unfilled placeholder.
 
 ### Placeholders
 
-- `{q}` → the search query (URL-encoded automatically).
-- `{u}` → the username (URL-encoded automatically).
+- `{q}` → the search query. `search_site` URL-encodes it for a direct search.
+- `{u}` → the username in a profile template. The general `build_site_url()`
+  formatter substitutes supplied values as given rather than URL-encoding them.
 
 ### How tags are used
 
 - `multi_identity` reads every site tagged **`platform`** that has a `profile`.
-- `forum_search` reads sites tagged **`forum`** (or `tr`).
+- `forum_search` reads sites tagged **`forum`**.
 
-So a site's tags decide which tools pick it up. Add the right tags and your site
-appears everywhere automatically.
+Use the appropriate tags for the tools that should use the entry. A language
+or region tag such as `tr` does not make a site a forum.
 
 ### Drop-in: add a site
 
 1. Create a new file `sites/mysite.json`.
 2. Copy the format above and fill in the fields.
-3. That's it — it appears in `list_sites`, `search_site`, `forum_search`, etc.
+3. Use the entry from `list_sites` or `search_site`. Set `forum` or `platform`
+   when the corresponding tools should use it.
 
 Broken files (invalid JSON, or missing `name`/`domain`) are skipped silently so
 one bad file cannot break the app.
@@ -147,11 +149,12 @@ back to English automatically.
 A **prompt** is the set of instructions given to the AI before it answers.
 Prompts are plain Markdown files, all in **English**.
 
-There are **8 prompt files** — one shared base plus one per mode:
+There are **9 top-level prompt files** — one shared base plus one per mode:
 
 | File | Purpose |
 |------|---------|
-| `base.md` | Rules shared by every mode (evidence-based, cite sources, prompt-injection defense...) |
+| `base.md` | Shared rules for evidence, source citation, and untrusted data |
+| `mini.md` | Standalone prompt for fewer tools and a smaller model context |
 | `simple.md` | Quick answer: small tool set, stop as soon as the question is settled |
 | `chat.md` | Chat mode strategy (multi-turn, 15-round ceiling) |
 | `normal.md` | Normal research strategy |
@@ -169,22 +172,26 @@ this order:
    choice, efficiency, "answer don't interrogate").
 2. **The mode file** (e.g. `deep.md`) — mode-specific mechanics only; base rules
    are referenced, not re-copied.
-3. **Research strategies** — the `prompts/research_strategies/*.md` files listed for
+3. **An optional autopilot block** when `auto=True` (used by Start research).
+4. **Research strategies** — the `prompts/research_strategies/*.md` files listed for
    this mode in `MODE_STRATEGIES` (search ladder, cross-source, browse-list,
    visible-only, blocked-fallback, evidence, pivot).
-4. **Known site URL layouts** — a short block of the highest-value `url_patterns`
+5. **Known site URL layouts** — a short block of the highest-value `url_patterns`
    (capped at `PROMPT_SITE_LIMIT`; the rest are served on demand by `site_url`).
-5. **An `auto=True` autopilot block** when the run has no user-chosen mode
-   ("Start research"), telling the model the depth decision is its own.
 6. If your language is not English, a one-line instruction: *"Answer in
    <language>"*.
 
-If a mode file is missing, it falls back to `normal`. Prompts are cached; call
-`core.prompts.reload()` after editing (or restart the app).
+`mini` uses only its standalone file and the optional answer-language instruction.
+An unknown mode name uses the `normal` prompt; a missing prompt file contributes
+no text. At runtime, the agent adds the current local date to each question's
+system prompt, outside the cached prompt files. After editing a prompt, use
+`core.prompts.reload()` before building a new session, or restart the app.
 
 ### `base.md` rules (summary)
 
 - Be evidence-based; never invent facts.
+- Distinguish a source's claim, a published release, and independent confirmation.
+  Weak search results do not establish that something does not exist.
 - Research with tools instead of guessing.
 - Cite a source (URL) for each claim.
 - Answer concisely and in a structured way.
@@ -206,9 +213,10 @@ If a mode file is missing, it falls back to `normal`. Prompts are cached; call
 |--------|--------|-------|------------|
 | Sites | `sites/` | 153 | add/fix a searchable site |
 | Languages | `languages/` | 50 | translate or add a language |
-| Prompts | `prompts/` | 8 | change how modes behave |
+| Prompts | `prompts/` | 9 top-level files and 7 research strategies | change how modes behave |
 
-All three are **drop-in**: add a file and it works; broken files are skipped.
+Sites and languages are loaded from their directories. A new mode or research
+strategy also needs a registration entry; see the [Developer Guide](09-developer-guide.md).
 
 ---
 

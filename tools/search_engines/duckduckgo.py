@@ -2,9 +2,22 @@
 # tools/search_engines/duckduckgo.py - DuckDuckGo HTML backend (no API key)
 # =============================================================================
 
+from urllib.parse import parse_qs, urljoin, urlsplit
 from bs4 import BeautifulSoup
 from tools.common import safe_get
 from tools.search_engines.base import SearchEngine
+
+
+def _decode_ddg_url(href: str) -> str:
+    """Unwrap DuckDuckGo result links, including relative and // redirects."""
+    try:
+        parts = urlsplit(urljoin("https://duckduckgo.com", href))
+        host = parts.hostname or ""
+        if parts.path == "/l/" and (host == "duckduckgo.com" or host.endswith(".duckduckgo.com")):
+            return parse_qs(parts.query).get("uddg", [href])[0]
+    except ValueError:
+        pass
+    return href
 
 
 class DuckDuckGo(SearchEngine):
@@ -37,7 +50,7 @@ class DuckDuckGo(SearchEngine):
                     if not a:
                         continue
                     out.append(self.result(a.get_text(strip=True),
-                                           a.get("href", ""),
+                                            _decode_ddg_url(a.get("href", "")),
                                            s.get_text(strip=True) if s else ""))
             else:
                 self.last_error = f"HTTP {resp.status_code}"
@@ -57,7 +70,7 @@ class DuckDuckGo(SearchEngine):
                     soup = BeautifulSoup(resp.text, "html.parser")
                     for a in soup.select("a.result-link")[:count]:
                         if a.get_text(strip=True) and a.get("href"):
-                            out.append(self.result(a.get_text(strip=True), a.get("href")))
+                            out.append(self.result(a.get_text(strip=True), _decode_ddg_url(a["href"])))
             except Exception:
                 pass
         if out:

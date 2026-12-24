@@ -98,6 +98,32 @@ class TestSafeWriteReport(unittest.TestCase):
         self.assertEqual(Path(path).parent.resolve(), REPORTS_DIR.resolve())
         Path(path).unlink(missing_ok=True)
 
+    def test_same_name_keeps_both_reports(self):
+        from tempfile import TemporaryDirectory
+        from unittest import mock
+        with TemporaryDirectory() as directory, \
+             mock.patch("core.security.REPORTS_DIR", Path(directory)):
+            first = Path(safe_write_report("same-name", "first"))
+            second = Path(safe_write_report("same-name", "second"))
+            self.assertNotEqual(first, second)
+            self.assertEqual(first.read_text(encoding="utf-8"), "first")
+            self.assertEqual(second.read_text(encoding="utf-8"), "second")
+
+
+class TestAtomicStorage(unittest.TestCase):
+    def test_failed_replacement_preserves_settings_and_removes_temporary_file(self):
+        from tempfile import TemporaryDirectory
+        from unittest import mock
+        from core import storage
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "config.json"
+            storage.atomic_write_text(path, "previous settings")
+            with mock.patch.object(storage.os, "replace", side_effect=OSError("write unavailable")):
+                with self.assertRaises(OSError):
+                    storage.atomic_write_text(path, "new settings")
+            self.assertEqual(path.read_text(encoding="utf-8"), "previous settings")
+            self.assertEqual(list(path.parent.iterdir()), [path])
+
 
 class TestI18n(unittest.TestCase):
     def test_english_present(self):
@@ -156,6 +182,52 @@ class TestTrimHistory(unittest.TestCase):
         ]
         out = _trim_history(messages, max_chars=1_000_000)
         self.assertEqual(len(out[2]["content"]), 5000)   # untouched under threshold
+
+    def test_model_context_omits_old_complete_turns_without_losing_the_transcript(self):
+        from core.history import model_history
+        messages = [
+            {"role": "system", "content": "instructions"},
+            {"role": "user", "content": "a" * 24_000},
+            {"role": "assistant", "content": "", "tool_calls": [{"id": "old"}]},
+            {"role": "tool", "tool_call_id": "old", "content": "old evidence"},
+            {"role": "assistant", "content": "b" * 24_000},
+            {"role": "user", "content": "current question"},
+            {"role": "assistant", "content": "", "tool_calls": [{"id": "new"}]},
+            {"role": "tool", "tool_call_id": "new", "content": "recent evidence"},
+        ]
+        request = model_history(messages)
+        self.assertEqual(request[0], messages[0])
+        self.assertEqual(request[-3:], messages[-3:])
+        self.assertNotIn(messages[2], request)
+        self.assertNotIn(messages[3], request)
+        self.assertEqual(len(messages), 8)
+        self.assertLess(sum(len(m["content"]) for m in request), 40_000)
+
+    def test_preserves_current_evidence_and_keeps_the_matching_older_source(self):
+        from core.security import clean_untrusted
+        old = clean_untrusted(
+            "- General catalogue\n  URL: https://example.org/catalogue\n" + "x" * 1000 +
+            "\n- Setup guide\n  URL: https://example.org/setup\n"
+            "The Quartz launcher supports two devices.\n" + "y" * 1000
+        )
+        fresh = clean_untrusted("x" * 1000 + "\nThe release notes confirm this for version 2.")
+        messages = [
+            {"role": "system", "content": "s" * 40_000},
+            {"role": "user", "content": "What tools are offered?"},
+            {"role": "assistant", "tool_calls": [{"id": "1"}]},
+            {"role": "tool", "tool_call_id": "1", "content": old},
+            {"role": "assistant", "content": "A few tools are available."},
+            {"role": "user", "content": "Does the Quartz launcher work on two devices?"},
+            {"role": "assistant", "tool_calls": [{"id": "2"}]},
+            {"role": "tool", "tool_call_id": "2", "content": fresh},
+        ]
+        out = _trim_history(messages)
+        self.assertEqual(out[-1]["content"], fresh)
+        self.assertEqual(out[3]["tool_call_id"], "1")
+        self.assertIn("URL: https://example.org/setup", out[3]["content"])
+        self.assertIn("Quartz launcher supports two devices.", out[3]["content"])
+        self.assertNotIn("https://example.org/catalogue", out[3]["content"])
+        self.assertTrue(out[3]["content"].endswith("</untrusted>"))
 
 
 class TestSafeArgs(unittest.TestCase):
@@ -432,6 +504,20 @@ class TestModeToolSubsets(unittest.TestCase):
         names = {s["function"]["name"] for s in get_schemas_for_mode("person")}
         self.assertIn("account_correlate", names)
         self.assertIn("multi_identity", names)
+
+    def test_prompts_only_name_tools_available_in_their_mode(self):
+        import re
+        from core.prompts import MODES, build_prompt
+        from tools.registry import get_schemas_for_mode, list_tool_names
+        offered = set()
+        for mode in MODES:
+            with self.subTest(mode=mode):
+                names = {schema["function"]["name"] for schema in get_schemas_for_mode(mode)}
+                prompt = build_prompt(mode)
+                for name in set(list_tool_names()) - names:
+                    self.assertNotRegex(prompt, rf"\b{re.escape(name)}\b")
+                offered.update(names)
+        self.assertEqual(offered, set(list_tool_names()))
 
 
 class TestSaveReportTool(unittest.TestCase):
@@ -772,6 +858,38 @@ class TestBrowserFetch(unittest.TestCase):
         from core.config import DEFAULTS
         self.assertIn(DEFAULTS.get("browser_engine"), ("chromium", "firefox", "webkit"))
 
+    def test_browser_proxy_dials_the_validated_numeric_address(self):
+        import socket
+        from unittest import mock
+        from tools.browser import public_proxy
+        address = ("93.184.216.34", 443)
+        resolved = [(socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", address)]
+        with mock.patch.object(public_proxy, "is_safe_url", return_value=(True, "ok")), \
+             mock.patch.object(public_proxy.socket, "getaddrinfo", return_value=resolved), \
+             mock.patch.object(public_proxy.socket, "socket") as network:
+            self.assertIs(public_proxy._connect_public("https://example.org"), network.return_value)
+        network.return_value.connect.assert_called_once_with(address)
+
+    def test_browser_enables_proxy_and_disables_service_workers(self):
+        from contextlib import nullcontext
+        from types import SimpleNamespace
+        from unittest import mock
+        from tools.browser import fetch
+
+        playwright = mock.Mock()
+        browser = playwright.chromium.launch.return_value
+        page = browser.new_context.return_value.new_page.return_value
+        page.url = "https://example.org/"
+        page.content.return_value = "<main>Example page</main>"
+        api = SimpleNamespace(sync_playwright=lambda: nullcontext(playwright))
+        with mock.patch.dict("sys.modules", {"playwright.sync_api": api}), \
+             mock.patch.object(fetch, "is_safe_url", return_value=(True, "ok")), \
+             mock.patch.object(fetch, "public_browser_proxy", return_value=nullcontext("http://127.0.0.1:12345")):
+            self.assertTrue(fetch._launch_and_read(page.url, 15)["ok"])
+        self.assertEqual(playwright.chromium.launch.call_args.kwargs["proxy"],
+                         {"server": "http://127.0.0.1:12345"})
+        self.assertEqual(browser.new_context.call_args.kwargs["service_workers"], "block")
+
 
 class TestCmsEngines(unittest.TestCase):
     """CMS / platform detectors (network-free, pure HTML signatures)."""
@@ -1035,10 +1153,11 @@ class TestSearchEngines(unittest.TestCase):
     """Free multi-engine search registry (network-free)."""
 
     def test_engines_registered(self):
+        from tools import web_search
         from tools.search_engines import registry
-        names = registry.names()
-        for e in ("ddg", "bing", "brave", "mojeek", "wikipedia"):
-            self.assertIn(e, names)
+        self.assertEqual(registry.names(), ["ddg", "bing"])
+        engine = web_search.SCHEMA["function"]["parameters"]["properties"]["engine"]
+        self.assertEqual(engine["enum"], ["auto", "ddg", "bing"])
 
     def test_get_by_name(self):
         from tools.search_engines import registry
@@ -1078,33 +1197,70 @@ class TestSearchEngines(unittest.TestCase):
     def test_circuit_breaker_skips_blocked_engine(self):
         """A backend that hard-blocks gets skipped for a while (no retry storm)."""
         from tools.search_engines import registry
-        eng = registry.get("mojeek")
+        eng = registry.get("bing")
         registry._COOLDOWN.clear()
         eng.last_error = "HTTP 403"
         registry._note_failure(eng)
-        self.assertTrue(registry._blocked_now("mojeek"))
+        self.assertTrue(registry._blocked_now("bing"))
         registry._clear_cooldown(eng)
-        self.assertFalse(registry._blocked_now("mojeek"))
+        self.assertFalse(registry._blocked_now("bing"))
         registry._COOLDOWN.clear()
 
     def test_circuit_breaker_ignores_plain_empty(self):
         from tools.search_engines import registry
-        eng = registry.get("mojeek")
+        eng = registry.get("bing")
         registry._COOLDOWN.clear()
         eng.last_error = ""
         registry._note_failure(eng)
-        self.assertFalse(registry._blocked_now("mojeek"))
+        self.assertFalse(registry._blocked_now("bing"))
         registry._COOLDOWN.clear()
 
     def test_web_search_reports_engine_failure_reason(self):
         """Empty results must name the failing engines and why (no silent zero)."""
         from unittest import mock
         from tools import web_search
-        blocks = [{"engine": "mojeek", "results": [], "error": "HTTP 403"}]
+        blocks = [{"engine": "bing", "results": [], "error": "HTTP 403"}]
         with mock.patch("tools.search_engines.registry.search_many", return_value=blocks):
             out = web_search.run({"query": "zzz unlikely query zzz"})
         self.assertIn("No relevant results", out)
-        self.assertIn("mojeek=0(HTTP 403)", out)
+        self.assertIn("bing=0(HTTP 403)", out)
+
+    def test_removed_web_search_engine_falls_back_to_auto(self):
+        from unittest import mock
+        from tools import web_search
+        with mock.patch.object(web_search.search_registry, "search_many", return_value=[]) as search:
+            web_search.run({"query": "example", "engine": "mojeek"})
+        search.assert_called_once_with("example", 10)
+
+    def test_exact_name_from_a_later_engine_outranks_generic_hits(self):
+        from unittest import mock
+        from tools import web_search
+        first = {"title": "Launcher project guide for Çınar PCs", "url": "https://example.com/shop", "snippet": ""}
+        exact = {"title": "Çınar Launcher", "url": "https://example.org/project", "snippet": "Release notes"}
+        blocks = [{"engine": "ddg", "results": [first]}, {"engine": "bing", "results": [exact]}]
+        with mock.patch.object(web_search.search_registry, "search_many", return_value=blocks):
+            result = web_search.run({"query": '"ÇINAR Launcher" PC project', "count": 1})
+        self.assertIn("https://example.org/project", result)
+        self.assertNotIn("https://example.com/shop", result)
+
+    def test_site_search_uses_multiple_engines_and_keeps_only_its_domain(self):
+        from unittest import mock
+        from tools import site_search
+        from tools.search_engines import registry
+        matching = {"title": "Quartz Launcher", "url": "https://docs.example.org/project", "snippet": ""}
+        wrong = {"title": "Quartz Launcher", "url": "https://example.com/example.org/project", "snippet": ""}
+        generic = {"title": "Generic page", "url": "https://example.org/unrelated", "snippet": ""}
+        blocks = [{"engine": "ddg", "results": [wrong, generic]},
+                  {"engine": "bing", "results": [matching]}]
+        with mock.patch.object(registry, "search_many", return_value=blocks) as search, \
+             mock.patch.object(registry, "search") as single:
+            result = site_search.run({"site": "https://example.org/path",
+                                      "query": 'site:example.com "Quartz Launcher"'})
+        search.assert_called_once_with('site:example.org "Quartz Launcher"', 10)
+        single.assert_not_called()
+        self.assertIn("https://docs.example.org/project", result)
+        self.assertNotIn("https://example.com/", result)
+        self.assertNotIn("https://example.org/unrelated", result)
 
 
 class TestPromptInjectionGuard(unittest.TestCase):
@@ -1149,6 +1305,21 @@ class TestBrowserSearch(unittest.TestCase):
         out = browser_search._parse_results(html, "duckduckgo", 5)
         self.assertTrue(any("forums.example.org" in line for line in out))
 
+    def test_parse_redirects_and_deduplicates_destination_urls(self):
+        import base64
+        from tools.browser import search as browser_search
+        destination = "https://forums.example.org/t/1"
+        bing_target = base64.urlsafe_b64encode(destination.encode()).decode().rstrip("=")
+        for engine, markup in (
+            ("bing", f'<h2><a href="/ck/a?u=a1{bing_target}">Forum thread</a></h2>'),
+            ("duckduckgo", '<a class="result__a" '
+             'href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fforums.example.org%2Ft%2F1">Forum thread</a>'),
+        ):
+            with self.subTest(engine=engine):
+                html = markup + f'<h2><a href="{destination}">Duplicate</a></h2>'
+                self.assertEqual(browser_search._parse_results(html, engine, 5),
+                                 [f"- Forum thread\n  URL: {destination}"])
+
     def test_parse_skips_navigation_hosts(self):
         from tools.browser import search as browser_search
         html = '<a href="https://www.google.com/prefs">Settings</a>'
@@ -1162,20 +1333,60 @@ class TestSmartSearchCascade(unittest.TestCase):
         from tools import search_cascade
         self.assertEqual(search_cascade.run({"query": ""}), "query is required.")
 
-    def test_weak_detection(self):
+    def test_search_result_requires_a_url_line(self):
         from tools import search_cascade
-        self.assertTrue(search_cascade._weak("No results for: x"))
-        self.assertTrue(search_cascade._weak(""))
-        self.assertFalse(search_cascade._weak("- Result\n  URL: https://x.io"))
+        self.assertFalse(search_cascade._has_result_url(""))
+        self.assertFalse(search_cascade._has_result_url("No results for: example"))
+        self.assertFalse(search_cascade._has_result_url("Could not parse results. URL: https://example.org"))
+        self.assertTrue(search_cascade._has_result_url("- T\n  URL: https://example.org"))
 
-    def test_browser_useful(self):
+    def test_web_search_error_falls_back_without_retrying_the_same_search(self):
+        from unittest import mock
         from tools import search_cascade
-        self.assertFalse(search_cascade._browser_useful("could not parse result links"))
-        self.assertTrue(search_cascade._browser_useful("- T\n  URL: https://forums.freebsd.org/x"))
+        from tools.browser import search as browser_search
+        with mock.patch.object(search_cascade.web_search, "run", side_effect=RuntimeError) as web, \
+             mock.patch.object(browser_search, "run", return_value="- T\n  URL: https://example.org") as browser:
+            result = search_cascade.run({"query": "example"})
+        web.assert_called_once()
+        browser.assert_called_once()
+        self.assertIn("via browser_search/duckduckgo", result)
 
     def test_in_registry(self):
         from tools.registry import list_tool_names
         self.assertIn("smart_search", list_tool_names())
+
+    def test_search_ladder_goes_straight_to_browser_after_web_search(self):
+        from core.prompts import build_prompt
+        prompt = build_prompt("deep")
+        self.assertIn("start with smart_search instead; it already includes web_search", prompt)
+        self.assertIn("go directly to browser_search", prompt)
+
+
+class TestForumSearch(unittest.TestCase):
+    def test_catalogue_keeps_turkish_forums_and_skips_turkish_shops(self):
+        from tools.forum_search import _forums
+        domains = set(_forums().values())
+        self.assertIn("donanimhaber.com", domains)
+        self.assertIn("technopat.net", domains)
+        self.assertTrue(domains.isdisjoint({"akakce.com", "cimri.com", "trendyol.com"}))
+
+    def test_search_continues_until_there_is_an_on_site_result(self):
+        from unittest import mock
+        from tools import forum_search
+        from tools.search_engines import registry
+        off_site = {"title": "Mentions example.org", "url": "https://example.com", "snippet": ""}
+        on_site = {"title": "Forum thread", "url": "https://forum.example.org/t/1", "snippet": ""}
+        first = mock.Mock(NAME="first", last_error="")
+        first.search.return_value = [off_site]
+        second = mock.Mock(NAME="second", last_error="")
+        second.search.return_value = [on_site]
+        with mock.patch.object(registry, "ENGINES", [first, second]), \
+             mock.patch.object(registry, "_COOLDOWN", {}), \
+             mock.patch.object(forum_search, "_forums", return_value={"Example": "example.org"}):
+            result = forum_search.run({"query": "example"})
+        self.assertIn("<untrusted>\n- Forum thread", result)
+        self.assertNotIn("https://example.com", result)
+        second.search.assert_called_once_with("site:example.org example", 4)
 
 
 class TestArticleExtract(unittest.TestCase):
@@ -1353,20 +1564,105 @@ class TestBudgetGuard(unittest.TestCase):
         from core import agent
         settings = {"language": "en", "token_budget": 1000,
                     "max_tool_rounds": 10, "max_tokens": 100}
-        calls = {"n": 0}
+        tool_calls = [{"id": "1", "function": {"name": "web_search", "arguments": "{}"}}]
+        for second_round_tokens in (400, 600):
+            with self.subTest(second_round_tokens=second_round_tokens):
+                replies = [("", tool_calls, 600), ("", tool_calls, second_round_tokens),
+                           ("answer", [], 100)]
+                with mock.patch.object(agent, "call_model", side_effect=replies) as model, \
+                     mock.patch.object(agent, "execute", return_value="ok") as execute:
+                    self.assertEqual(agent.run_agent(settings, "chat", "q"), "answer")
+                execute.assert_called_once_with("web_search", {})
+                self.assertEqual(model.call_count, 3)
+                self.assertIs(model.call_args.kwargs["allow_tools"], False)
 
-        def fake_call(*a, **k):
-            calls["n"] += 1
-            # every round costs 600 tokens -> the 2nd round crosses 1000
-            return "txt", [{"id": "1", "function": {"name": "web_search",
-                                                    "arguments": "{}"}}], 600
+    def test_fast_mode_rejects_a_browser_call_without_breaking_history(self):
+        from unittest import mock
+        from core import agent
+        messages = [{"role": "user", "content": "q"}]
+        calls = [{"id": "1", "function": {"name": "browser_search", "arguments": "{}"}}]
+        replies = [("", calls, 10), ("answer", [], 10)]
+        with mock.patch.object(agent, "call_model", side_effect=replies), \
+             mock.patch.object(agent, "execute") as execute:
+            answer = agent.run_tool_loop({"token_budget": 100}, messages,
+                                         "sys", "simple", round_limit=2)
+        execute.assert_not_called()
+        self.assertEqual(answer, "answer")
+        self.assertEqual(messages[-1]["tool_call_id"], "1")
+        self.assertIn("Tool unavailable", messages[-1]["content"])
 
-        with mock.patch.object(agent, "call_model", side_effect=fake_call), \
-             mock.patch.object(agent, "execute", return_value="ok"), \
-             mock.patch.object(agent, "build_prompt", return_value="sys"):
-            agent.run_agent(settings, "chat", "q")
-        # round 1 (600) -> round 2 (1200 >= 1000) -> stop: never reaches round 3+
-        self.assertLessEqual(calls["n"], 3)
+    def test_fast_mode_respects_configured_rounds_and_skips_repeated_searches(self):
+        from unittest import mock
+        from core import agent
+        from core.chat import ChatSession
+        first = {"id": "1", "function": {"name": "web_search", "arguments": '{"query":"Quartz launcher"}'}}
+        repeated = {"id": "2", "function": {"name": "web_search",
+                                           "arguments": '{"query":"quartz  launcher", "count":10}'}}
+        later = [{"id": str(i), "function": {"name": "wikipedia", "arguments": '{"query":"example"}'}}
+                 for i in range(3, 6)]
+        last = {"id": "6", "function": {"name": "read_page", "arguments": '{"url":"https://example.org"}'}}
+        replies = [("", [first], 10), ("", [repeated, *later], 10),
+                   ("", [last], 10), ("answer", [], 10)]
+        session = ChatSession({"token_budget": 1000, "round_limits": {"simple": 4}}, mode="simple")
+        with mock.patch.object(agent, "call_model", side_effect=replies) as model, \
+             mock.patch.object(agent, "execute", return_value="source") as execute:
+            answer = session.ask("q")
+        self.assertEqual(answer, "answer")
+        self.assertEqual(execute.call_count, 5)
+        self.assertEqual(model.call_count, 4)
+        self.assertIs(model.call_args.kwargs["allow_tools"], False)
+        results = {m["tool_call_id"]: m["content"] for m in session.messages if m["role"] == "tool"}
+        self.assertEqual(set(results), {"1", "2", "3", "4", "5", "6"})
+        self.assertIn("already ran", results["2"])
+        self.assertEqual(results["6"], "source")
+
+    def test_chat_supplies_the_current_date_on_each_question(self):
+        from datetime import date
+        from unittest import mock
+        from core import agent, date_load
+        from core.chat import ChatSession
+
+        session = ChatSession({"token_budget": 1000}, mode="simple")
+        seen = []
+
+        def reply(settings, messages, prompt, mode):
+            self.assertEqual(messages[0]["content"], prompt)
+            seen.append(prompt.splitlines()[-1])
+            return "answer", [], 10
+
+        with mock.patch.object(date_load, "date") as clock, \
+             mock.patch.object(agent, "call_model", side_effect=reply):
+            clock.today.side_effect = [date(2026, 12, 23), date(2026, 12, 24)]
+            session.ask("q")
+            session.ask("follow-up")
+        self.assertEqual(seen, ["Current local date: 2026-12-23.", "Current local date: 2026-12-24."])
+
+    def test_provider_requests_disable_tools_for_synthesis(self):
+        from unittest import mock
+        from core import llm
+        settings = {"base_url": "https://example.org/v1", "model": "example",
+                    "api_key": "", "max_tokens": 100, "temperature": 0}
+        messages = [{"role": "user", "content": "q"}]
+        for provider, response, choice in (
+            ("openai", {"choices": [{"message": {"content": "answer"}}]}, "none"),
+            ("anthropic", {"content": [{"type": "text", "text": "answer"}]}, {"type": "none"}),
+        ):
+            with self.subTest(provider=provider):
+                settings["provider_type"] = provider
+                with mock.patch.object(llm.requests, "post") as post:
+                    post.return_value.status_code = 200
+                    post.return_value.json.return_value = response
+                    llm.call_model(settings, messages, "sys", "simple", allow_tools=False)
+                self.assertEqual(post.call_args.kwargs["json"]["tool_choice"], choice)
+                self.assertFalse(post.call_args.kwargs["allow_redirects"])
+
+    def test_provider_rejects_remote_http_before_sending_messages(self):
+        from unittest import mock
+        from core import llm
+        with mock.patch.object(llm.requests, "post") as post:
+            with self.assertRaisesRegex(RuntimeError, "Use HTTPS for remote providers"):
+                llm.call_openai({"base_url": "http://example.org/v1"}, [])
+        post.assert_not_called()
 
     def test_budget_warning_is_emitted(self):
         from unittest import mock
@@ -1853,6 +2149,23 @@ class TestFileSearchWebFilter(unittest.TestCase):
     RAW = ("- Alpha paper\n  URL: https://example.com/a\n  about the topic\n"
            "- Beta report\n  URL: https://example.com/report.pdf\n  pdf download\n")
 
+    def test_catalogue_results_are_untrusted(self):
+        import json
+        from unittest import mock
+        from tools import file_search
+
+        sources = [
+            ("github", {"items": [{"full_name": "example/project"}]}, "GitHub repositories:"),
+            ("archive", {"response": {"docs": [{"title": "Example book"}]}}, "Internet Archive:"),
+        ]
+        for source, payload, heading in sources:
+            with self.subTest(source=source), mock.patch.object(file_search, "safe_get") as fetch:
+                fetch.return_value.status_code = 200
+                fetch.return_value.text = json.dumps(payload)
+                out = file_search.run({"query": "example", "source": source})
+            self.assertIn(f"<untrusted>\n{heading}", out)
+            self.assertTrue(out.endswith("</untrusted>"))
+
     def test_keeps_blocks_mentioning_the_extension(self):
         from unittest import mock
         from tools import file_search
@@ -1860,6 +2173,7 @@ class TestFileSearchWebFilter(unittest.TestCase):
             out = file_search._web("topic", "pdf")
         self.assertIn("Beta report", out)
         self.assertNotIn("Alpha paper", out)
+        self.assertIn("<untrusted>\n- Beta report", out)
 
     def test_says_so_when_filter_matches_nothing(self):
         from unittest import mock
@@ -2152,20 +2466,20 @@ class TestEarlyStop(unittest.TestCase):
     def test_ceiling_beats_a_model_that_never_answers(self):
         """If the model keeps calling tools, the loop still ends at the ceiling."""
         from unittest import mock
-        from core import chat
         from core import agent as _agent
         calls = {"n": 0}
 
-        def fake_call(settings, messages, prompt, mode=None):
+        def fake_call(settings, messages, prompt, mode=None, *, allow_tools=True):
             calls["n"] += 1
             return "", [{"id": str(calls["n"]),
                          "function": {"name": "web_search", "arguments": "{}"}}], 100
 
-        with mock.patch.object(_agent, "call_model", side_effect=fake_call), \
-             mock.patch.object(_agent, "execute", return_value="ok"):
+        with mock.patch.object(_agent, "call_model", side_effect=fake_call) as model, \
+             mock.patch.object(_agent, "execute", return_value="ok") as execute:
             self._session().ask("q")
-        # 20 rounds + one forced synthesis call at the end.
-        self.assertLessEqual(calls["n"], 21)
+        self.assertEqual(model.call_count, 15)
+        self.assertEqual(execute.call_count, 14)
+        self.assertIs(model.call_args.kwargs["allow_tools"], False)
 
     # -- the prompts must SAY it -------------------------------------------------
 
@@ -2602,9 +2916,9 @@ class TestSearchCircuitBreakerParallel(unittest.TestCase):
     def test_search_many_skips_cooled_engine(self):
         import time
         from tools.search_engines import registry
-        eng = registry.get("mojeek")
+        eng = registry.get("bing")
         registry._COOLDOWN.clear()
-        registry._COOLDOWN["mojeek"] = time.time() + 300
+        registry._COOLDOWN["bing"] = time.time() + 300
         called = []
         orig_search = eng.search
         orig_engines = registry.ENGINES
@@ -2617,7 +2931,7 @@ class TestSearchCircuitBreakerParallel(unittest.TestCase):
             registry.ENGINES = orig_engines
             registry._COOLDOWN.clear()
         self.assertEqual(called, [])
-        self.assertEqual(blocks[0]["engine"], "mojeek")
+        self.assertEqual(blocks[0]["engine"], "bing")
         self.assertIn("cooldown", blocks[0]["error"])
 
 
@@ -2656,7 +2970,7 @@ class TestAgentNudgesAndEmptyAnswer(unittest.TestCase):
         settings = {"language": "en", "token_budget": 1000, "max_tool_rounds": 2}
         calls = {"n": 0}
 
-        def fake_call(settings, messages, prompt, mode=None):
+        def fake_call(settings, messages, prompt, mode=None, *, allow_tools=True):
             calls["n"] += 1
             if calls["n"] == 1:
                 return "thinking", [{"id": "1", "function": {
@@ -2670,7 +2984,7 @@ class TestAgentNudgesAndEmptyAnswer(unittest.TestCase):
             out = agent.run_tool_loop(settings, msgs, "s", "chat", round_limit=2)
         self.assertEqual(out, "answer")
         joined = "\n".join(str(m.get("content", "")) for m in msgs)
-        self.assertNotIn("FINAL round", joined)
+        self.assertNotIn("You have finished", joined)
         self.assertNotIn("TOKEN BUDGET", joined)
 
     def test_empty_text_over_budget_returns_no_answer(self):
@@ -3134,6 +3448,36 @@ class TestUiAnimations(unittest.TestCase):
     def test_scan_line_renders(self):
         from ui.animations import _scan_line
         self.assertTrue(str(_scan_line(10)).strip())
+
+    def test_boot_logo_stays_in_place_during_reveal_and_sweep(self):
+        import io
+        from unittest import mock
+        from rich.console import Console
+        from ui import animations
+
+        for width in (animations._LOGO_W + 4, 79, 80):
+            with self.subTest(width=width):
+                c = Console(width=width, height=24, file=io.StringIO())
+                live = mock.Mock()
+                with mock.patch.object(animations, "console", c), \
+                     mock.patch.object(animations.time, "sleep"):
+                    animations._reveal_logo(live)
+
+                frames = []
+                for update in live.update.call_args_list:
+                    with c.capture() as capture:
+                        c.print(update.args[0])
+                    frames.append(capture.get().splitlines())
+
+                height = animations._LOGO_H + 1
+                top = (c.height - height) // 2
+                final_logo = frames[-1][top:top + animations._LOGO_H]
+                self.assertIn("█", final_logo[0])
+                self.assertNotEqual(frames[0][top:top + animations._LOGO_H], final_logo)
+                for frame in frames:
+                    self.assertEqual(len(frame), top + height)
+                    for line, final_line in zip(frame[top:top + animations._LOGO_H], final_logo):
+                        self.assertTrue(final_line.startswith(line.rstrip()))
 
     def test_screen_center_uses_terminal_height(self):
         from types import SimpleNamespace

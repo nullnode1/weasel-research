@@ -5,6 +5,7 @@
   "search": "https://eksisozluk.com/?q={q}",
   "profile": "https://eksisozluk.com/biri/{u}",
   "tags": [
+    "forum",
     "platform",
     "tr"
   ],

@@ -1,9 +1,8 @@
 # =============================================================================
 # tools/search_engines/registry.py - Multi-engine search coordinator
 # -----------------------------------------------------------------------------
-# Runs several free backends and merges their results. Because free HTML engines
-# are flaky (rate limits / blocks), we try them in order and stop once we have
-# enough hits. Adding an engine = append an instance to ENGINES below.
+# Coordinates free backends for sequential fallback or parallel searches.
+# Adding an engine = append an instance to ENGINES below.
 #
 # All returned text is UNTRUSTED — callers must clean it with
 # core.security.clean_untrusted before handing it to the model.
@@ -13,23 +12,18 @@ from concurrent.futures import ThreadPoolExecutor
 import time
 from tools.search_engines.duckduckgo import DuckDuckGo
 from tools.search_engines.bing import Bing
-from tools.search_engines.brave import Brave
-from tools.search_engines.mojeek import Mojeek
-from tools.search_engines.wikipedia import WikipediaSearch
 
 
-# Order matters: fastest/reliable first. "auto" mode tries these in sequence.
+# DuckDuckGo first for sequential searches and as the tie-breaker in parallel searches.
 ENGINES = [
-    DuckDuckGo(), Bing(), Brave(), Mojeek(), WikipediaSearch(),
+    DuckDuckGo(), Bing(),
 ]
 
 _BY_NAME = {e.NAME: e for e in ENGINES}
 
 # --- short-term circuit breaker ------------------------------------------------
-# Free engines block an IP for minutes after a burst (DDG "anomaly" 202, Mojeek
-# 403, Brave 429). Retrying a blocked engine on every single search just wastes
-# 3-5 seconds per query and hammers the site. Remember a backend's failure for a
-# while and skip it, so the next searches go straight to a working engine.
+# Free engines can block an IP for minutes (HTTP 403/429 or DDG's 202 anomaly).
+# Skip blocked engines instead of retrying them on every query.
 _COOLDOWN_SECONDS = 300          # how long to skip an engine after a hard block
 _COOLDOWN = {}                   # engine name -> unix time until which it is skipped
 _BLOCK_HINTS = ("403", "429", "anomaly")
@@ -74,12 +68,13 @@ def _dedupe(results: list) -> list:
     return out
 
 
-def search(query: str, count: int = 5, engine: str = "auto") -> tuple:
+def search(query: str, count: int = 5, engine: str = "auto", *, accept=None) -> tuple:
     """Search ``query`` and return (results, engine_used).
 
     - engine="auto": try engines in order until one yields hits (best coverage
       without hammering a single engine).
     - engine=<name>: use only that backend (returns [] if it fails).
+    - accept: optional predicate for callers needing only certain results.
     Never raises; on failure the backend's ``last_error`` explains why.
     """
     query = (query or "").strip()
@@ -90,14 +85,16 @@ def search(query: str, count: int = 5, engine: str = "auto") -> tuple:
         single = get(engine)
         if single:
             try:
-                res = _dedupe(single.search(query, count))[:count]
+                res = _dedupe(single.search(query, count))
             except Exception as e:
                 single.last_error = f"{type(e).__name__}: {e}"
                 res = []
             # An explicit single-engine request ignores the cooldown (the user is
             # forcing it), but still records failures for later auto searches.
             _note_failure(single) if not res else _clear_cooldown(single)
-            return res, single.NAME
+            if accept is not None:
+                res = [item for item in res if accept(item)]
+            return res[:count], single.NAME
         engine = "auto"
 
     # auto: sequential fallback (cheap; stops as soon as we have enough).
@@ -112,8 +109,12 @@ def search(query: str, count: int = 5, engine: str = "auto") -> tuple:
             res = []
         if res:
             _clear_cooldown(e)
-            return res[:count], e.NAME
-        _note_failure(e)
+            if accept is not None:
+                res = [item for item in res if accept(item)]
+            if res:
+                return res[:count], e.NAME
+        else:
+            _note_failure(e)
     return [], ""
 
 

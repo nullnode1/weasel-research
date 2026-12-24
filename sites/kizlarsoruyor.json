@@ -4,6 +4,7 @@
   "engine": "site",
   "search": "https://www.kizlarsoruyor.com/arama?q={q}",
   "tags": [
+    "forum",
     "tr"
   ],
   "url_patterns": {

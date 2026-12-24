@@ -70,8 +70,8 @@ class ChatSession:
         """
         from core.agent import _round_limit, run_tool_loop
 
-        self._trim()
         self.messages.append({"role": "user", "content": text})
+        self._trim()
 
         tokens_out = {}
         reply = run_tool_loop(

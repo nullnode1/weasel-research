@@ -5,6 +5,7 @@
   "search": "https://www.technopat.net/sosyal/ara?q={q}",
   "profile": "https://www.technopat.net/sosyal/uye/{u}",
   "tags": [
+    "forum",
     "platform",
     "tr"
   ],

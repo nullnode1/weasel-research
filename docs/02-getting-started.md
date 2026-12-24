@@ -27,8 +27,8 @@ still need to add one. Key presence does not verify that the provider accepts it
 
 ## Step 2 — Add an API key
 
-An **API key** is a secret password that lets the app talk to an AI provider.
-Without it, the AI cannot think and cannot answer.
+An **API key** authenticates the app to a provider that requires one. Local
+servers can run without a key.
 
 1. In the main menu, type `4` and press Enter → opens **Settings**.
 2. Type `1` to choose a **provider** (or keep the default).
@@ -68,7 +68,8 @@ The main menu has three ways in:
    recent tool activity and token usage.
 4. The reply appears in a centered lavender bubble of the same width. Markdown
    headings, lists, and tables are rendered, and the session token count is
-   shown underneath. Tool activity stays visible after a tool-assisted reply.
+   shown underneath. It is a running total including input, not just the latest
+   reply. Tool activity stays visible after a tool-assisted reply.
 5. Type another question, or type `exit` to return to the menu.
 6. In **Quick answer** and **Chat**, slash commands help without calling the
    model: `/help` shows commands, `/status` shows the active model and token
@@ -93,6 +94,7 @@ The main menu has three ways in:
   at the prompt or use `/exit` to return.
 
 To read saved reports later: main menu → `5` (Saved reports).
+When a filename already exists, a numbered suffix preserves the earlier file.
 
 > **CLI shortcuts:** `python3 main.py --mini` starts the compact mode for small
 > local models, `--lang tr` overrides the UI language for one run, and
@@ -104,7 +106,7 @@ To read saved reports later: main menu → `5` (Saved reports).
 
 | Key | Option | What it does |
 |-----|--------|--------------|
-| `1` | Quick answer | Fastest path: a small tool set, no browser window, 5-round ceiling |
+| `1` | Quick answer | Small tool set, no browser window, 5 model rounds by default |
 | `2` | Start research | Full research run; the answer is saved as a Markdown report |
 | `3` | Chat | Multi-turn conversation; remembers context, saves only when you ask |
 | `4` | Settings | Provider, key, model, language, limits |
@@ -121,18 +123,20 @@ reports, an empty selection goes back. In Quick answer and Chat, use `/exit`.
 
 All three ask the agent a question; they differ in **budget** and **saving**.
 
-- **Quick answer** (menu `1`) → the `simple` mode. Eleven tools, **no browser**,
-  a 5-round ceiling. It is a chat, so the conversation keeps its context and
+- **Quick answer** (menu `1`) → the `simple` mode. Ten tools, **no browser**,
+  and a configurable round ceiling (default 5). It keeps conversation context and
   nothing is written to disk unless you ask. Best for a first try and for
   questions that one search can settle.
-- **Start research** (menu `2`) → the `deep` mode in autopilot. The full tool set,
+- **Start research** (menu `2`) → the `deep` mode in autopilot. A broader tool set,
   the agent decides how deep to go, and **each answer is saved as a report** under
   `raporlar/`. Best when you want evidence you can re-read later.
-- **Chat** (menu `3`) → the `chat` mode. A broad tool set and a 15-round
-  ceiling, so you can chain search → read → another site across several turns. It
-  remembers what you said before and is **not** saved automatically — ask "save
-  this as a report" when you want a file. (The token budget, not the round ceiling,
-  is the real stop.)
+- **Chat** (menu `3`) → the `chat` mode. A broad tool set and a default 15-round
+  ceiling. Long chats may send only excerpts from older turns to the model.
+  Ask "save this as a report" when you want a file.
+
+The round ceiling counts model requests, including the final answer round.
+See [Settings](06-settings.md#what-each-setting-does) to change it or the token
+budget.
 
 There is **no mode picker** any more. The remaining modes (`normal`, `site`,
 `compare`, `person`) are still available to the agent and are described in

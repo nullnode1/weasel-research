@@ -13,10 +13,9 @@ from core.security import is_safe_url    # SSRF guard
 
 # Browser-like headers.
 # IMPORTANT: do NOT append a product token (e.g. "DeepResearch/1.0") to the
-# User-Agent. Many free search engines (DuckDuckGo, Ecosia, Mojeek, Bing) treat
-# an unknown product suffix as a bot and answer with a 202 "anomaly" page or a
-# 403 — so *every* search silently returned zero results. A plain, current
-# Chrome UA on the real desktop platform is what an ordinary visitor sends.
+# User-Agent. DuckDuckGo treated the suffix as automation and answered with a
+# 202 "anomaly" page, so every search silently returned zero results. Use a
+# plain, current Chrome UA on the real desktop platform.
 import sys as _sys
 
 _UA_CHROME = {

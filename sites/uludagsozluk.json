@@ -5,6 +5,7 @@
   "search": "https://www.uludagsozluk.com/?q={q}",
   "profile": "https://www.uludagsozluk.com/user/{u}",
   "tags": [
+    "forum",
     "platform",
     "tr"
   ],

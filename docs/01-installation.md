@@ -4,8 +4,7 @@
 
 
 This chapter explains how to get Weasel Research running on your computer.
-We assume you have **nothing installed yet**. If you already use Python,
-you can jump to [step 3](#step-3--install-the-libraries).
+If you already have Python, jump to [Step 3](#step-3--get-the-project-files).
 
 ---
 
@@ -62,27 +61,28 @@ After installing, run `python3 --version` again to confirm it works.
 You need the Weasel Research folder on your computer. If you received it as a
 folder already, skip to Step 4.
 
-Otherwise, **clone** it (download a copy) from Git. "Cloning" means copying a
-whole project folder from a server:
+Otherwise, **clone** (download a copy of) the
+[Weasel Research repository](https://github.com/nullnode1/weasel-research):
 
 ```bash
-git clone <your-repository-url>
-cd Arastirma
+git clone https://github.com/nullnode1/weasel-research.git
+cd weasel-research
 ```
 
 If you do not have `git`, either install it (`sudo apt install git` on Linux,
-<https://git-scm.com/downloads> for others) or simply download the project as a
-ZIP file and unzip it.
+<https://git-scm.com/downloads> for others) or choose **Code → Download ZIP**
+on the repository page and extract the archive.
 
 ---
 
 ## Step 4 — Open a terminal inside the project folder
 
-The project folder contains a file called `main.py`. You must run commands
-**from inside this folder**.
+Run the commands **from the project folder containing `main.py`**. If you
+already ran `cd weasel-research` above, you're in the right place. Otherwise,
+change into the folder you cloned or extracted:
 
 ```bash
-cd path/to/Arastirma
+cd path/to/weasel-research
 ```
 
 `cd` means "change directory" (move into a folder). To check you are in the
@@ -124,12 +124,29 @@ A **virtual environment** is a private box for this project's libraries, so they
 do not mix with other projects. This is the safest way and is recommended:
 
 ```bash
-python3 -m venv .venv          # create the box (folder .venv)
-source .venv/bin/activate      # enter the box  (Windows: .venv\Scripts\activate)
+python3 -m venv .venv
+source .venv/bin/activate
 python3 -m pip install -r requirements.txt
 ```
 
+On Windows PowerShell, use `python` in place of `python3` and activate with
+`.\.venv\Scripts\Activate.ps1` in place of `source`.
+
 When you are done, type `deactivate` to leave the box.
+
+### Optional: install the visible browser
+
+For `browser_fetch` and `browser_search`, install Playwright and the browser
+engine you plan to use in the same environment:
+
+```bash
+python3 -m pip install playwright
+python3 -m playwright install chromium
+```
+
+Chromium is the default. See the [browser tool reference](04-tools.md#14c-browser_fetch--human-in-the-loop-browser-captcha-safe)
+for engine selection and display requirements. Quick answer and `--mini` do not
+need Playwright.
 
 ---
 
@@ -149,7 +166,7 @@ If something went wrong, see [Chapter 10 — Troubleshooting](10-troubleshooting
 
 ## Summary
 
-1. Check/instal Python 3.9+ → `python3 --version`
+1. Check or install Python 3.9+ → `python3 --version`
 2. Get the project folder and `cd` into it.
 3. Install libraries → `python3 -m pip install -r requirements.txt`
 4. Start the app → `python3 main.py`

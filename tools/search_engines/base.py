@@ -1,15 +1,14 @@
 # =============================================================================
 # tools/search_engines/base.py - Base class for search-engine backends
 # -----------------------------------------------------------------------------
-# Each free search backend (DuckDuckGo, Bing, Brave web, Mojeek, Startpage,
-# SearXNG, Wikipedia search ...) is one module subclassing SearchEngine.
+# Each free search backend is one module subclassing SearchEngine.
 #
 # To add an engine:
 #   1) Create tools/search_engines/<name>.py
 #   2) Subclass SearchEngine: set NAME + implement search(query, count) -> list
 #      of {"title","url","snippet"} dicts (never raise; return [] on failure).
 #   3) Register it in tools/search_engines/registry.py ENGINES list.
-# The web_search tool then tries engines in order until one returns hits.
+# The web_search tool includes registered engines in its parallel search.
 # =============================================================================
 
 

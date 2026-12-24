@@ -52,6 +52,12 @@ The **model name** does not exist on the current provider.
 - When you switch provider, the model resets to that provider's default; if you
   typed a custom model earlier, set it again for the new provider.
 
+### `Invalid provider base_url` or `API error 301/302/307/308`
+
+Set the final base URL under **Settings → `4`**. Remote model endpoints must
+use HTTPS; HTTP is allowed for loopback servers such as `http://localhost:11434/v1`.
+The app does not follow provider redirects. Check the provider's current API path.
+
 ---
 
 ## A tool says "Page failed..." / "timeout" / "HTTP 403"
@@ -62,21 +68,33 @@ These messages now tell you **why**. Common reasons:
 |---------|---------------|
 | `timeout after 10s` | The site was slow. Try again, or read a different source. |
 | `connection error: ...` | No internet, or DNS failed. Check your connection. |
-| `HTTP 403` | The site blocks bots. Try `archive_lookup` on the URL instead. |
+| `HTTP 403` | The site refused access. Try an archived copy or, in a browser-enabled mode, the visible browser when appropriate. |
 | `HTTP 404` | The page does not exist (wrong URL). |
-| `blocked (SSRF): ...` | The URL points to localhost/private network and is refused for safety. |
+| `blocked (SSRF): ...` | The destination is restricted or cannot be resolved to public addresses. Check the URL and DNS. |
 
 > The agent is designed to **keep going**: if one page fails, it tries other
 > sources. The reason is shown so you know what happened.
 
 ---
 
-## A site is not found by `search_site`
+## `search_site` returns no relevant results
 
 - Use the **site name** exactly as in `sites/` (e.g. "GitHub"), or use the
   **domain** (e.g. `github.com`).
-- If it still is not found, the site may not have a module. You can add one
-  (see [Chapter 7](07-sites-languages-prompts.md)) or just use the domain.
+- An uncatalogued domain is allowed. If the search returns nothing, try a
+  different query for that domain or open a known result URL directly. Missing
+  search hits do not mean the site has no matching pages.
+
+---
+
+## The optional browser does not open or finish loading
+
+- Install Playwright and the selected browser engine as described in
+  [Installation](01-installation.md#optional-install-the-visible-browser).
+- Use a desktop session. The tool uses a temporary browser context and permits
+  verified public HTTP(S) destinations through its proxy.
+- If the visible browser displays a CAPTCHA, solve it there. Quick answer and
+  `--mini` do not launch the browser.
 
 ---
 
@@ -92,34 +110,39 @@ design. You can add translations (see [Chapter 7](07-sites-languages-prompts.md)
 
 One of your data files got damaged (e.g. edited by hand incorrectly).
 - The app falls back to **defaults** so it still runs.
-- To fix: edit the file to valid JSON, or delete it and re-enter your settings.
+- Back up the file, then restore a valid copy or correct the JSON. A vault that
+  cannot be read is not overwritten automatically.
 - Files live in `~/.deep_research/` (`config.json`, `user.json`).
 
 ---
 
 ## Token budget exceeded / answers get shorter
 
-The app warns when the **token budget** for a run is exceeded and moves toward
-finishing. To allow longer research:
+When cumulative usage reaches the **token budget**, the app stops running tools
+and can still request a final answer. To allow longer research:
 - Settings → `8` (token budget): increase it.
-- Settings → `7` (max tokens): increase the per-reply length.
+- Settings → `10` (round limits): increase the relevant ceiling if research is
+  hitting the round limit before the budget. Settings → `7` controls per-reply
+  length, not research rounds.
 - Be aware that larger values cost more with paid providers.
 
 ---
 
 ## I lost context in a long chat
 
-Very long chats are trimmed to stay within limits. The conversation keeps going,
-but the **oldest tool output** is shortened first (the app never deletes the
-assistant/tool pairing). For a fresh start, leave chat and start a new session.
+Long chats shorten old tool output and can omit complete older turns from the
+model's request. The local transcript still exists, but the model may not see
+its full contents. Restate the relevant detail or source URL in the new question.
+If the model uses the wrong current date, check the computer's clock and time zone.
 
 ---
 
 ## Nothing is saved in `raporlar/`
 
-- Research answers are saved as reports; **chat is not** saved as reports.
-- Make sure you ran a **Research** (menu `2`), not Chat (menu `3`).
+- **Start research** (menu `2`) saves its answer automatically. In chat,
+  ask the agent to save a report.
 - The `raporlar/` folder is created automatically on the first save.
+- An existing filename is kept; look for the numbered filename shown by the app.
 
 ---
 
@@ -127,7 +150,7 @@ assistant/tool pairing). For a fresh start, leave chat and start a new session.
 
 The app records failure reasons. From a Python prompt inside the project folder:
 
-```python
+```bash
 python3
 ```
 ```python
@@ -152,9 +175,8 @@ vault.last_session(); print(vault.last_error())
 python3 -m unittest discover -s tests -v
 ```
 
-If all tests pass, the core library code is working. Network tools are not
-tested here (they need internet), so a failure there is about connectivity or a
-site blocking you, not about your install.
+Network and browser behaviour is tested with mocks and fixtures. The suite does
+not certify live provider access, browser compatibility, or site availability.
 
 ---
 

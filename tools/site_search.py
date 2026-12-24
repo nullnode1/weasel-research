@@ -51,10 +51,9 @@ def run(args: dict) -> str:
                 # as data. (The other branch reuses web_search, already wrapped.)
                 body = clean_untrusted(sanitize_text(text, 4800), 5100)
                 return f"[{site['name']}] direct search: {url}\n\n{body}"
-        result = web_search.run({"query": f"site:{site['domain']} {query}", "count": count, "engine": "bing"})
-        return f"[{site['name']} · {site['domain']}]\n{result}"
-
-    # 2) Treat as a domain
-    domain = site_arg.replace("https://", "").replace("http://", "").strip("/")
-    result = web_search.run({"query": f"site:{domain} {query}", "count": count, "engine": "bing"})
-    return f"[Site: {domain}]\n{result}"
+    domain = web_search.search_host(site["domain"] if site else site_arg)
+    if not domain:
+        return "Provide a site name or domain."
+    result = web_search.run({"query": query, "count": count}, domain=domain)
+    label = f"{site['name']} · {domain}" if site else f"Site: {domain}"
+    return f"[{label}]\n{result}"

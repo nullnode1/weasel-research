@@ -29,7 +29,7 @@ Search the web, inspect sources, investigate public profiles, and produce struct
 
 <img src="https://skillicons.dev/icons?i=python,bash,linux,apple,windows,git,md,json&theme=dark" alt="Tech stack">
 
-[Documentation](docs/README.md) · [Installation](docs/01-installation.md) · [Getting started](docs/02-getting-started.md) · [Developer guide](docs/09-developer-guide.md) · [Agent notes](AGENTS.md)
+[GitHub](https://github.com/nullnode1/weasel-research) · [Documentation](docs/README.md) · [Installation](docs/01-installation.md) · [Getting started](docs/02-getting-started.md) · [Developer guide](docs/09-developer-guide.md) · [Agent notes](AGENTS.md)
 
 </div>
 
@@ -53,8 +53,8 @@ The project is **modular and data-driven**. Providers, site definitions, interfa
 | Site catalogue | 153 JSON-based site modules, including forums, news, code, education, shopping, and research sources |
 | Interface languages | 50 language files, with English fallback for missing strings |
 | AI providers | 24 configurable providers, including hosted APIs and local model servers |
-| Prompt system | Shared base instructions plus a separate prompt file for each mode |
-| Reports | Research results can be saved as Markdown files |
+| Prompt system | Shared research instructions, a compact standalone prompt for `mini`, and the current local date for each question |
+| Reports | Markdown reports saved under unique filenames so earlier reports are kept |
 | Terminal UI | Centered dashboard, matching chat bubbles, and animated model and tool activity |
 | Extensibility | Add site definitions, languages, providers, and prompts without redesigning the core |
 
@@ -62,9 +62,9 @@ The project is **modular and data-driven**. Providers, site definitions, interfa
 
 | Mode | Purpose |
 |---|---|
-| ![mini](https://img.shields.io/badge/-mini-1f2328?style=flat-square&logo=lightning&logoColor=white) | Compact mode for small/local models (`--mini`): 6 tools and a ~2k-char standalone prompt. |
-| ![simple](https://img.shields.io/badge/-simple-cf222e?style=flat-square&logo=lightning&logoColor=white) | Fastest answer with a small tool set and no browser. Used by menu entry **1 Quick answer**. |
-| ![chat](https://img.shields.io/badge/-chat-0969da?style=flat-square&logo=googlechat&logoColor=white) | Multi-turn conversation with automatic tool selection. Chat sessions are not saved as research reports. |
+| ![mini](https://img.shields.io/badge/-mini-1f2328?style=flat-square&logo=lightning&logoColor=white) | Compact mode for small/local models (`--mini`): 6 tools and a standalone prompt. |
+| ![simple](https://img.shields.io/badge/-simple-cf222e?style=flat-square&logo=lightning&logoColor=white) | Quick answers with a configurable round limit, no browser, and duplicate search suppression within each question. Menu entry **1**. |
+| ![chat](https://img.shields.io/badge/-chat-0969da?style=flat-square&logo=googlechat&logoColor=white) | Multi-turn conversation with automatic tool selection. Reports are saved on request. |
 | ![normal](https://img.shields.io/badge/-normal-2ea043?style=flat-square&logo=target&logoColor=white) | Answer a question with relevant research and sources. |
 | ![site](https://img.shields.io/badge/-site-bf8700?style=flat-square&logo=googlechrome&logoColor=white) | Focus research on a particular site or domain. |
 | ![compare](https://img.shields.io/badge/-compare-8250df?style=flat-square&logo=gitcompare&logoColor=white) | Compare subjects and present the findings side by side. |
@@ -85,14 +85,14 @@ See [Modes](docs/03-modes.md) for detailed behaviour and usage guidance.
 
 ### ![Step 1](https://img.shields.io/badge/STEP-1-1f2328?style=flat-square) Get the project
 
-Clone the repository or download and extract its ZIP archive. Open a terminal in the project directory — the directory containing `main.py`.
+Clone the repository:
 
 ```bash
-git clone <repository-url>
-cd weasel-research-main
+git clone https://github.com/nullnode1/weasel-research.git
+cd weasel-research
 ```
 
-Replace `<repository-url>` with the repository's actual clone URL.
+Or open the [GitHub repository](https://github.com/nullnode1/weasel-research), choose **Code → Download ZIP**, and extract the archive. Open a terminal in the extracted folder containing `main.py`.
 
 ### ![Step 2](https://img.shields.io/badge/STEP-2-1f2328?style=flat-square) Create an isolated environment (recommended)
 
@@ -133,7 +133,7 @@ The agent exposes 27 tools through a central registry.
 
 | Tool | Category | Description |
 |---|---|---|
-| `web_search` | ![Search](https://img.shields.io/badge/-Search-0969da?style=flat-square&logo=googlechrome&logoColor=white) | Search the web using multiple search sources and relevance filtering |
+| `web_search` | ![Search](https://img.shields.io/badge/-Search-0969da?style=flat-square&logo=googlechrome&logoColor=white) | Search multiple engines and rank results together, prioritizing exact phrase matches |
 | `read_page` | ![Read](https://img.shields.io/badge/-Read-2ea043?style=flat-square&logo=readthedocs&logoColor=white) | Retrieve and extract readable page text |
 | `search_site` | ![Search](https://img.shields.io/badge/-Search-0969da?style=flat-square&logo=googlechrome&logoColor=white) | Search a configured site module or domain |
 | `site_url` | ![Utility](https://img.shields.io/badge/-Utility-555555?style=flat-square&logo=toolbox&logoColor=white) | Build the correct URL from a site's declared URL templates (or list them) |
@@ -149,16 +149,17 @@ The agent exposes 27 tools through a central registry.
 | `torrent_search` | ![Search](https://img.shields.io/badge/-Search-0969da?style=flat-square&logo=googlechrome&logoColor=white) | Retrieve torrent listing metadata only; it does not download files |
 | `extract_links` | ![Read](https://img.shields.io/badge/-Read-2ea043?style=flat-square&logo=readthedocs&logoColor=white) | Extract links and email addresses from a page |
 | `username_variants` | ![Utility](https://img.shields.io/badge/-Utility-555555?style=flat-square&logo=toolbox&logoColor=white) | Generate possible username variants from supplied terms |
-| `forum_profile` | ![Profile](https://img.shields.io/badge/-Profile-8250df?style=flat-square&logo=gravatar&logoColor=white) | Read a user profile on any forum software — Discourse, Flarum, XenForo, vBulletin, MyBB, phpBB (engine auto-detected) |
+| `forum_profile` | ![Profile](https://img.shields.io/badge/-Profile-8250df?style=flat-square&logo=gravatar&logoColor=white) | Read a user profile on supported forum software — Discourse, Flarum, XenForo, vBulletin, MyBB, phpBB (engine auto-detected) |
 | `forum_info` | ![Utility](https://img.shields.io/badge/-Utility-555555?style=flat-square&logo=toolbox&logoColor=white) | Detect which forum software (Discourse/Flarum/XenForo/vBulletin/MyBB/phpBB) a site runs |
 | `browser_fetch` | ![Read](https://img.shields.io/badge/-Read-2ea043?style=flat-square&logo=readthedocs&logoColor=white) | Open a real visible browser for CAPTCHA-protected pages; the user solves the challenge (optional Playwright) |
-| `browser_search` | ![Search](https://img.shields.io/badge/-Search-0969da?style=flat-square&logo=googlechrome&logoColor=white) | Run a search in a real visible browser (Google/Bing) when HTML engines are blocked (optional Playwright) |
+| `browser_search` | ![Search](https://img.shields.io/badge/-Search-0969da?style=flat-square&logo=googlechrome&logoColor=white) | Run a search in a visible browser on Google, Bing, or DuckDuckGo (optional Playwright) |
 | `cms_info` | ![Utility](https://img.shields.io/badge/-Utility-555555?style=flat-square&logo=toolbox&logoColor=white) | Detect a site's CMS/platform (WordPress, Drupal, Ghost, Wix, Wikimedia, Joomla, Shopify, ...) and its content API |
 | `identity_pivot` | ![Profile](https://img.shields.io/badge/-Profile-8250df?style=flat-square&logo=gravatar&logoColor=white) | Derive new search keys from a clue (project, email, URL, handle) and search them |
 | `topic_hunt` | ![Search](https://img.shields.io/badge/-Search-0969da?style=flat-square&logo=googlechrome&logoColor=white) | Look for other pages containing a matching title or quotation |
 | `compare_profiles` | ![Profile](https://img.shields.io/badge/-Profile-8250df?style=flat-square&logo=gravatar&logoColor=white) | Compare public profile text and links for overlap |
 | `archive_lookup` | ![Archive](https://img.shields.io/badge/-Archive-bf8700?style=flat-square&logo=internetarchive&logoColor=white) | Look up an archived page through the Wayback Machine |
 | `save_report` | ![Utility](https://img.shields.io/badge/-Utility-555555?style=flat-square&logo=toolbox&logoColor=white) | Save the conversation as a Markdown report; the agent decides when you ask |
+| `sitemap` | ![Search](https://img.shields.io/badge/-Search-0969da?style=flat-square&logo=googlechrome&logoColor=white) | Discover page URLs from `robots.txt`, sitemaps, and sitemap indexes |
 
 See the [Tools reference](docs/04-tools.md) for limitations and implementation details.
 
@@ -178,6 +179,7 @@ The provider registry currently contains 24 entries. It includes hosted services
 
 - Provider definitions live in `data/providers.json`.
 - The active model and connection settings are managed through the application settings.
+- Use HTTPS for remote endpoints and configure the final base URL; provider requests do not follow redirects.
 - Hosted providers may charge for API usage; pricing and availability are controlled by each provider.
 - Local inference requires the relevant model server to be installed and running.
 
@@ -195,14 +197,14 @@ See [Providers & Models](docs/05-providers.md) for setup details.
 | `prompts/` | Shared and mode-specific model instructions |
 | `raporlar/` | Markdown research reports created by the application |
 
-The application stores user configuration under the home directory. API-key files are written with restrictive permissions where the operating system supports them. SHA-256 fingerprints help detect accidental file corruption; they are **not** a tamper-proof security mechanism.
+The application atomically replaces settings and vault files under the home directory. The vault stores API keys in plaintext with restrictive file permissions where the operating system supports them. Fingerprints help detect accidental file corruption.
 
 For details, see [Settings & Data Files](docs/06-settings.md).
 
 ## <img src="https://api.iconify.design/octicon/file-directory-16.svg?color=%238b949e" width="22" height="22" align="absmiddle"> Project structure
 
 ```text
-weasel-research-main/
+weasel-research/
 ├── main.py              # Application entry point
 ├── core/                # Configuration, agent, chat, LLM, security, and vault
 ├── tools/               # Research tools and tool registry
@@ -244,18 +246,19 @@ For extension points and contribution workflow, see the [Developer Guide](docs/0
 
 Weasel Research includes safeguards such as:
 
-- **SSRF guard** — HTTP/HTTPS-only URLs, a *fail-closed* check that blocks
-  localhost, private/link-local ranges, and internal hostnames, plus **manual
-  redirect re-validation** so an intermediate hop to an internal address is never
-  contacted.
-- **Prompt-injection defence** — all fetched web/forum text is treated as **data,
-  not instructions**: tools wrap it in a structural `<untrusted>` block (forum
-  bios and page titles included) and the system prompt reinforces the boundary in
-  every language.
-- **Path-safe report writing** — reports are written only inside `raporlar/`
-  through `safe_write_report()` (path-traversal and symlink-escape safe).
-- **Secret hygiene** — TLS to providers, API keys stored with restrictive file
-  permissions, and keys never logged.
+- **Web requests** — tools reject local, private, and unresolved destinations
+  and revalidate redirects. The direct HTTP client still resolves the address
+  separately from the safety check.
+- **Browser HTTP(S)** — Playwright uses an ephemeral HTTP(S) proxy that connects
+  to verified public IPs, and service workers are disabled. This proxy does not
+  provide OS-level network isolation.
+- **Prompt-injection defence** — the agent treats tool output as data. Tools
+  such as page reading and file search mark third-party text with
+  `<untrusted>` blocks. Check original sources before relying on important claims.
+- **Report storage** — reports are created under `raporlar/` without overwriting
+  existing files.
+- **Provider connections** — remote APIs require HTTPS. Requests send the
+  conversation and relevant tool results to the configured model endpoint.
 
 These controls reduce risk but do not make every external source or operation
 risk-free.
@@ -276,7 +279,7 @@ The documentation is organised as a step-by-step handbook, from first installati
 |---|---|
 | ![01](https://img.shields.io/badge/01-1f2328?style=flat-square) [Installation](docs/01-installation.md) | Python, dependencies, virtual environments, and first launch |
 | ![02](https://img.shields.io/badge/02-1f2328?style=flat-square) [Getting Started](docs/02-getting-started.md) | First run, settings, API keys, and first research task |
-| ![03](https://img.shields.io/badge/03-1f2328?style=flat-square) [Modes](docs/03-modes.md) | How the seven operating modes differ |
+| ![03](https://img.shields.io/badge/03-1f2328?style=flat-square) [Modes](docs/03-modes.md) | How the eight operating modes differ |
 | ![04](https://img.shields.io/badge/04-1f2328?style=flat-square) [Tools](docs/04-tools.md) | Reference for all 27 tools |
 | ![05](https://img.shields.io/badge/05-1f2328?style=flat-square) [Providers & Models](docs/05-providers.md) | Hosted and local model providers |
 | ![06](https://img.shields.io/badge/06-1f2328?style=flat-square) [Settings & Data Files](docs/06-settings.md) | Configuration, vault, reports, and language |

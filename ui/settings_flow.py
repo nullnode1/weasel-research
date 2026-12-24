@@ -279,6 +279,10 @@ def settings_menu(config: dict) -> dict:
         handler = _HANDLERS.get(ch)
         if handler is None:
             continue                      # unknown key: redraw
-        handler(config, s, lang)
-        save_config(config)
+        try:
+            handler(config, s, lang)
+            save_config(config)
+        except OSError as error:
+            console.print(Text(str(error), style="yellow"))
+            Prompt.ask(t("common.press_enter", lang), default="")
     return config

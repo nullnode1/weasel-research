@@ -139,7 +139,8 @@ _MODE_TOOLS = {
     "deep": {
         "web_search", "wikipedia", "read_page", "extract_links", "archive_lookup",
         "search_site", "list_sites", "snapshot_page", "topic_hunt", "file_search",
-        "forum_info", "forum_profile", "browser_fetch", "cms_info",
+        "torrent_search", "forum_search", "forum_info", "forum_profile", "compare_profiles",
+        "browser_fetch", "cms_info",
         "identity_pivot", "browser_search", "smart_search", "site_url", "sitemap",
         "save_report",
     },
@@ -160,6 +161,11 @@ def get_schemas_for_mode(mode: str = None) -> list:
         return get_schemas()
     return [m.SCHEMA for name, m in _MODULES.items() if name in allowed]
 
+
+def tool_available(name: str, mode: str) -> bool:
+    """Whether the mode allows this call, including compatible old names."""
+    allowed = _MODE_TOOLS.get(mode)
+    return not allowed or _ALIASES.get(name, name) in allowed
 
 
 def execute(name: str, args: dict) -> str:

@@ -43,13 +43,16 @@ weasel-research/
 │   ├── config.py           ← settings + provider registry + key lookup
 │   ├── prompts.py          ← builds the system prompt per mode
 │   ├── llm.py              ← calls OpenAI-compatible / Anthropic APIs
-│   ├── agent.py            ← the research loop (single question)
-│   ├── chat.py             ← the chat loop (multi-turn, remembers context)
+│   ├── agent.py            ← shared model/tool loop for research and chat
+│   ├── chat.py             ← persistent in-memory chat session
+│   ├── date_load.py        ← current local date, refreshed per question
+│   ├── history.py          ← tool excerpts and the model's history window
 │   ├── security.py         ← SSRF guard, text sanitize, safe report writing
+│   ├── storage.py          ← atomic writes for settings and vault
 │   ├── i18n.py             ← language loading + t() translation
 │   ├── sites.py            ← site modules loading
 │   └── vault.py            ← user.json (keys, last session, stats)
-├── tools/                  ← one file per tool + registry + common
+├── tools/                  ← tool registry, adapters, HTTP and browser tools
 ├── ui/                     ← terminal interface (console, theme, widgets, screens)
 ├── prompts/                ← base.md + one per mode
 ├── data/providers.json     ← provider registry
@@ -89,8 +92,10 @@ weasel-research/
 ### `core/prompts.py` — prompts
 
 - `build_prompt(mode, lang, auto=False)` — base + mode + the mode's research
-  strategies + known site URL layouts + (optional autopilot block) + "answer in
-  <language>". Cached; call `reload()` after editing prompt files.
+  strategies + known site URL layouts + answer-language instruction. On
+  automatic runs, the autopilot block appears after the mode prompt and before
+  the strategies. `mini` has its own standalone prompt. Prompt files are cached;
+  call `reload()` after editing before building a new session.
 - `mode_name(mode, lang)` — localized mode name.
 - `MODES` — the list of modes; `MODE_STRATEGIES` maps a mode to strategy files;
   `AUTO_MODE = "deep"` is used by "Start research".
@@ -105,16 +110,17 @@ differ only in trivia (round ceiling, result cap, whether to print the answer):
   calls `run_tool_loop(...)` with `show_done=True` and the research closing prompt.
   `auto=True` adds the autopilot block (the model chooses the depth itself).
 - `run_tool_loop(...)` — the shared loop:
-  1. **Budget guard at the start of every round** (`if total_tokens >= budget`):
-     stop calling tools and synthesize. The token budget is the real stop.
-  2. Near the budget (>80%) the model is nudged to wrap up; on the last round it is
-     told "this is your FINAL round".
+  It loads the current local date from `core/date_load.py` once per question.
+  1. The budget is checked **before each research round and again before tool
+     dispatch**. Near the budget (>80%) the model is nudged to wrap up.
+  2. The last model round is reserved for a text-only answer.
   3. Call the model. No tool calls → that is the answer (with an empty-answer
      synthesis fallback so a run never returns nothing).
-  4. Tool calls → append the `assistant(tool_calls)` turn, run each tool, append a
-     `tool` result, then trim **in place** (`messages[:] = _trim_history(...)`) so a
-     persistent chat keeps its list.
-  5. Out of rounds/budget → force a final synthesis, no tools.
+  4. Tool calls → append the `assistant(tool_calls)` turn, run tools offered in
+     the current mode, and append a `tool` result for every requested call. Quick
+     Answer skips repeated searches within the question.
+     Trim **in place** (`messages[:] = _trim_history(...)`) to keep the chat's list.
+  5. Out of research rounds/budget → request a final synthesis with tool use disabled.
   `messages` is mutated in place; `start_tokens`/`tokens_out` carry a chat's running
   token total across turns.
 - `_round_limit(settings, mode)` — the effective ceiling. Precedence:
@@ -124,10 +130,14 @@ differ only in trivia (round ceiling, result cap, whether to print the answer):
 - `_safe_args()` — parse tool arguments safely (a bad JSON call shows a warning
   instead of silently using empty arguments).
 - `_trim_history()` — shrink long tool output **without dropping messages**, so
-  the assistant `tool_calls` ↔ `tool` pairing stays valid. Tool results are capped
-  to `keep_chars` (default 300) once the transcript passes `max_chars` (default
-  40K) — browser pages are the biggest token users. `MAX_TOOL_RESULT_CHARS` caps
-  each fresh tool result at 3000 (4000 for local models).
+  the assistant `tool_calls` ↔ `tool` pairing stays valid. Once the transcript
+  passes 40,000 characters, it reserves up to half that target for full results
+  from the current question and condenses older results to 500-character excerpts
+  with their source URLs when available.
+- `model_history()` uses a roughly 40,000-character target to limit old
+  conversation sent to providers. It keeps or omits complete turns so tool calls
+  stay paired with results and may add short earlier excerpts. It preserves the
+  active question, even if that question alone exceeds the target.
 
 ### `core/chat.py` — the chat session
 
@@ -155,8 +165,8 @@ differ only in trivia (round ceiling, result cap, whether to print the answer):
   injection phrases as a second layer). The primary defence is positional (works in
   every language), which is why the project never tries to enumerate languages.
 - `safe_write_report(filename, content)` — writes **only** inside `raporlar/`,
-  sanitizing the name and verifying the parent folder (`resolve()` must equal the
-  reports dir, which also defeats symlink escapes). Path-traversal safe.
+  sanitizes names, rejects a symlinked report directory, and creates files
+  exclusively with numbered suffixes for collisions.
 - `mask_key(key)` — shows only the start/end of a key.
 
 ### `core/i18n.py` — languages
@@ -178,19 +188,21 @@ differ only in trivia (round ceiling, result cap, whether to print the answer):
 - `remember_session()` / `last_session()` — last provider/model/language.
 - `bump_stat()` / `stats()` — counters.
 - `last_error()` — why the last read/write failed (e.g. corrupted JSON).
+- Vault and settings writes use a private temporary file and atomically replace
+  the previous file once the write succeeds.
 
 ### `tools/registry.py` and `tools/common.py`
 
 - `registry.py` imports every tool, maps names → modules, exposes `get_schemas()`
   and `execute(name, args)`. Errors are caught and reported with the exception
   type and the failing source line.
-- `get_schemas_for_mode(mode)` returns only the tools a mode needs (token saving:
-  e.g. `normal` sends 5 tools instead of 19).
+- `get_schemas_for_mode(mode)` returns the tool schemas that mode exposes.
+  `tool_available()` checks the same mode allowlist at dispatch, including legacy aliases.
 - `common.py` provides:
   - `safe_get()` — SSRF-checked HTTP with retries and diagnostics. It follows
     redirects **manually** (`allow_redirects=False`) and validates every hop with
-    `is_safe_url` before requesting it, so an intermediate hop to `127.0.0.1` is
-    never contacted.
+    `is_safe_url` before requesting it. `requests` then resolves the destination
+    again when connecting, as described above.
   - `last_error()` — why the last request failed (process-global; use the per-call
     `diag={}` dict inside thread pools).
   - `fetch_text(url)->(text, err)` / `fetch_json(url)->(data, err)` — collapse the
@@ -223,16 +235,20 @@ challenge is detected (`detect_challenge()`), **waits for the human user** to
 solve it in the window, then returns the rendered text. It never solves or defeats
 a CAPTCHA itself — the human does — so it stays within site terms. Without
 Playwright installed it returns an install hint and never crashes the agent.
+The visible browser uses a temporary local HTTP(S) proxy that connects only to
+verified public IP addresses. It disables service workers for request interception.
+For a deployment that must isolate all browser networking, including traffic
+outside HTTP(S) proxying, enforce egress policy at the operating-system level.
 
 ### `tools/browser/search.py` — search via a real browser
 
-Reuses `browser_fetch._launch_and_read` to run the query on Google/Bing in a real
+Reuses `browser_fetch._launch_and_read` to run the query on Google, Bing, or DuckDuckGo in a real
 visible browser, then parses result links. This is the free fallback when the HTML
 search engines are blocked. Same CAPTCHA-is-solved-by-human rule, same isolation.
 
 ### `tools/search_cascade.py` — the search ladder (`smart_search`)
 
-One tool that tries `web_search` first; if the result is empty/noisy it opens
+One tool that tries `web_search` first; if it finds no result URLs it opens
 `browser_search` (DuckDuckGo) so the human can solve a CAPTCHA, then returns the
 first useful result set plus a "ladder" report of what it tried. This is the
 "think before giving up" behaviour, paired with the `search_ladder` strategy in
@@ -240,15 +256,15 @@ first useful result set plus a "ladder" report of what it tried. This is the
 
 ### `tools/search_engines/` — modular free search backends
 
-One module per engine (`duckduckgo`, `bing`, `brave`, `mojeek`, `wikipedia`). The
-registry's `search()` does sequential fallback, `search_many()` runs all engines
-in parallel and merges. `web_search` uses the registry and drops irrelevant hits,
-so a single noisy/blocked engine cannot dominate. Adding an engine = one module +
-one line in `registry.py`.
+One module per engine (`duckduckgo`, `bing`). The registry's `search()` tries
+DuckDuckGo before Bing, while `search_many()` runs
+available engines in parallel. `web_search` ranks their results together and
+deduplicates by URL before cutting to the requested count. `search_site`
+restricts its fallback results to the requested domain.
 
 ### `tools/article_extract.py` — main-content extractor (token saving)
 
-`read_page` and `browser_fetch` return the **article body, not the whole page**.
+`read_page` and `browser_fetch` return an **excerpt of the extracted main text**.
 This module strips scripts/styles/nav/footer/aside/forms, then drops boilerplate
 blocks (cookie banners, sidebars, "related", ads, modals) and keeps the densest
 real-text container (`<article>`/`<main>`, else the block with the highest
@@ -264,7 +280,8 @@ Every tool that returns **fetched web/forum/page text** must pass it through
 instructions**. It applies everywhere text originates from a third party:
 
 - `read_page`, `browser_fetch`, `browser_search`, `archive_lookup`, `web_search`,
-  `site_search` (direct page), `extract_links`, `torrent_search` wrap their bodies.
+  `site_search` (direct page), `extract_links`, `torrent_search`, and `file_search`
+  wrap fetched text in their output.
 - **Forum profiles** (the highest-risk surface, since a member's bio is
   attacker-controlled) go through `clean_excerpt()` from
   `tools/forum_engines/base.py`: the Discourse and Flarum JSON adapters wrap each
@@ -316,7 +333,7 @@ list + one line in `site_fingerprint.py`.
 - `widgets.py` — `AgentUI`: the animated status card. Chat shows the configured
   model from the first frame and keeps recent tool activity and token usage
   visible when a turn uses tools. Tool previews are presentation only; the
-  model still receives the full sanitized result.
+  model receives the sanitized result up to its per-tool cap.
 - `bubbles.py` — equal-width, centered conversation panels. The user message is
   mint; the assistant reply is lavender and renders Markdown. Short panels
   animate in a terminal; long replies go straight to scrollback.
@@ -333,25 +350,26 @@ list + one line in `site_fingerprint.py`.
 ## The request loop in detail
 
 ```text
-messages      = [system prompt, user question]
+messages      = [system prompt with current local date, user question]
 limit         = _round_limit(settings, mode)    # settings[round_limits] > default
 total_tokens  = start_tokens                    # a chat carries its running total
-for round_no in 1..limit:
-    if total_tokens >= token_budget:            # HARD stop, checked every round
-        break                                   #   -> synthesize, no more tools
-    if round_no == limit:        nudge("FINAL round, no tools, answer now")
-    elif total_tokens > 0.8*budget: nudge("budget almost spent, answer now")
+for round_no in 1..(limit - 1):
+    if total_tokens >= token_budget:
+        break
+    if total_tokens > 0.8*budget: nudge("budget almost spent, answer now")
 
-    text, tool_calls, tokens = call_model(messages)
+    text, tool_calls, tokens = call_model(model_history(messages) + optional nudge)
     total_tokens += tokens
-    if no tool_calls:
-        return text                             # final answer (empty -> synthesize)
+    if no tool_calls and text:
+        return text
+    if no tool_calls or total_tokens >= token_budget:
+        break
     messages.append(assistant text + tool_calls)
     for call in tool_calls:
-        messages.append(tool result = execute(call.name, call.args))
+        messages.append(tool result = execute allowed call or report it unavailable)
     messages[:] = _trim_history(messages)        # in place; keeps tool pairing
 # out of rounds/budget:
-return call_model(messages + "write the final answer")
+return call_model(model_history(messages) + final-answer instruction, allow_tools=False)
 ```
 
 Two properties matter: the model can research as long as it needs up to the

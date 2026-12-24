@@ -134,16 +134,14 @@ def logo_text(reveal_cols: int = None, reveal_rows: int = None) -> Text:
 
     ``reveal_rows`` shows the first N rows (top-down), ``reveal_cols`` the first N
     columns of every shown row (left-right). Combining both gives a diagonal wipe.
-    Every row is placed on ONE shared axis (`_place`) so the block glyphs line up —
-    a previous version relied on Text(justify) and the wide glyph rows drifted.
-    Each glyph cell gets its own gradient colour, so the neon sweeps diagonally
-    instead of colouring a whole row flat.
+    Hidden cells stay blank so every frame has the same dimensions. Each glyph
+    cell gets its own gradient colour.
     """
     rows = _LOGO_H if reveal_rows is None else max(0, min(reveal_rows, _LOGO_H))
+    cols = _LOGO_W if reveal_cols is None else max(0, reveal_cols)
     logo = Text(no_wrap=True)
-    for i in range(rows):
-        full = LOGO_ROWS[i]
-        shown = full if reveal_cols is None else full[:max(0, reveal_cols)]
+    for i, full in enumerate(LOGO_ROWS):
+        shown = full[:cols] if i < rows else ""
         placed = _place(full, shown)
         for j, ch in enumerate(placed):
             if ch == " ":
@@ -163,20 +161,19 @@ def _scan_line(pos: int, width: int = None) -> Text:
 def _reveal_logo(live: Live) -> None:
     """Draw the word-mark within the boot animation's existing live view."""
     frames = 12
-    block_lines = _LOGO_H + 2
+    block_lines = _LOGO_H + 1
     for step in range(1, frames + 1):
         cols = step * _LOGO_W // frames
         rows = step * _LOGO_H // frames + 1
-        live.update(_screen_center(logo_text(cols, rows), block_lines), refresh=True)
+        frame = logo_text(cols, rows).append(" " * _LOGO_W)
+        live.update(_screen_center(frame, block_lines), refresh=True)
         time.sleep(0.016)
 
+    # Keep the same Text layout: centering inside a table re-centers each row.
     logo = logo_text()
     for pos in range(6, _LOGO_W + 6, 6):
-        group = Table.grid(padding=0)
-        group.add_column(justify="center")
-        group.add_row(logo)
-        group.add_row(_scan_line(pos))
-        live.update(_screen_center(group, block_lines), refresh=True)
+        frame = logo.copy().append_text(_scan_line(pos))
+        live.update(_screen_center(frame, block_lines), refresh=True)
         time.sleep(0.02)
 
 

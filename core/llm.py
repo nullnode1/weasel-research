@@ -11,7 +11,10 @@
 #   * they often ignore/limit "tools", so a tool-less retry is offered
 # =============================================================================
 
+import ipaddress
 import json
+from urllib.parse import urlsplit
+
 import requests
 
 
@@ -21,11 +24,23 @@ LOCAL_TIMEOUT = 600        # 10 min: a 32B model on CPU needs patience
 LOCAL_NUM_CTX = 16000      # context window hint for Ollama
 
 
+def _is_loopback(host: str) -> bool:
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
 def is_local(settings: dict) -> bool:
     """True if the active provider is a local server (no key, no cost)."""
     key = (settings.get("provider_key") or "").lower()
-    url = (settings.get("base_url") or "").lower()
-    return key in LOCAL_PROVIDERS or "localhost" in url or "127.0.0.1" in url
+    try:
+        host = urlsplit(settings.get("base_url") or "").hostname or ""
+    except ValueError:
+        host = ""
+    return key in LOCAL_PROVIDERS or _is_loopback(host)
 
 
 def estimate_tokens(text: str) -> int:
@@ -54,20 +69,26 @@ def _tool_schemas(mode: str = None) -> list:
 def _validate_base_url(url: str) -> str:
     """Return a safe base URL, or "" when it is unusable.
 
-    The provider URL comes from the user's own settings file, so this is not a
-    hostile-input boundary — it is a guard against a typo or a pasted value that
-    would make ``requests`` read a local ``file://`` path or send the API key to
-    an unexpected scheme. Only http/https is meaningful for an API endpoint.
+    Only a real loopback endpoint can use HTTP. Provider URLs must identify a
+    server and cannot include credentials, a query, or a fragment.
     """
     url = (url or "").strip().rstrip("/")
-    if not url:
+    try:
+        parsed = urlsplit(url)
+        host = parsed.hostname
+        port = parsed.port
+    except ValueError:
         return ""
-    if not url.lower().startswith(("http://", "https://")):
+    if (not host or any(char.isspace() for char in host) or port == 0
+            or parsed.username is not None or parsed.query or parsed.fragment):
         return ""
-    return url
+    if parsed.scheme == "https" or (parsed.scheme == "http" and _is_loopback(host)):
+        return url
+    return ""
 
 
-def call_openai(settings: dict, messages: list, mode: str = None) -> tuple:
+def call_openai(settings: dict, messages: list, mode: str = None, *,
+                allow_tools: bool = True) -> tuple:
     """Call an OpenAI-compatible model (remote or local).
 
     Local servers differ from hosted APIs: no key is needed, ``usage`` may be
@@ -79,7 +100,7 @@ def call_openai(settings: dict, messages: list, mode: str = None) -> tuple:
     if not base:
         raise RuntimeError(
             f"Invalid provider base_url: {settings.get('base_url')!r}. "
-            "It must start with http:// or https:// (set it in Settings).")
+            "Use HTTPS for remote providers or HTTP for a loopback server (Settings).")
     url = f"{base}/chat/completions"
     body = {
         "model": settings["model"],
@@ -87,7 +108,7 @@ def call_openai(settings: dict, messages: list, mode: str = None) -> tuple:
         "temperature": settings["temperature"],
         "max_tokens": settings["max_tokens"],
         "tools": _tool_schemas(mode),
-        "tool_choice": "auto",
+        "tool_choice": "auto" if allow_tools else "none",
     }
     if local:
         # Ollama honours these in the OpenAI-compatible endpoint; other local
@@ -99,7 +120,7 @@ def call_openai(settings: dict, messages: list, mode: str = None) -> tuple:
 
     timeout = LOCAL_TIMEOUT if local else 120
     try:
-        resp = requests.post(url, headers=headers, json=body, timeout=timeout)
+        resp = requests.post(url, headers=headers, json=body, timeout=timeout, allow_redirects=False)
     except requests.exceptions.ConnectionError:
         if local:
             raise RuntimeError(
@@ -115,7 +136,8 @@ def call_openai(settings: dict, messages: list, mode: str = None) -> tuple:
         if local and "tool" in detail.lower():
             body.pop("tools", None)
             body.pop("tool_choice", None)
-            resp = requests.post(url, headers=headers, json=body, timeout=timeout)
+            resp = requests.post(url, headers=headers, json=body, timeout=timeout, allow_redirects=False)
+            detail = resp.text[:300]
         if resp.status_code != 200:
             raise RuntimeError(f"API error {resp.status_code}: {detail}")
 
@@ -203,13 +225,14 @@ def convert_messages_for_anthropic(messages: list) -> list:
     return out
 
 
-def call_anthropic(settings: dict, messages: list, system_prompt: str, mode: str = None) -> tuple:
+def call_anthropic(settings: dict, messages: list, system_prompt: str, mode: str = None, *,
+                   allow_tools: bool = True) -> tuple:
     """Call Anthropic Claude."""
     base = _validate_base_url(settings.get("base_url", ""))
     if not base:
         raise RuntimeError(
             f"Invalid provider base_url: {settings.get('base_url')!r}. "
-            "It must start with http:// or https:// (set it in Settings).")
+            "Use HTTPS for remote providers or HTTP for a loopback server (Settings).")
     url = f"{base}/messages"
     body = {
         "model": settings["model"],
@@ -219,12 +242,15 @@ def call_anthropic(settings: dict, messages: list, system_prompt: str, mode: str
         "temperature": settings["temperature"],
         "tools": convert_tools_for_anthropic(mode),
     }
+    if not allow_tools:
+        # Preserve the schemas for the tool calls already in the transcript.
+        body["tool_choice"] = {"type": "none"}
     headers = {
         "Content-Type": "application/json",
         "x-api-key": settings["api_key"],
         "anthropic-version": "2023-06-01",
     }
-    resp = requests.post(url, headers=headers, json=body, timeout=120)
+    resp = requests.post(url, headers=headers, json=body, timeout=120, allow_redirects=False)
     if resp.status_code != 200:
         raise RuntimeError(f"API error {resp.status_code}: {resp.text[:300]}")
 
@@ -244,11 +270,12 @@ def call_anthropic(settings: dict, messages: list, system_prompt: str, mode: str
     return text, tool_calls, tokens
 
 
-def call_model(settings: dict, messages: list, system_prompt: str, mode: str = None) -> tuple:
+def call_model(settings: dict, messages: list, system_prompt: str, mode: str = None, *,
+               allow_tools: bool = True) -> tuple:
     """Call the right provider based on settings (mode limits the tool set)."""
     if settings["provider_type"] == "anthropic":
-        return call_anthropic(settings, messages, system_prompt, mode)
-    return call_openai(settings, messages, mode)
+        return call_anthropic(settings, messages, system_prompt, mode, allow_tools=allow_tools)
+    return call_openai(settings, messages, mode, allow_tools=allow_tools)
 
 
 # -----------------------------------------------------------------------------
@@ -265,7 +292,7 @@ def list_local_models(base_url: str, timeout: int = 5) -> list:
     if not base:
         return []
     try:
-        resp = requests.get(f"{base}/models", timeout=timeout)
+        resp = requests.get(f"{base}/models", timeout=timeout, allow_redirects=False)
         if resp.status_code != 200:
             return []
         data = resp.json()

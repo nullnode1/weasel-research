@@ -90,11 +90,10 @@ You should see `Hello, World!`. The next time the agent runs, it can call `hello
 - **Use `safe_get()`** for HTTP (SSRF protection, manual safe redirects, retries).
   Better still, the helpers `fetch_text()` / `fetch_json()` and `arg()` cut the
   boilerplate.
-- **Treat ALL fetched text as untrusted (rule #2).** Any web/forum/page text you
-  return must go through `clean_untrusted()` (structural `<untrusted>` block) or at
-  minimum `sanitize_text()`. Never emit raw page text, page `<title>`, a member's
-  bio, or scraped snippets without that boundary — that is how prompt injection
-  gets in. `web_search`/`read_page`/`browser_fetch` show the pattern.
+- **Treat fetched text as untrusted (rule #2).** Use `clean_untrusted()` for the
+  structural `<untrusted>` boundary around page text, titles, forum bios, and
+  search snippets. `sanitize_text()` only cleans and caps text; it does not mark
+  where external data begins. See `web_search`, `read_page`, and `file_search`.
 - **Validate user URLs** with `is_safe_url()` before fetching (the guard is
   fail-closed; never re-enable `allow_redirects=True`).
 - **Keep it focused.** One tool = one job.
@@ -112,8 +111,8 @@ See [Chapter 7 — Sites](07-sites-languages-prompts.md). In short:
 
 1. Create `sites/mysite.json`.
 2. Fill `name`, `domain`, `search` (`{q}`), `profile` (`{u}`), and `tags`.
-3. Done — `list_sites`, `search_site`, `multi_identity`, `forum_search` pick it up
-   automatically.
+3. `list_sites` and `search_site` pick it up automatically. `forum_search` uses
+   the `forum` tag; `multi_identity` uses the `platform` tag and `profile` field.
 
 ### 2a. Declare URL templates for a site with a tricky URL layout
 
@@ -332,7 +331,7 @@ class MyEngine(SearchEngine):
 
 ```python
 from tools.search_engines.myengine import MyEngine
-ENGINES = [ DuckDuckGo(), Bing(), Brave(), Mojeek(), WikipediaSearch(), MyEngine() ]
+ENGINES = [DuckDuckGo(), Bing(), MyEngine()]
 ```
 
 3. Done. `web_search(engine="myengine")` works, and `auto` includes it.
@@ -401,10 +400,10 @@ A mode = a prompt file + an entry in two lists.
 4. Add a display name for the mode to the language files under the key
    `"mode.mymode"` (e.g. in `languages/en.json`).
 
-The mode is now selectable programmatically (`ChatSession(mode="mymode")`,
-`run_agent(..., mode="mymode")`) and uses your prompt. Note that there is **no
+The mode is now selectable programmatically (`ChatSession(settings, mode="mymode")`,
+`run_agent(settings, mode_key="mymode", question="...")`) and uses your prompt. There is **no
 mode picker in the main menu** — the menu exposes only `simple` (1), `deep` (2)
-and `chat` (3). The other modes are reached from code.
+and `chat` (3); `mini` is also available through `--mini`.
 
 ---
 
@@ -447,7 +446,7 @@ python3 -m unittest discover -s tests -v
 Run one file:
 
 ```bash
-python3 -m unittest tests.test_core -v
+python3 -m unittest discover -s tests -p test_core.py -v
 ```
 
 ### What is already covered
@@ -456,17 +455,21 @@ python3 -m unittest tests.test_core -v
 
 - `is_safe_url` (blocks localhost/private/bad schemes and internal names; allows
   public — DNS is mocked so no real lookup happens).
-- `safe_write_report` (writes inside reports, sanitizes `..`, blocks a symlink
-  escape).
+- Report filename collisions and interrupted atomic settings-file writes.
 - `clean_untrusted` / `sanitize_text` (control-char stripping, `<untrusted>` wrap,
   injection-phrase masking).
 - Forum profile extraction: multilingual labels, no value bleed across labels,
   bio wrapped exactly once, and structured fields wrapped as untrusted.
-- `_trim_history` (keeps tool_call pairing, truncates long tool content).
+- `_trim_history` and `model_history` (keep tool pairs intact, compact evidence,
+  and limit older context in outgoing requests without deleting the transcript).
 - `_safe_args` (dict, valid/invalid/non-dict JSON).
 - `_round_limit` precedence (`round_limits[mode]` > mode default > legacy
   `max_tool_rounds`); a stale `max_tool_rounds: 10` no longer clips deep below 40.
-- Chat session token accumulation and the shared tool loop.
+- Chat session token accumulation, date refresh, and the shared tool loop.
+- Search ranking across engines, destination filtering, and duplicate search
+  suppression in Quick answer.
+- Browser proxy configuration and numeric-address connections with mocked
+  sockets, and non-redirecting provider requests.
 - Centered menu and settings layouts, matching chat bubble widths, the model in
   the first thinking frame, and preservation of settings on a cancelled
   provider selection.

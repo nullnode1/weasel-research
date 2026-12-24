@@ -20,6 +20,9 @@ core/
   prompts.py       system prompt assembly (base + mode + strategies + site layouts)
   sites.py         sites/*.json loader + build_site_url() templates
   security.py      SSRF guard, sanitize_text, clean_untrusted, safe_write_report
+  date_load.py     local date, read once per question
+  history.py       tool excerpts + outgoing conversation window
+  storage.py       atomic settings/vault replacement
   i18n.py          UI strings from languages/*.json
   vault.py         API keys
 tools/             27 tools; each exposes SCHEMA + run(args)
@@ -65,7 +68,9 @@ Do not add a framework, an ORM, a package manager or a config library.
    say so. See `prompts/research_strategies/visible_only.md` — this exists
    because the model once claimed a "cart price" it could not possibly see.
 5. **URLs:** validate with `is_safe_url()` (SSRF guard) before fetching.
-6. **Writes:** only via `safe_write_report()` into `raporlar/`. No path traversal.
+6. **Tool writes:** only via `safe_write_report()` into `raporlar/`. Filename
+   collisions get a numbered suffix. Settings and vault writes use
+   `core.storage.atomic_write_text()`.
 ---
 
 ## 3. Traps discovered the hard way
@@ -86,23 +91,32 @@ Read this list before debugging; each one cost a session once.
 - **Response encoding is fixed manually** (`_fix_encoding`). `requests` falls
   back to Latin-1 when the server omits a charset, turning Turkish
   `Fiyatları` into `FiyatlarÄ±`. Order: header charset → `<meta charset>` → UTF-8.
-- **Free engines block by IP.** DDG → 202 anomaly, Mojeek → 403, Brave → 429.
+- **Free engines block by IP.** DuckDuckGo can return a 202 anomaly; engines
+  can also return 403 or 429.
   `search_engines/registry.py` keeps a per-engine `last_error` and a
   **circuit breaker** (`_COOLDOWN`) so a blocked engine is skipped for 5 min
   instead of retried on every query. Failure reasons are shown to the user.
 - `tools/common.last_error()` is **process-global** — do not use it from the
   parallel engine threads. Use the per-instance `SearchEngine.last_error`.
+- **Rank before slicing search results.** `web_search` ranks combined backend
+  results by exact phrases and term coverage, then deduplicates by URL. Returning
+  the first engine's hits can hide exact matches from later engines.
+- **Provider requests do not follow redirects.** Remote endpoints require HTTPS;
+  HTTP is permitted for loopback servers. Configure the final base URL.
 - **SSRF guard is FAIL-CLOSED and redirects are followed MANUALLY.**
   `core.security.is_safe_url()` blocks a host when DNS cannot resolve it, and
   blocks `.internal/.local/.localhost/.home.arpa` before DNS — the old fail-open
   fallthrough let `metadata.google.internal` through. `tools/common.safe_get()`
   sets `allow_redirects=False` via `_request_following_safe_redirects()` and
-  validates every `Location` with `is_safe_url` BEFORE requesting it, so an
-  intermediate hop to `127.0.0.1` is never contacted (auto-follow was a TOCTOU).
+  validates every `Location` with `is_safe_url` BEFORE requesting it. Direct
+  `requests` connections still have the documented DNS re-resolution limitation.
   Never re-enable `allow_redirects=True`. Tests needing a "public" verdict must
   mock `core.security.socket.getaddrinfo` (real DNS in a test = network bug).
 
 ### Browser (Playwright)
+- Both browser tools share the public-address HTTP(S) proxy in
+  `tools/browser/public_proxy.py`. Keep service workers blocked and connections
+  pinned to the checked address. The proxy is not an OS-level network sandbox.
 - **The multi-step "persistent session" was REMOVED (this session).** There used to
   be six tools (`open_browser_session` / `session_read` / `session_click` /
   `session_back` / `session_tabs` / `close_browser_session`) sharing one window kept
@@ -129,14 +143,14 @@ Read this list before debugging; each one cost a session once.
     anchor's href and navigate instead. The first line of `innerText` is the title.
 
 ### Agent loop (`core/agent.py`)
-- The token counter adds **cumulative input tokens per round**, so it grows
-  fast. The budget guard is checked at the **start** of every round with
-  `>= budget`; an earlier `> budget` check let a run reach 262k on an 80k
-  budget. Near 80% the model is also told to stop browsing.
+- Token usage includes input that is sent again each round. The budget is checked
+  before the model request and again before dispatching tool calls. At the
+  threshold, tool use stops; a final answer request can still add tokens.
 - `_trim_history` must keep the `assistant(tool_calls)` ↔ `tool` pairing valid.
-  **Never delete messages**, only shorten their content.
-- Tool results are capped (`MAX_TOOL_RESULT_CHARS` = 3000, 4000 for local
-  models). Lowering this is the cheapest token saving available.
+  **Never delete messages from the local chat transcript.** `model_history()`
+  builds a separate outgoing window, omitting only complete older turns.
+- Fresh tool results are normally capped at 3,000 characters. One-shot research
+  allows 4,000 for local models. Older tool results can be condensed to 500.
 
 ### Text extraction (`tools/article_extract.py`)
 - **Never put `"comment"`/`"comments"` in `_BOILERPLATE_HINTS`.** It used to be
@@ -189,18 +203,14 @@ Read this list before debugging; each one cost a session once.
   builds the URL. Keep the prompt block small; add a site to the printed list only
   if it is needed on almost every task. Turkish shops rank first because their
   filter paths cannot be guessed at all.
-- `core/prompts.build_prompt()` = base + mode + `MODE_STRATEGIES` + site layouts.
-  The prompt is cached; call `core.prompts.reload()` after editing files.
-- Prompt size matters: the system prompt is built fresh per request and is a FIXED
-  cost before the question. After the "one-source" rewrite: `base.md` holds ALL
-  universal rules exactly once (honesty, untrusted data, tool choice incl. the
-  browser_fetch/HTTP split, efficiency, answer-don't-interrogate); mode files and
-  strategies only add mode-specific mechanics and point back to base. Sizes now
-  ~7.6-10.8k chars by mode (chat/deep/person ~2.5-2.7k tokens; simple/normal/compare
-  ~1.9-2.0k) plus ~tool schemas — about 15% smaller than before. Keep it that way:
-  do NOT re-copy a base rule into a mode file; reference it. `browse_list`,
-  `blocked_fallback`, `search_ladder` are mechanics-only now.
-  See the per-mode sizes with `python3 -c "import core.prompts as p; p.reload(); ..."`.
+- `core.prompts.build_prompt()` = base + mode + optional autopilot +
+  `MODE_STRATEGIES` + site layouts + language instruction. `mini` uses its own
+  standalone prompt. Prompt files are cached; call `core.prompts.reload()` after
+  editing, then rebuild the session. The agent adds the local date per question
+  using `core.date_load.load_date()`.
+- The system prompt and tool schemas are sent with model requests, so keep
+  prompts short. `base.md` holds universal rules; mode files and strategies add
+  mode-specific mechanics. Avoid duplicating the base rules.
 ### UI
 - **Theme lives in `ui/theme.py`.** The base is grayscale, with shared mint and
   lavender accents for page headers, key badges, activity, and chat bubbles.
@@ -282,12 +292,10 @@ question was impossible. `ChatSession(mode=...)` picks the prompt, the tool subs
 and the round limit, and the chat loop never writes files by itself (only the
 `save_report` tool does, when the user asks).
 
-**Round limits are PER-MODE and user-editable; the TOKEN BUDGET is the real stop.**
-`MODE_ROUND_LIMITS` (defaults) = simple 5, chat 15, normal 8, site 15, compare 12,
-**deep 40, person 30**. A real research run legitimately needs 20+ rounds (search,
-read several sites, resolve conflicts). The token budget is checked at the start of
-every round (and an 80% nudge tells the model to wrap up), so a high round cap cannot
-blow the budget — that guard, not the round counter, is what stops a long run.
+**Round limits are per-mode and user-editable.**
+`MODE_ROUND_LIMITS` (defaults) = mini 4, simple 5, chat 15, normal 8, site 15,
+compare 12, deep 40, person 30. One round is one model request, and the final
+round is text-only. The round ceiling and token budget both constrain research.
 
 **`_round_limit` PRECEDENCE — this was a bug, do not reintroduce it.** The old code
 was `min(max_tool_rounds, mode_cap)` with a default `max_tool_rounds` of 10, so a
@@ -308,13 +316,10 @@ site). `ChatSession.ask()` checks the token budget at the start of every round a
 near 80% tells the model to wrap up, exactly like `run_agent`. Raising the round limit
 without that guard would let a chat burn several times the configured budget.
 
-**The round limit is a CEILING, not a target.** The loop returns the instant the model
-answers without tool calls (`if not tool_calls: return reply`), so a greeting ends
-in round 1 and a 4-call task ends in round 4 — even with deep=30. Raising the number
-alone reads as "you may use up to N", so `chat.md` has a `STOP AS SOON AS YOU CAN`
-block, `simple.md` says 1-3 calls is a ceiling rather than a checklist (0 is normal
-for a greeting), and `AUTO_HINT` repeats it. When you change a limit, check that the
-prompt still tells the model the limit is not a goal.
+**The round limit is a CEILING, not a target.** A greeting with a nonempty reply
+ends in round 1, and a single round can request several tools. Quick answer skips
+duplicate searches within the current question. Do not add a separate fixed
+tool-call ceiling; the round limit is configurable.
 
 **Prompts must not tell the model to end a turn with a question.** `base.md` has
 an `ANSWER, DON'T INTERROGATE` block because `search_ladder.md` used to say "still
@@ -324,11 +329,13 @@ what failed, and let the user decide.
 
 ---
 
-## 5. Local models (free, unlimited)
+## 5. Local models
 
 `core/llm.is_local()` detects Ollama/LM Studio/vLLM by provider key or a
-localhost base URL. Local runs get: no key, a 600 s timeout, estimated tokens
-when `usage` is missing, and a tool-less retry if the schema is rejected.
+loopback base URL. Built-in local presets do not require a key. The local
+OpenAI-compatible path uses a 600 s timeout, estimates tokens when `usage` is
+missing, and can retry without tools after a tool-related API error. The
+application's round and token limits still apply.
 `list_local_models()` queries the server's `/v1/models` **live** — the list is
 never hardcoded (`suggest_local_models()` is only a hint when the server is down).
 
@@ -356,19 +363,22 @@ python3 -c "import main"                           # import-time errors
 
 ---
 
-## 7. Current state (last session)
+## 7. Current state and historical notes
 
-- **27 tools, 153 sites, 24 providers, 50 languages, 342 tests green.**
-- **New this session:** `mini` mode (6 tools, 1.3k-char standalone prompt,
+- **27 tools, 153 sites, 24 providers, 50 languages, 8 modes.**
+- Recent changes: cross-engine result ranking, per-question local date,
+  bounded outgoing history, browser HTTP(S) proxy, HTTPS for remote providers,
+  atomic settings and vault writes, and non-overwriting report storage.
+- Earlier changes: `mini` mode (6 tools and a standalone prompt,
   `--mini` / `--lang` / `--version` via `core/cli.py`); `sitemap` tool
   (`tools/sitemap.py`: robots.txt + sitemap.xml/index discovery);
   `core/history.py` (one shared trim for agent + chat);
   `tools/browser/challenge.py` (challenge heuristics split out of fetch.py);
   `read_html_profile()` in `forum_engines/base.py` (shared classic-forum loop).
 
-### Round-limit fix — DONE, verify with a fresh look
+### Round-limit and settings notes
 
-- `core/agent.py::MODE_ROUND_LIMITS` new defaults: **simple 5, chat 15, normal 8,
+- `core/agent.py::MODE_ROUND_LIMITS` includes **mini 4, simple 5, chat 15, normal 8,
   site 15, compare 12, deep 40, person 30**.
 - `core/agent.py::_round_limit` rewritten with the precedence above
   (`round_limits[mode]` > `MODE_ROUND_LIMITS` > `max_tool_rounds`). **Verified live:**
@@ -376,10 +386,8 @@ python3 -c "import main"                           # import-time errors
   process now returns deep=40, chat=15, simple=5, person=30 (the stale 10 is ignored).
 - `core/config.py`: `DEFAULTS["round_limits"] = {}` added; `get_effective_settings`
   passes `"round_limits"` through. `max_tool_rounds` is now a legacy fallback only.
-- `tests/test_core.py::TestRoundLimit` was updated for the earlier (12/30) scheme and
-  may assert OLD numbers — **re-check it against the new defaults (5/15/40) before
-  trusting a green run.** Add a case proving a saved `max_tool_rounds: 10` no longer
-  clips deep below 40.
+- `tests/test_core.py::TestRoundLimit` checks the defaults and verifies that an
+  old `max_tool_rounds: 10` does not clip `deep` below 40.
 - **Settings UI for round limits — DONE.** `ui/settings_flow.py` menu row **"10"**
   shows the effective limits as a compact `round limits` / `tur limitleri` line
   (`5, 15, 40` = simple, chat, deep) and edits `config["round_limits"][mode]` for

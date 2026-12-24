@@ -8,9 +8,9 @@ Frequently asked questions, in plain words.
 ---
 
 **Q: Is Weasel Research free?**
-The **software** is free and open source (GPL-3.0). The **AI provider** may
-charge for usage. You can also use a **local** provider (Ollama / LM Studio)
-which is free and offline.
+The software is free and open source (GPL-3.0). Hosted providers may charge for
+usage. Local inference with Ollama or LM Studio does not incur a hosted API
+charge; web tools still need a connection.
 
 ---
 
@@ -29,20 +29,22 @@ get offline answers, but web tools still need the internet.
 ---
 
 **Q: Is my API key safe?**
-Keys are stored in `~/.deep_research/user.json`, readable only by your user
-(permission `600`). They are sent only to the provider you chose. Never share
-that file.
+The vault at `~/.deep_research/user.json` stores keys in plaintext with
+restrictive permissions where supported. Provider calls use the configured
+endpoint; remote requests require HTTPS and do not follow redirects. Keep the
+vault private.
 
 ---
 
 **Q: Where are my reports saved?**
 In the `raporlar/` folder inside the project, as Markdown files. Open them from
-the menu (main menu → `5`) or with any text editor.
+the menu (main menu → `5`) or with any text editor. If a filename is already in
+use, the app saves the new report with a numbered suffix.
 
 ---
 
-**Q: Why does chat not save reports?**
-Chat is meant for free conversation and is deliberately not saved as reports.
+**Q: Does chat save reports automatically?**
+Chat is kept in memory during the session and is not saved automatically.
 Use **Research** (menu `2`) when you want a saved, sourced answer — or say "save
 this as a report" and the agent saves it via its `save_report` tool.
 
@@ -81,8 +83,10 @@ download anything.
 ---
 
 **Q: What happens when the web page is blocked (Cloudflare/403)?**
-The agent may use `archive_lookup` (Wayback Machine) to read an older copy. If
-that fails, it moves on to other sources and tells you what it could not read.
+The agent may check an archived copy or other public sources. In a
+browser-enabled mode with Playwright installed, it can open a visible browser.
+If a CAPTCHA appears, the user solves it. Quick answer and `--mini` do not
+open a browser.
 
 ---
 
@@ -101,17 +105,24 @@ Set the mode (each mode has a strategy) and edit the matching prompt file in
 **Q: What is the difference between Quick answer, Start research, and Chat?**
 The main menu offers three ways in:
 
-- **`1` Quick answer** — the `simple` mode. Eleven tools, **no browser**, a
-  5-round ceiling. Fastest, and nothing is saved unless you ask.
-- **`2` Start research** — the `deep` mode in autopilot. The full tool set, and
+- **`1` Quick answer** — the `simple` mode. Ten tools, **no browser**, and a
+  default five-round ceiling. Reports are saved on request.
+- **`2` Start research** — the `deep` mode in autopilot. A broader tool set, and
   every answer is saved as a report in `raporlar/`.
 - **`3` Chat** — the `chat` mode. Broad tool set, a 15-round ceiling, keeps
   context across turns, saves only when you ask.
 
-In every case the **token budget** is the real stop, not the round ceiling, and
-you can adjust the round ceilings in **Settings → `10`**.
+The round ceiling and token budget both limit research. The final round is
+reserved for answering. Adjust these ceilings in **Settings → `10`**.
 
-See [Chapter 3 — Modes](03-modes.md) for the full list of seven modes.
+See [Chapter 3 — Modes](03-modes.md) for all eight modes, including `--mini`.
+
+---
+
+**Q: Does the agent know today's date?**
+The app supplies the system's current local date for each question. A date is
+context for checking time-sensitive claims; it does not confirm that a
+scheduled event happened.
 
 ---
 

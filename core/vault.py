@@ -16,8 +16,9 @@
 
 import hashlib
 import json
-import os
 from pathlib import Path
+
+from core.storage import atomic_write_text
 
 VAULT_DIR = Path.home() / ".deep_research"
 VAULT_FILE = VAULT_DIR / "user.json"
@@ -58,18 +59,12 @@ def _load() -> dict:
 
 def _save(data: dict) -> None:
     global _LAST_ERROR
+    _LAST_ERROR = None
     try:
-        VAULT_DIR.mkdir(parents=True, exist_ok=True)
-        fd = os.open(str(VAULT_FILE), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(fd, "w", encoding="utf-8") as fh:
-            fh.write(json.dumps(data, indent=2, ensure_ascii=False))
+        VAULT_DIR.mkdir(parents=True, exist_ok=True, mode=0o700)
+        atomic_write_text(VAULT_FILE, json.dumps(data, indent=2, ensure_ascii=False))
     except Exception as e:
         _LAST_ERROR = f"could not write vault: {type(e).__name__}: {e}"
-        return
-    try:
-        os.chmod(VAULT_FILE, 0o600)
-    except Exception:
-        pass                       # chmod is best-effort; not a fatal error
 
 
 def fingerprint(api_key: str) -> str:
@@ -80,9 +75,13 @@ def fingerprint(api_key: str) -> str:
 def remember_key(field: str, api_key: str) -> None:
     """Persist an API key + its fingerprint."""
     data = _load()
+    if _LAST_ERROR:
+        raise OSError(_LAST_ERROR)
     data["api_keys"][field] = api_key
     data["key_fingerprints"][field] = fingerprint(api_key)
     _save(data)
+    if _LAST_ERROR:
+        raise OSError(_LAST_ERROR)
 
 
 def load_key(field: str) -> str:
@@ -99,6 +98,8 @@ def load_key(field: str) -> str:
 def forget_key(field: str) -> None:
     """Remove a stored key."""
     data = _load()
+    if _LAST_ERROR:
+        return
     data.get("api_keys", {}).pop(field, None)
     data.get("key_fingerprints", {}).pop(field, None)
     _save(data)
@@ -107,6 +108,8 @@ def forget_key(field: str) -> None:
 def remember_session(**kwargs) -> None:
     """Store last-session fields (provider, model, language, ...)."""
     data = _load()
+    if _LAST_ERROR:
+        return
     data["last"].update(kwargs)
     _save(data)
 
@@ -119,6 +122,8 @@ def last_session() -> dict:
 def bump_stat(name: str, amount: int = 1) -> None:
     """Increment a usage counter."""
     data = _load()
+    if _LAST_ERROR:
+        return
     stats = data.setdefault("stats", {})
     stats[name] = int(stats.get(name, 0)) + amount
     _save(data)

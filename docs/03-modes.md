@@ -6,19 +6,20 @@
 A **mode** tells the agent **how** to answer. Different questions need different
 strategies: a quick fact, a deep report, a comparison, a person search, etc.
 
-There are **8 modes**. Two of them are entry points in the main menu; the rest are
-selected internally by the app (or directly with `--mini`).
+There are **8 modes**. Three have main-menu entry points, `mini` is selected
+with `--mini`, and the other four can be selected programmatically.
 
 | Main menu | Mode used | What changes |
 |---|---|---|
-| `1` Quick answer | `simple` | Small tool set, **no browser**, 5 tool-round ceiling |
-| `2` Start research | `deep` + autopilot | Full tool set, the agent picks its own depth (round ceiling 40) |
+| `1` Quick answer | `simple` | Small tool set, **no browser**, default round ceiling 5 |
+| `2` Start research | `deep` + autopilot | Broader tool set, automatic depth, default round ceiling 40 |
 | `3` Chat | `chat` | Broad tool set, multi-turn, 15-round ceiling |
 
-> **Round limits are per-mode ceilings, not targets.** The loop stops the instant
-> the model answers without a tool call, so a greeting ends in round 1. The real
-> stop is the **token budget** (checked every round). You can override the round
-> ceiling for the fast lane, chat and research in **Settings → `10` (round limits)**.
+> **Round limits are per-mode ceilings, not targets.** One round is one model
+> request; a round may contain several tool calls. The final round is reserved
+> for an answer without tools, and a greeting can end in round 1. The token
+> budget can stop research earlier. Set the Quick answer, Chat, and Start
+> research ceilings in **Settings → `10` (round limits)**.
 
 Each mode is powered by a **prompt file** in the `prompts/` folder
 (see [Chapter 7](07-sites-languages-prompts.md)). The prompt is the set of
@@ -37,7 +38,7 @@ instructions the agent follows, and each mode also gets a subset of the tools
 | `normal` | A sourced answer to a question | Everyday questions | 12 | 8 |
 | `site` | Deep search inside one website | "Search only on this site" | 12 | 15 |
 | `compare` | Side-by-side table + verdict | "A vs B" decisions | 12 | 12 |
-| `deep` | Long, multi-step sourced report | Complex topics | 20 | 40 |
+| `deep` | Long, multi-step sourced report | Complex topics | 23 | 40 |
 | `person` | Find a username across sites | People / username research | 22 | 30 |
 
 The tool counts are the number of tool *schemas* each mode exposes to the model
@@ -46,13 +47,23 @@ wrong choices on small/local models.
 
 ---
 
+## `mini` — Compact Chat
+
+Run `python3 main.py --mini` to start a compact conversation directly. It uses
+[`prompts/mini.md`](../prompts/mini.md), six tools, and a default four-round
+ceiling. It is useful with smaller local models and does not open a browser.
+The `mini` round limit can be set under `round_limits` in `config.json`.
+
+---
+
 ## `simple` — Quick Answer (no browser)
 
 - **What:** The fast lane. One or two lookups, then a direct answer.
-- **Behaviour:** Read-only HTTP tools only. **No browser tools exist in this
-  mode**, so a question can never turn into a CAPTCHA wait.
-- **Budget:** 5 tool-round ceiling. Most questions finish in 1-2; a greeting uses
-  none. The token budget is still the hard stop.
+- **Behaviour:** Uses HTTP and other lightweight tools; it never opens a
+  browser. Identical search queries for the same source are skipped within
+  one question.
+- **Budget:** Configurable round ceiling (5 by default, including the final
+  answer round) and the session token budget. A greeting needs no tool calls.
 - **Saved?** No — it is a chat, so the conversation stays and nothing is written
   unless you ask the agent to save a report.
 - **Prompt file:** `prompts/simple.md`
@@ -63,14 +74,15 @@ wrong choices on small/local models.
 
 ## `chat` — General Chat (automatic)
 
-- **What:** A continuous conversation. You can send many messages; the agent
-  **remembers** everything you said and keeps context.
+- **What:** A continuous conversation. The model receives recent turns and,
+  when space allows, excerpts from older turns; the app keeps the local
+  transcript separately.
 - **Behaviour:** It decides on its own whether to answer from memory or to use
   tools. You do not pick tools.
 - **Budget:** a 15-round ceiling, but the **token budget** is the real stop —
   near 80% the agent is told to wrap up. The round limit is a ceiling, not a target.
 - **Saved?** Only when you ask ("bunu kaydet"). The agent calls `save_report`.
-- **How to leave:** type `exit` or press Enter on an empty line.
+- **How to leave:** type `exit` or `/exit`.
 - **Prompt file:** `prompts/chat.md`
 
 ---
@@ -160,7 +172,7 @@ wrong choices on small/local models.
   A high similarity % is a **lead**, not proof of identity.
 - **Prompt file:** `prompts/person.md`
 
-**Example question:** "Find the accounts of the username 'janedoe' on forums and platforms."
+**Example question:** "Compare the public profiles for the example username `testuser`."
 
 ---
 
@@ -170,7 +182,8 @@ wrong choices on small/local models.
 - Your answer-language instruction is appended automatically when your language
   is not English (so answers come back in your language).
 - Each mode's strategy text lives in `prompts/<mode>.md`.
-- If a prompt file is missing, `normal` is used as a fallback.
+- An unknown mode name falls back to the `normal` prompt. A missing prompt file
+  contributes no text.
 
 ---
 
@@ -179,7 +192,7 @@ wrong choices on small/local models.
 | I want to... | Use |
 |--------------|-----|
 | have a conversation | `chat` (menu 3) |
-| get a quick sourced answer | `normal` |
+| get a quick sourced answer | `simple` (menu 1) |
 | search one website deeply | `site` |
 | compare options | `compare` |
 | investigate a complex topic thoroughly | `deep` |

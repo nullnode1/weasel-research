@@ -3,7 +3,7 @@
 # =============================================================================
 
 import base64
-from urllib.parse import urlencode, urlparse, parse_qs
+from urllib.parse import parse_qs, urlencode, urljoin, urlparse
 from bs4 import BeautifulSoup
 from tools.common import safe_get
 from tools.search_engines.base import SearchEngine
@@ -12,9 +12,11 @@ from tools.search_engines.base import SearchEngine
 def _decode_bing_url(href: str) -> str:
     """Decode a Bing redirect URL (bing.com/ck/a?u=a1<b64>) to the real address."""
     try:
-        if "bing.com/ck/a" not in href:
+        url = urlparse(urljoin("https://www.bing.com", href))
+        host = url.hostname or ""
+        if url.path != "/ck/a" or not (host == "bing.com" or host.endswith(".bing.com")):
             return href
-        qs = parse_qs(urlparse(href).query)
+        qs = parse_qs(url.query)
         u = qs.get("u", [""])[0]
         if u.startswith("a1"):
             raw = u[2:] + "=" * (-len(u[2:]) % 4)

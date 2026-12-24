@@ -65,7 +65,9 @@ Contributions are welcome. A simple workflow:
    python3 -m unittest discover -s tests -v
    ```
 5. **Add a test** if you added or changed core logic.
-6. **Commit** with a clear message and open a pull request (or push your branch).
+6. **Commit** with a clear message and open a
+   [pull request on GitHub](https://github.com/nullnode1/weasel-research/pulls)
+   (or push your branch).
 
 ### What makes a good contribution
 
@@ -79,13 +81,13 @@ Contributions are welcome. A simple workflow:
 
 ## Project facts (for the README)
 
-- **Modes:** 7 (simple, chat, normal, site, compare, deep, person)
-- **Tools:** 26
+- **Modes:** 8 (`mini`, `simple`, `chat`, `normal`, `site`, `compare`, `deep`, `person`)
+- **Tools:** 27
 - **Sites:** 153
 - **Languages:** 50
 - **Prompts:** 9 (`base.md` + 8 modes) plus 7 research strategies in `prompts/research_strategies/`
 - **Providers:** 24
-- **Tests:** 290 (network-free)
+- **Tests:** Network-free `unittest` suite; run it to get the current count.
 - **License:** GPL-3.0
 
 ---

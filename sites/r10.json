@@ -4,6 +4,7 @@
   "engine": "site",
   "search": "https://www.r10.net/search?q={q}",
   "tags": [
+    "forum",
     "tr"
   ],
   "url_patterns": {

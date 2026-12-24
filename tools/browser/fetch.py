@@ -20,6 +20,7 @@ from tools.common import html_to_text
 from tools.browser.challenge import (detect_challenge, challenge_pending,
                                      _has_real_content, _CHALLENGE_SIGNS,
                                      _CHALLENGE_PENDING_SIGNS)
+from tools.browser.public_proxy import public_browser_proxy
 
 
 # Firefox prefs that keep the ephemeral profile private (no telemetry, no data dir
@@ -31,6 +32,9 @@ SAFE_FIREFOX_PREFS = {
     "browser.formfill.enable": False,
     "places.history.enabled": False,
     "browser.cache.disk.enable": False,
+    "network.proxy.no_proxies_on": "",
+    "network.proxy.allow_hijacking_localhost": True,  # apply the proxy to loopback too
+    "media.peerconnection.enabled": False,           # no direct WebRTC traffic
 }
 
 # Supported Playwright engines. Chromium also covers most Chromium-based browsers'
@@ -99,16 +103,21 @@ def _launch_and_read(url: str, wait_seconds: int, engine: str = "chromium", ui=N
 
     result = {"ok": False, "html": "", "final_url": url, "note": ""}
 
-    def _launch(pw):
+    def _launch(pw, proxy_url):
+        proxy = {"server": proxy_url}
         # engine: chromium | firefox | webkit (Playwright's own bundled builds).
         if engine == "firefox":
-            return pw.firefox.launch(headless=False, firefox_user_prefs=SAFE_FIREFOX_PREFS)
+            return pw.firefox.launch(headless=False, proxy=proxy, firefox_user_prefs=SAFE_FIREFOX_PREFS)
         if engine == "webkit":
-            return pw.webkit.launch(headless=False)
-        return pw.chromium.launch(headless=False)
+            return pw.webkit.launch(headless=False, proxy=proxy)
+        return pw.chromium.launch(
+            headless=False, proxy=proxy,
+            args=["--proxy-bypass-list=<-loopback>",
+                  "--force-webrtc-ip-handling-policy=disable_non_proxied_udp"],
+        )
 
-    with sync_playwright() as p:
-        browser = _launch(p)
+    with public_browser_proxy() as proxy_url, sync_playwright() as p:
+        browser = _launch(p, proxy_url)
         # UA consistent with the chosen engine (Cloudflare flags mismatches).
         if engine == "firefox":
             ua = ("Mozilla/5.0 (X11; Linux x86_64; rv:122.0) "
@@ -126,6 +135,7 @@ def _launch_and_read(url: str, wait_seconds: int, engine: str = "chromium", ui=N
             viewport={"width": 1280, "height": 900},
             accept_downloads=False,
             ignore_https_errors=False,
+            service_workers="block",
         )
         # Every browser request goes through the same SSRF policy as safe_get.
         # Validating only the initial URL is not enough: an HTTP redirect or page
@@ -245,6 +255,10 @@ def _launch_and_read(url: str, wait_seconds: int, engine: str = "chromium", ui=N
             page.wait_for_timeout(1200)
         except Exception:
             pass
+        if urlparse(page.url).scheme not in ("http", "https") or not _safe_browser_url(page.url):
+            result["note"] = "final page was blocked by the URL policy"
+            browser.close()
+            return result
         result["ok"] = True
         result["html"] = _html()
         result["final_url"] = page.url

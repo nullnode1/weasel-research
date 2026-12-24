@@ -6,7 +6,7 @@
 
 A practical guide to installing, configuring, using, and extending Weasel Research.
 
-[Project overview](../README.md) · [Quick installation](01-installation.md) · [Developer guide](09-developer-guide.md)
+[GitHub repository](https://github.com/nullnode1/weasel-research) · [Project overview](../README.md) · [Quick installation](01-installation.md) · [Developer guide](09-developer-guide.md)
 
 </div>
 
@@ -42,11 +42,11 @@ This handbook is written for both first-time users and developers. It starts wit
 | 01 | [Installation](01-installation.md) | Python, project files, dependencies, virtual environments, and launch |
 | 02 | [Getting Started](02-getting-started.md) | First run, settings, API keys, quick answer, research, reports, and chat |
 | 03 | [Modes](03-modes.md) | The eight modes and their intended use cases |
-| 04 | [Tools](04-tools.md) | All 26 registered research tools, their purpose, arguments, and limitations |
-| 05 | [Providers & Models](05-providers.md) | Provider types, built-in entries, API keys, and local models |
-| 06 | [Settings & Data Files](06-settings.md) | User configuration, vault storage, reports, and language settings |
-| 07 | [Sites, Languages & Prompts](07-sites-languages-prompts.md) | Data-driven project customisation |
-| 08 | [Architecture](08-architecture.md) | Project layout, core modules, and the agent request lifecycle |
+| 04 | [Tools](04-tools.md) | All 27 tools, including search ranking, the visible browser, and sitemap discovery |
+| 05 | [Providers & Models](05-providers.md) | Hosted and local endpoints, API keys, and HTTPS requirements |
+| 06 | [Settings & Data Files](06-settings.md) | Round and token limits, configuration, the vault, and report storage |
+| 07 | [Sites, Languages & Prompts](07-sites-languages-prompts.md) | Site templates, translations, and prompt assembly |
+| 08 | [Architecture](08-architecture.md) | Request lifecycle, conversation history, and network safeguards |
 | 09 | [Developer Guide](09-developer-guide.md) | Adding tools, sites, languages, providers, and modes; testing |
 | 10 | [Troubleshooting](10-troubleshooting.md) | Common setup, provider, network, and data errors |
 | 11 | [FAQ](11-faq.md) | Common usage and capability questions |
@@ -60,6 +60,8 @@ From the project root — the directory containing `main.py` — run:
 python3 -m pip install -r requirements.txt
 python3 main.py
 ```
+
+Use `python3 main.py --mini` for a compact chat with six tools and no browser.
 
 For a clean installation, a Python virtual environment is recommended. The full walkthrough is in [Chapter 1](01-installation.md).
 

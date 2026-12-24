@@ -7,12 +7,14 @@
 # =============================================================================
 
 import json
+
+from core.date_load import load_date
 from core.llm import call_model
 from core.prompts import build_prompt
-from core.security import sanitize_text, sanitize_tool_result
+from core.security import sanitize_tool_result
 from core.i18n import t
-from core.history import trim_history as _trim_history
-from tools.registry import execute
+from core.history import model_history, trim_history as _trim_history
+from tools.registry import execute, tool_available
 
 
 MAX_TOOL_RESULT_CHARS = 3000   # cap each tool result (token saving)
@@ -90,26 +92,38 @@ def _safe_args(raw, ui=None, name: str = "") -> dict:
         return {}
 
 
-def _remove_message(messages: list, target: dict) -> None:
-    """Remove a specific internal nudge message by identity (never by content)."""
-    for i in range(len(messages) - 1, -1, -1):
-        if messages[i] is target:
-            del messages[i]
-            return
+def _search_key(name: str, args: dict):
+    if name not in ("web_search", "search_site"):
+        return None
+    query = " ".join(str(args.get("query") or args.get("sorgu") or "").lower().split())
+    if not query:
+        return None
+    scope = (args.get("engine") or "auto") if name == "web_search" else (
+        args.get("site") or args.get("alan_adi") or ""
+    )
+    return name, str(scope).strip().lower(), query
 
 
-def _run_tool_calls(tool_calls: list, messages: list, ui=None, cap: int = None) -> None:
-    """Execute all tool calls in one assistant turn and append results."""
-    cap = cap or MAX_TOOL_RESULT_CHARS
+def _run_tool_calls(tool_calls: list, messages: list, mode_key: str, *,
+                    ui=None, cap: int, searches: set = None) -> None:
+    """Dispatch allowed calls and keep a response paired with every requested call."""
     for tc in tool_calls:
         fn = tc.get("function", {})
         name = fn.get("name", "")
         args = _safe_args(fn.get("arguments", "{}"), ui=ui, name=name)
-        if ui:
-            ui.tool_call(name, args)
-        result = sanitize_tool_result(execute(name, args), cap)
-        if ui:
-            ui.tool_result(result)
+        search = _search_key(name, args) if searches is not None else None
+        if not tool_available(name, mode_key):
+            result = f"Tool unavailable in this mode: {name}. Use the tools offered in this request."
+        elif search is not None and search in searches:
+            result = "This search already ran for this question. Use its earlier results or change the query or source."
+        else:
+            if search is not None:
+                searches.add(search)
+            if ui:
+                ui.tool_call(name, args)
+            result = sanitize_tool_result(execute(name, args), cap)
+            if ui:
+                ui.tool_result(result)
         messages.append({
             "role": "tool",
             "tool_call_id": tc.get("id", ""),
@@ -171,119 +185,88 @@ def run_tool_loop(settings: dict, messages: list, system_prompt: str, mode_key: 
     lang = settings.get("language", "en")
     total_tokens = int(start_tokens or 0)
     budget = settings["token_budget"]
-    # The per-call cap can be a callable in the future; keep ints simple here.
     cap = int(cap or MAX_TOOL_RESULT_CHARS)
+    searches = set() if mode_key == "simple" else None
+
+    # Refresh the date per question, including chats left open overnight.
+    system_prompt = f"{system_prompt}\n\nCurrent local date: {load_date()}."
+    if messages and messages[0].get("role") == "system":
+        messages[0] = {**messages[0], "content": system_prompt}
 
     def _finish(answer: str) -> str:
         if tokens_out is not None:
             tokens_out["total"] = total_tokens
         return answer
 
-    for round_no in range(1, round_limit + 1):
-        # HARD budget guard, checked BEFORE every round: once the budget is spent
-        # we stop calling tools and synthesize immediately. A 7-round browsing
-        # session must not quietly burn 3x the configured budget.
+    def _answer(text: str) -> str:
+        answer = text if text and text.strip() else no_answer
+        if append_answer:
+            messages.append({"role": "assistant", "content": answer})
+        if ui and show_done:
+            ui.done(answer)
+        return _finish(answer)
+
+    def _warn_budget() -> None:
+        if ui:
+            ui.warn(t("agent.budget_exceeded", lang) +
+                    f" ({total_tokens}/{budget}) — no further tool rounds.")
+
+    if total_tokens >= budget:
+        _warn_budget()
+
+    # Reserve the last model round for a text-only answer.
+    for round_no in range(1, round_limit):
         if total_tokens >= budget:
-            if ui:
-                ui.warn(t("agent.budget_exceeded", lang) +
-                        f" ({total_tokens}/{budget}) — stopping research, writing the answer now.")
             break
 
-        # On the last allowed round, tell the model to stop and synthesize.
-        # Internal nudges are removed again after the call so they never become
-        # part of a persistent chat transcript (or show up as "User: ...").
-        nudge = None
-        if round_no == round_limit:
-            nudge = {"role": "user", "content":
-                     "This is your FINAL round. Do not call any more tools. "
-                     "Write the final answer now using the evidence already gathered."}
-            messages.append(nudge)
-        # Near the budget: warn the model too, so it prefers to answer.
-        elif total_tokens > budget * 0.8:
-            nudge = {"role": "user", "content":
-                     "TOKEN BUDGET ALMOST SPENT. Do not start new browsing; "
-                     "answer with what you already have."}
-            messages.append(nudge)
+        request = model_history(messages)
+        if total_tokens > budget * 0.8:
+            request = [*request, {"role": "user", "content":
+                                  "TOKEN BUDGET ALMOST SPENT. Do not start new browsing; "
+                                  "answer with what you already have."}]
 
         if ui:
             ui.status(f"{t('agent.thinking', lang)}… ({round_no}/{round_limit})")
 
         try:
-            text, tool_calls, tokens = call_model(settings, messages, system_prompt, mode_key)
+            text, tool_calls, tokens = call_model(settings, request, system_prompt, mode_key)
         except Exception as e:
-            if nudge is not None:
-                _remove_message(messages, nudge)
             if ui:
                 ui.error(str(e))
             return _finish(f"ERROR: {e}")
-        if nudge is not None:
-            _remove_message(messages, nudge)
 
         total_tokens += tokens
         if ui:
             ui.update_tokens(total_tokens, budget)
-            if total_tokens >= budget and round_no < round_limit:
-                ui.warn(t("agent.budget_exceeded", lang) +
-                        f" ({total_tokens}/{budget}) — no further tool rounds.")
+        if total_tokens >= budget:
+            _warn_budget()
 
-        # No tool calls => this is the answer, but guard against empty text.
-        if not tool_calls:
-            if (text and text.strip()) or total_tokens > budget:
-                answer = text if (text and text.strip()) else no_answer
-                if append_answer:
-                    messages.append({"role": "assistant", "content": answer})
-                if ui and show_done:
-                    ui.done(answer)
-                return _finish(answer)
-            # Empty answer with no tools: ask the model to synthesize now.
-            nudge = {"role": "user", "content":
-                     "Now write the final answer using what you have. Do not call tools."}
-            messages.append(nudge)
-            try:
-                text, _, tokens = call_model(settings, messages, system_prompt, mode_key)
-                total_tokens += tokens
-            except Exception as e:
-                if ui:
-                    ui.error(f"synthesis failed: {e}")
-                text = text or ""
-            finally:
-                _remove_message(messages, nudge)
-            answer = text if (text and text.strip()) else no_answer
-            if append_answer:
-                messages.append({"role": "assistant", "content": answer})
-            if ui:
-                ui.update_tokens(total_tokens, budget)
-                if show_done:
-                    ui.done(answer)
-            return _finish(answer)
+        if not tool_calls and ((text and text.strip()) or total_tokens >= budget):
+            return _answer(text)
+        if not tool_calls or total_tokens >= budget:
+            break
 
         # Has tool calls: record the assistant turn, run the tools, then trim.
         messages.append({"role": "assistant", "content": text or "", "tool_calls": tool_calls})
-        _run_tool_calls(tool_calls, messages, ui, cap=cap)
+        _run_tool_calls(tool_calls, messages, mode_key, ui=ui, cap=cap, searches=searches)
         # Trim IN PLACE: assigning a new list would leave a persistent caller's
         # reference (ChatSession.self.messages) pointing at the old, untrimmed one.
         messages[:] = _trim_history(messages, ui, lang)
 
-    # Loop exhausted (rounds or budget): force a final synthesis, no tools.
+    # Synthesize once, without tools, after a limit or an empty reply.
     if ui:
         ui.status(t("agent.finalizing", lang) + "…")
-    nudge = {"role": "user", "content": exhausted_prompt or
-             "You have finished. Write the final answer now. Do not call any tools."}
-    messages.append(nudge)
+    instruction = exhausted_prompt or "You have finished. Write the final answer now. Do not call any tools."
+    nudge = {"role": "user", "content": instruction +
+             " State which key claims the sources support and what you could not verify."}
+    request = [*model_history(messages), nudge]
     try:
-        text, _, tokens = call_model(settings, messages, system_prompt, mode_key)
+        text, _, tokens = call_model(settings, request, system_prompt, mode_key, allow_tools=False)
         total_tokens += tokens
-        answer = text if (text and text.strip()) else no_answer
-        if append_answer:
-            messages.append({"role": "assistant", "content": answer})
         if ui:
             ui.update_tokens(total_tokens, budget)
-            if show_done:
-                ui.done(answer)
-        return _finish(answer)
+        return _answer(text)
     except Exception as e:
         if ui:
             ui.error(str(e))
         return _finish(f"ERROR: {e}")
-    finally:
-        _remove_message(messages, nudge)

@@ -25,7 +25,7 @@ All tool names are in English.
 
 | Tool | File | What it does |
 |------|------|--------------|
-| `web_search` | `web_search.py` | Search the web (DuckDuckGo + Bing) with relevance filtering |
+| `web_search` | `web_search.py` | Search multiple engines and rank their hits together |
 | `read_page` | `page_reader.py` | Read a web page's text by URL |
 | `search_site` | `site_search.py` | Search inside one site (module or domain) |
 | `site_url` | `site_url.py` | Build a correct URL from a site's declared `url_patterns` (or list them) |
@@ -40,13 +40,13 @@ All tool names are in English.
 | `torrent_search` | `torrent_search.py` | 1337x metadata (titles/seeds only) |
 | `extract_links` | `extract_links.py` | Pull all links/emails from a page |
 | `username_variants` | `username_variants.py` | Generate handle guesses from a name |
-| `forum_profile` | `discourse_profile.py` | Read a user profile on ANY forum software (Discourse, Flarum, XenForo, vBulletin, MyBB, phpBB) — engine auto-detected |
+| `forum_profile` | `discourse_profile.py` | Read a user profile on supported Discourse, Flarum, XenForo, vBulletin, MyBB, or phpBB sites |
 | `forum_info` | `forum_info.py` | Detect which forum software a site runs |
 | `browser_fetch` | `browser/fetch.py` | Open a real visible browser; human solves CAPTCHA, then page text is returned |
 | `cms_info` | `cms_info.py` | Detect a site's CMS/platform and get its useful content API endpoints |
 | `save_report` | `save_report.py` | Save the conversation as a Markdown report (the agent decides when) |
 | `identity_pivot` | `identity_pivot.py` | When the name fails: derive new search keys from a clue (project/email/url) and search them |
-| `browser_search` | `browser/search.py` | Run the query in a REAL visible browser (Google/Bing) when web_search is weak (Playwright) |
+| `browser_search` | `browser/search.py` | Search Google, Bing, or DuckDuckGo in a visible browser (optional Playwright) |
 | `smart_search` | `search_cascade.py` | Ladder: web_search, then browser_search automatically; reports what it tried |
 | `topic_hunt` | `topic_hunt.py` | Find other sites hosting the same title/quote |
 | `compare_profiles` | `compare_profiles.py` | Score overlap between two profiles |
@@ -57,15 +57,15 @@ All tool names are in English.
 
 ## 1. `web_search` — search the web
 
-- **What:** Searches DuckDuckGo and Bing and returns titles, URLs and snippets.
-- **Why it is smart:** Results are **relevance-filtered**. A hit only counts if
-  its title/snippet/URL actually contains the query's key terms. This removes
-  unrelated noise.
+- **What:** Searches DuckDuckGo and Bing for titles, URLs, and snippets.
+- **Ranking:** In `auto` mode, both engines run in parallel and hits are ranked
+  together before the result limit is applied. Quoted phrase matches and
+  broader term coverage rank higher, with DuckDuckGo first on ties.
+  A `site:` query is filtered by host.
 - **Arguments:**
   - `query` (required): the search text. Use `"quotes"` for exact phrases.
   - `count` (optional): 1–10 results (default 5).
-  - `engine` (optional): `auto` (try several and merge), or a single backend:
-    `ddg`, `bing`, `brave`, `mojeek`, `wikipedia`.
+  - `engine` (optional): `auto` (search both and merge), `ddg`, or `bing`.
 - **Example (in plain words the agent would pass):** `query="site:github.com rust async"`.
 
 ---
@@ -77,8 +77,9 @@ All tool names are in English.
 - **Arguments:**
   - `url` (required): the page address (must be `http`/`https`).
   - `max_chars` (optional): how many characters to return (500–12000, default 6000).
-- **Notes:** If the site blocks the request (403, Cloudflare, etc.), the tool
-  says **why** it failed (timeout, HTTP code, blocked).
+- **Notes:** The agent may apply a smaller per-tool cap to the returned text.
+  A page excerpt is not a full read. If the request fails, the tool reports the
+  reason where available.
 
 ---
 
@@ -87,8 +88,9 @@ All tool names are in English.
 - **What:** Searches inside **one website**. Two ways to identify the site:
   1. By a **site module name** from `sites/` (e.g. "GitHub", "Wikipedia").
   2. By a **domain** (e.g. `example.com`).
-- **Behaviour:** If the site module has a direct search URL (`{q}`), it uses it;
-  otherwise it falls back to a `site:<domain> <query>` web search.
+- **Behaviour:** If the site module has a direct search URL (`{q}`), it tries it
+  first. Otherwise, or if that request fails, it searches across engines and
+  keeps hits from the requested domain or its subdomains.
 - **Arguments:**
   - `site` (required): site name or domain.
   - `query` (required): what to search.
@@ -102,8 +104,10 @@ All tool names are in English.
   `raporlar/` folder. Useful to keep a record of a page before it changes.
 - **Arguments:**
   - `url` (required): the page address.
-  - `filename` (optional): a name; if empty, a name is generated from the domain.
-- **Returns:** the saved file path, the title, and the first ~400 characters.
+  - `filename` (optional): a name; if empty, a name is generated from the title
+    or domain plus a timestamp.
+- **Returns:** the saved file path, the title, and up to 1,500 characters of
+  the extracted text. A name collision creates a new file.
 
 ---
 
@@ -167,14 +171,14 @@ All tool names are in English.
 
 ## 8. `forum_search` — search forums
 
-- **What:** Searches a username or topic across many **forums and community
-  sites** (those tagged `forum` or `tr` in `sites/`, plus a built-in fallback
-  list like Reddit, Stack Overflow, Hacker News).
+- **What:** Searches a username or topic across **forums and community sites**
+  tagged `forum` in `sites/`, plus built-in communities like Reddit, Stack
+  Overflow, and Hacker News.
 - **Arguments:**
   - `query` (required): username or topic.
   - `max_forums` (optional): how many sites to query (1–12, default 6).
-- **Behaviour:** Runs the sites in parallel and keeps only results from the
-  relevant domain.
+- **Behaviour:** Runs the sites in parallel. For each site, it tries search
+  engines in order until one returns results from that domain.
 
 ---
 
@@ -209,7 +213,7 @@ All tool names are in English.
 - **Arguments:**
   - `query` (required): search keyword.
   - `category` (optional): e.g. Movies, TV, Games, Music.
-- **Note:** Metadata only. It is not a downloader.
+- **Availability:** Automatic research (`deep` mode).
 
 ---
 
@@ -274,14 +278,12 @@ All tool names are in English.
   that are behind **Cloudflare / hCaptcha / reCAPTCHA / Turnstile**. If a
   human-verification challenge appears, the tool **waits** while *you* solve it
   in the opened window, then returns the rendered page text.
-- **It does NOT bypass challenges.** It never solves, defeats, or automates a
-  CAPTCHA. The human user proves they are human — this is the only legitimate,
-  ToS-respecting way to read such pages, and it matches the project's rule to
-  respect site terms and rate limits.
+- **Manual verification:** the user solves any challenge in the visible window.
+  The tool does not automate the challenge.
 - **Requires Playwright (optional):**
   ```bash
-  pip install playwright
-  playwright install chromium
+  python3 -m pip install playwright
+  python3 -m playwright install chromium
   ```
   If it is not installed, the tool returns a clear install hint and the agent
   keeps working (use `archive_lookup` or paste the text meanwhile).
@@ -289,28 +291,26 @@ All tool names are in English.
   - `url` (required): the page to open.
   - `wait_seconds` (optional): how long to wait for you to solve a challenge
     (default 120, max 600).
-  - `max_chars` (optional): output cap (default 6000).
+  - `max_chars` (optional): extracted-text cap (default 3000; range 500–12000).
   - `engine` (optional): `chromium` (default), `firefox`, or `webkit`. Also
     configurable in **Settings → Browser engine**, so Firefox/WebKit users get
     their preferred engine.
 - **Display required:** a visible browser needs a desktop session. On a headless
-  server, run the app under `xvfb-run ./main.py`.
+   server, run the app under `xvfb-run python3 main.py`.
 - **When to use:** only when `read_page` returns 403 / a challenge. Prefer normal
   tools first; use `browser_fetch` as the last resort.
 
 ### Security & privacy
 
-- **It does NOT touch your normal browser.** Playwright launches its **own
-  bundled** browser (a separate process), with a **brand-new, isolated,
-  throwaway profile**. It has **no access** to your saved passwords, cookies,
-  sessions, history, bookmarks, or extensions — technically impossible, because it
-  is a different browser with an empty profile.
+- Playwright opens its own browser with a fresh context. The tool does not
+  import cookies, sessions, or profile data from your normal browser.
 - For Firefox, extra private defaults are applied (`SAFE_FIREFOX_PREFS`): no
   password saving, no history, no telemetry, no disk cache.
-- `is_safe_url()` still enforces **SSRF protection** (localhost / private
-  networks are blocked).
-- The tool only reads the **rendered page text**; it never reads browser storage.
-- `browser.close()` is always called when done.
+- Browser HTTP(S) uses a temporary proxy that verifies public IPs before
+  connecting. Service workers are disabled. This does not isolate all browser
+  traffic at the operating-system level.
+- The tool extracts text from the rendered HTML and closes its browser session
+  after the read.
 - **Engine choice:** `chromium`, `firefox`, `webkit`. Most custom browsers (Brave,
   Vivaldi, Opera, Edge) are Chromium-based and render like `chromium`.
 
@@ -360,7 +360,7 @@ All tool names are in English.
 - **Examples:**
   - `identity_pivot(kind="project", value="Gocat")` → searches for its
     contributors/author/github, so you can find the person behind a repo.
-  - `identity_pivot(kind="email", value="me+tag@mail.com")` → uses the `me` handle.
+  - `identity_pivot(kind="email", value="alice+tag@example.com")` → uses the `alice` handle.
   - `identity_pivot(kind="person", value="Full Name", extra="linux forum")`.
 - **Arguments:** `kind`, `value` (required), `extra` (optional), `max_queries`.
 - **Use:** a LEAD generator — confirm promising hits with `compare_profiles` /
@@ -375,9 +375,9 @@ All tool names are in English.
   (Google / Bing / DuckDuckGo) using the same human-in-the-loop bridge as
   `browser_fetch`. If a CAPTCHA appears the **USER** solves it; then the result
   links are parsed and returned. Nothing is bypassed.
-- **Why:** It's the free equivalent of "open Google and search it yourself" — the
-  agent uses the user's real browser session, which is far more reliable than
-  scraping search HTML.
+- **Behaviour:** Opens a fresh Playwright context with the same network controls
+  as `browser_fetch`. Bing and DuckDuckGo redirect links are unwrapped before
+  returning the destination URLs.
 - **Arguments:** `query` (required), `engine` (`google`/`bing`/`duckduckgo`),
   `count`, `wait_seconds`.
 - **Requires Playwright** (optional). Output is **prompt-injection guarded**.
@@ -397,21 +397,19 @@ The free engines are scraped, so they all answer with bot walls if the request
   `Accept` / `Sec-Fetch-*` headers), which is what an ordinary visitor sends.
 - **Per-engine status is reported.** When nothing is found the result now lists
   each backend and *why* it failed, e.g.
-  `Engines: ddg=0(HTTP 202 anomaly …), mojeek=0(HTTP 403), brave=0(HTTP 429 …)`.
+  `Engines: ddg=0(HTTP 202 anomaly …), bing=0(HTTP 429 …)`.
   Each backend keeps its reason in `SearchEngine.last_error` (per instance, so
   parallel runs don't clobber each other).
-- **Reality check:** some engines block a given IP for a while no matter what —
-  DuckDuckGo (`202 anomaly`), Mojeek (`403`), Brave (`429`) are the usual ones.
-  That is normal for free scraping. `auto` mode tries DDG → Bing → Brave → Mojeek
-  → Wikipedia in order and returns the first engine that works, so a single
-  blocked backend no longer silently yields "no results".
+- **Blocking:** An engine can temporarily block or rate-limit an IP. In `auto`
+  mode, recently blocked engines enter a cooldown and the other engine can
+  still return results.
 
 ---
 
 ## 14f-2. `smart_search` — the search ladder (do it automatically)
 
 - **What:** One call that climbs the ladder for you: **(1)** free multi-engine
-  `web_search`; if that is empty/noisy, **(2)** opens a real browser
+  `web_search`; if it returns no result URLs, **(2)** opens a real browser
   (`browser_search`, DuckDuckGo) where the **USER solves any CAPTCHA**; then it
   returns the first useful result set **and a report of what it tried**.
 - **Why:** So the agent doesn't give up after one weak search or make the user
@@ -419,18 +417,18 @@ The free engines are scraped, so they all answer with bot walls if the request
 - **Arguments:** `query` (required), `count`, `try_browser` (default true).
 - **Behaviour on total failure:** returns the ladder it tried and asks the user
   for a direct URL / to solve the CAPTCHA — it never invents results.
-- **Pairs with** the `search_ladder` research strategy (auto-added to every mode's
-  prompt), which tells the model to use this instead of manual trial-and-error.
+- **Use:** Start with it for niche queries likely to need a browser. After a
+  `web_search` for the same query, call `browser_search` directly.
 
 ---
 
 ## 14g. Search backends under the hood
 
 `web_search` is backed by `tools/search_engines/` — one module per free engine:
-**DuckDuckGo, Bing, Brave, Mojeek, Wikipedia**. The registry runs them in
-parallel (`search_many`) for `engine="auto"` and merges the hits, dropping
-irrelevant ones. One engine failing/blocking (e.g. Bing spam, DDG "anomaly")
-cannot hijack the results. Add an engine by dropping a module + one line in
+**DuckDuckGo and Bing**. The registry runs them in
+parallel (`search_many`) for `engine="auto"`. The tool ranks and deduplicates
+hits across engines rather than filling the results from the first engine.
+Add an engine by dropping a module + one line in
 `tools/search_engines/registry.py`.
 
 ---
@@ -471,13 +469,41 @@ cannot hijack the results. Add an engine by dropping a module + one line in
 
 ---
 
+## 18. `site_url` — list or fill URL templates
+
+Pass a site name or domain as `site` to list its declared templates. Supply
+`pattern` and `values` to build a URL; missing placeholders produce an error.
+This tool does not fetch the URL. See [site templates](07-sites-languages-prompts.md#url-templates-url_patterns).
+
+---
+
+## 19. `save_report` — save a Markdown report
+
+Pass `content` and optionally `topic` and `question`. The tool writes to
+`raporlar/` and returns the final file path. The agent uses it when asked to save
+in chat. Start research saves its answer automatically through the shared
+report writer. Existing files are kept when names collide.
+
+---
+
+## 20. `sitemap` — discover a site's declared pages
+
+Pass a site, domain, or sitemap URL as `url`. At a site root, the tool checks
+`robots.txt` for sitemap locations, then common sitemap paths. It follows sitemap
+indexes and returns a list of page URLs. Use `contains` for a case-insensitive
+URL filter, `limit` (default 50, max 200) for returned URLs, and `max_sitemaps`
+(default 5, max 10) for sitemap files to fetch. Page listings are leads; the
+tool does not read the listed pages.
+
+---
+
 ## How tools are registered
 
 - `tools/registry.py` collects every tool in one place: it imports each module
   and maps a name to it (`web_search` → `web_search.py`, `read_page` →
   `page_reader.py`, etc.).
-- The AI model receives each tool's `SCHEMA` (name, description, parameters).
-- When the model asks to call a tool, `registry.execute(name, args)` runs it.
+- The AI model receives the schemas for the active mode. The agent checks the
+  same mode allowlist before dispatching a model-requested call to `registry.execute(name, args)`.
 - A tool is expected to expose two things: a `SCHEMA` dict and a `run(args)`
   function that returns a **string**.
 

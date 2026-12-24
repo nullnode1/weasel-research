@@ -20,13 +20,13 @@ your model and base URL. Switching to a different provider uses its defaults.
 | `1` | provider | Which AI provider to use (see [Chapter 5](05-providers.md)) |
 | `2` | api key | Your secret key for the current provider (hidden input) |
 | `3` | model | The exact model name to use (local servers: a live picker) |
-| `4` | base url | API address override (empty = provider default) |
+| `4` | base url | API address override (empty = provider default; remote endpoints require HTTPS) |
 | `5` | language | Interface + answer language (50 languages) |
 | `6` | temperature | 0.0–1.0. Lower = more focused, higher = more creative |
 | `7` | max tokens | Max length of a single model reply |
 | `8` | token budget | Total token budget per research run or chat session |
 | `9` | browser engine | Which engine the optional browser uses: `chromium` / `firefox` / `webkit` |
-| `10` | round limits | Per-mode tool-round ceilings, shown as `fast, chat, research` (e.g. `5, 15, 40`) |
+| `10` | round limits | Per-mode model-round ceilings, shown as `fast, chat, research` (defaults `5, 15, 40`) |
 | `0` | back | Return to the main menu |
 
 > The Settings screen is **data-driven**: each setting is one aligned row and one
@@ -35,24 +35,23 @@ your model and base URL. Switching to a different provider uses its defaults.
 
 ### What each setting does
 
-- **temperature** (default `0.3`): controls randomness. `0.0` = very
-  deterministic and factual; `1.0` = more varied. For research, keep it low.
+- **temperature** (default `0.3`): controls sampling randomness. Lower settings
+  generally make replies less varied; they do not verify factual accuracy.
 - **max tokens** (default `3000`): the longest single answer the model may
   produce. Larger = longer answers, more cost.
-- **token budget** (default `80000`): across a whole research run (all tool
-  rounds), the app tracks token usage. When the budget is exceeded, it warns and
-  moves toward finishing so cost stays controlled. This is the **real** stop for a
-  long run — see the round limits below.
-- **browser engine** (`chromium` by default): only affects the optional Playwright
-  browser tools (`browser_fetch`, `browser_search`). Most effects work with
-  `chromium`; Firefox/WebKit are offered for users who prefer them.
-- **round limits** (`round limits : 5, 15, 40`): the tool-round **ceiling** for the
-  fast lane (`simple`), chat (`chat`) and research (`deep`). A greeting still ends
-  in round 1 — the number is "how many rounds at most", not a required plan. The
-  values you set here win over the defaults (`simple 5, chat 15, deep 40`,
-  `normal 8, site 15, compare 12, person 30`). Because the token budget stops a run
-  anyway, a high ceiling cannot blow your bill. Editing a value equal to the
-  default stores nothing, so upgrading keeps your custom values intact.
+- **token budget** (default `80000`): cumulative usage across a research run or
+  chat session, including input on each request. After usage reaches the
+  threshold, the app stops dispatching tools and can still request a final
+  answer. That request and the round that crossed the threshold can take actual
+  usage over the configured budget.
+- **browser engine** (`chromium` by default): selects the default engine for
+  `browser_fetch`. `browser_search` separately selects a search site (Google,
+  Bing, or DuckDuckGo) and launches Chromium.
+- **round limits** (`5, 15, 40`): ceilings for the model rounds in Quick answer
+  (`simple`), Chat (`chat`), and Start research (`deep`). A round may request
+  multiple tools; the last round is for the final answer. Enter `0` in the
+  editor to restore a mode's default. Other defaults are `mini 4`, `normal 8`,
+  `site 15`, `compare 12`, and `person 30`.
 
 ---
 
@@ -77,7 +76,8 @@ token_budget, language, browser_engine, and `round_limits` (a per-mode dict such
 created/updated automatically when you change settings in the menu — you normally
 never edit it by hand.
 
-File permission is set to **600** (only your user can read/write it).
+On systems with POSIX permissions, the file is created with mode **600**.
+Updates write a private temporary file before replacing the old one.
 
 ### `~/.deep_research/user.json` (the "vault")
 
@@ -92,11 +92,13 @@ Stores:
   greets you with your setup).
 - **stats** — simple usage counters.
 
-File permission is also **600**.
+The vault also uses atomic replacement and mode **600** on POSIX systems.
+Treat it as sensitive: API keys are stored in plaintext.
 
 > You almost never edit these files by hand. Use the Settings menu instead. If a
-> file gets corrupted, the app falls back to defaults and records the reason
-> (see [Chapter 10](10-troubleshooting.md)).
+> file gets corrupted, reads use fallback values and record the reason.
+> Vault updates leave an unreadable vault alone rather than replacing it with
+> an empty one (see [Chapter 10](10-troubleshooting.md)).
 
 ---
 
@@ -119,10 +121,10 @@ File permission is also **600**.
 
 ### `raporlar/` (reports)
 
-Every research answer is saved here as a Markdown file, for example:
+Start research automatically saves each answer here as a Markdown file, for example:
 
 ```text
-report_normal_20251208_143015_en.md
+report_deep_20261223_143015_en.md
 ```
 
 The name includes the mode, a timestamp, and the language. You can open reports
@@ -131,14 +133,14 @@ rendered as Markdown, so headings and tables display properly.
 
 Note: reports come from **Start research** (menu `2`, which saves automatically)
 and from the agent's `save_report` tool when you ask for one in Quick answer /
-Chat. Reports always go through `safe_write_report()`, so a filename can never
-escape the `raporlar/` folder.
+Chat. `snapshot_page` also writes cleaned page text here. The folder is excluded
+from version control.
 
 ### `raporlar/` is path-traversal safe
 
-Reports can **only** be written directly inside `raporlar/`. The app sanitizes
-the filename and verifies the final path is exactly inside that folder. This
-prevents tricks like `../../etc/passwd`.
+The report writer sanitizes filenames, refuses a symlinked report directory,
+and creates a new file exclusively. If the requested name already exists,
+the writer tries a numbered suffix instead of overwriting it.
 
 ---
 

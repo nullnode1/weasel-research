@@ -1,13 +1,13 @@
 # =============================================================================
 # tools/forum_search.py - Search a username/topic across forums and community sites
-# Pulls forum-type sites from sites/ (tagged "forum") plus any site tagged "tr",
-# and falls back to a built-in list. No hard-coded country split.
+# Pulls sites tagged "forum" from sites/ and supplements them with a built-in list.
 # =============================================================================
 
 from concurrent.futures import ThreadPoolExecutor
-from core.security import sanitize_text
-from tools import web_search
+from urllib.parse import urlsplit
 from core import sites
+from core.security import clean_untrusted, sanitize_tool_result
+from tools.search_engines import registry as search_registry
 
 
 SCHEMA = {
@@ -27,7 +27,7 @@ SCHEMA = {
 }
 
 
-# Built-in fallback (used if sites/ has no tagged entries). Global by default.
+# Built-in communities supplement the catalogue.
 FALLBACK_FORUMS = {
     "Reddit": "reddit.com",
     "Stack Overflow": "stackoverflow.com",
@@ -39,31 +39,30 @@ FALLBACK_FORUMS = {
 
 
 def _forums() -> dict:
-    """Collect forum/community domains from sites/ (tags: forum or tr), then fallback."""
+    """Collect forum/community domains from the catalogue and built-in list."""
     result = {}
-    for s in sites.list_sites():
-        tags = [t.lower() for t in s.get("tags", [])]
-        if "forum" in tags or "tr" in tags:
-            result[s["name"]] = s["domain"]
+    for site in sites.list_sites():
+        if any(tag.lower() == "forum" for tag in site.get("tags", [])):
+            result[site["name"]] = site["domain"]
     for name, domain in FALLBACK_FORUMS.items():
         result.setdefault(name, domain)
     return result
 
 
 def _site_query(domain: str, query: str) -> str:
-    """Run a site: query (fast Bing path) and keep only lines from that domain."""
-    raw = web_search.run({"query": f"site:{domain} {query}", "count": 2, "engine": "bing"})
-    kept, block = [], []
-    for line in raw.splitlines():
-        if line.startswith("- "):
-            if block and any(domain in b.lower() for b in block):
-                kept.extend(block)
-            block = [line]
-        else:
-            block.append(line)
-    if block and any(domain in b.lower() for b in block):
-        kept.extend(block)
-    return "\n".join(kept) if kept else raw
+    """Try search engines in order until one returns a result from the forum."""
+    domain = domain.lower().rstrip(".")
+
+    def on_forum(item: dict) -> bool:
+        try:
+            url = urlsplit(item.get("url", ""))
+            host = (url.hostname or "").rstrip(".")
+        except ValueError:
+            return False
+        return url.scheme in ("http", "https") and (host == domain or host.endswith("." + domain))
+
+    results, _ = search_registry.search(f"site:{domain} {query}", 4, accept=on_forum)
+    return "\n".join(f"- {r['title']}\n  URL: {r['url']}\n  {r['snippet']}" for r in results[:2])
 
 
 def run(args: dict) -> str:
@@ -83,12 +82,11 @@ def run(args: dict) -> str:
     def worker(item):
         name, domain = item
         result = _site_query(domain, query)
-        if "No results" in result or "no result" in result.lower():
-            return f"### {name} ({domain})\n  (no result)"
-        return f"### {name} ({domain})\n{result}"
+        body = clean_untrusted(result, 2500) if result else "  (no result)"
+        return f"### {name} ({domain})\n{body}"
 
     with ThreadPoolExecutor(max_workers=6) as pool:
         blocks = list(pool.map(worker, forum_items))
 
     header = f"Forum search for '{query}' ({len(forum_items)} sites)\n\n"
-    return sanitize_text(header + "\n".join(blocks), 8000)
+    return sanitize_tool_result(header + "\n".join(blocks), 8000)

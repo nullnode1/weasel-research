@@ -45,7 +45,7 @@ Never ask the user which depth or tool to use — choose it yourself and act.
 MODE_STRATEGIES = {
     # "simple" is the fast lane: no browser, no long strategies. One short strategy
     # is enough — the point is to answer quickly, not to run a full investigation.
-    "simple": ["search_ladder", "visible_only"],
+    "simple": ["visible_only"],
     "chat": ["pivot", "search_ladder", "browse_list", "visible_only",
              "blocked_fallback", "evidence"],
     "normal": ["search_ladder", "visible_only", "blocked_fallback"],
@@ -64,8 +64,7 @@ MODE_STRATEGIES = {
 SITE_HELP_HINT = """
 KNOWN SITE URL LAYOUTS (a few high-value sites — do NOT guess others)
 Use these exact templates instead of guessing. Fill {placeholders} and open the URL
-with browser_fetch (or read_page if the site is not protected); do not click filters
-by hand.
+with a page-reading tool available in this mode; do not click filters by hand.
 For ANY other site, call site_url(site) to see its declared layouts, then
 site_url(site, pattern, values) to build the URL. Never invent a URL shape.
 {sites}

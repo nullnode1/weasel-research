@@ -5,6 +5,7 @@
   "search": "https://www.donanimhaber.com/arama?q={q}",
   "profile": "https://www.donanimhaber.com/profil/{u}",
   "tags": [
+    "forum",
     "platform",
     "tr"
   ],

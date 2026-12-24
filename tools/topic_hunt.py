@@ -6,7 +6,6 @@
 # Great for "who else opened a thread about X" and cross-source verification.
 # =============================================================================
 
-from urllib.parse import quote_plus
 from concurrent.futures import ThreadPoolExecutor
 from core.security import sanitize_text
 from tools import web_search
@@ -59,11 +58,6 @@ SITE_SWEEP = [
     # Forum software project sites (their own communities)
     "xenforo.com", "vbulletin.com", "mybb.com", "phpbb.com",
 ]
-
-
-def _one(query: str) -> str:
-    """Run a single web_search and return its raw text."""
-    return web_search.run({"query": query, "count": 6})
 
 
 def _balanced_sweep(limit: int = 12) -> list:

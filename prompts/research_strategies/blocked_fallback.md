@@ -1,7 +1,7 @@
 STRATEGY: BLOCKED (403 / Cloudflare)
-Climb in this order, saying what each step did:
-1) archive_lookup(url) — an archived copy may already be readable.
-2) cms_info(domain) — find the site's content/search API (WordPress /wp-json,
+Try these steps in order when the relevant tool is offered:
+1) Look for an archived copy.
+2) Look up the site's platform to find its content/search API (WordPress /wp-json,
    MediaWiki /w/api.php, Discourse /latest.json ...) and read that.
 3) browser_fetch(url) — a REAL visible browser; the USER solves the challenge. For a
    forum's full thread use its print view (Discourse ?print=true; phpBB/SMF &view=print)

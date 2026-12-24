@@ -2,7 +2,7 @@
 # tools/browser_search.py - Run a real search in the USER'S browser (free)
 # -----------------------------------------------------------------------------
 # When the free HTML search engines return poor results, the agent can run the
-# query in a REAL, VISIBLE browser (Google/Bing) using the same human-in-the-loop
+# query in a REAL, VISIBLE browser using the same human-in-the-loop
 # bridge as browser_fetch. If a CAPTCHA appears, the USER solves it; then the
 # result links are parsed and returned. Nothing is bypassed — a human proves they
 # are human. All parsed text is UNTRUSTED and prompt-injection-guarded.
@@ -10,10 +10,12 @@
 # Requires Playwright (optional). Without it, returns an install hint.
 # =============================================================================
 
-from urllib.parse import quote_plus
+from urllib.parse import quote_plus, urljoin, urlsplit
 from bs4 import BeautifulSoup
 from core.security import is_safe_url, clean_untrusted
 from tools.browser import fetch as browser_fetch
+from tools.search_engines.bing import _decode_bing_url
+from tools.search_engines.duckduckgo import _decode_ddg_url
 
 
 SCHEMA = {
@@ -21,7 +23,7 @@ SCHEMA = {
     "function": {
         "name": "browser_search",
         "description": (
-            "Run a web search in a REAL visible browser (Google/Bing) when the normal "
+            "Run a web search in a REAL visible browser (Google, Bing or DuckDuckGo) when the normal "
             "web_search returns poor results. The USER solves any CAPTCHA in the opened "
             "window; then result links are returned. Requires Playwright."
         ),
@@ -54,14 +56,31 @@ _RESULT_SELECTORS = {
     "google": ["a h3", "div#search a h3", "a[href^='http'] h3"],
 }
 # Hosts that are navigation/ads, not real results.
-_SKIP_HOSTS = ("google.", "bing.com", "microsoft.com", "duckduckgo.", "gstatic.",
-               "googleusercontent.", "yandex.", "w3.org")
+_SKIP_DOMAINS = ("bing.com", "microsoft.com", "duckduckgo.com", "gstatic.com",
+                 "googleusercontent.com", "w3.org")
 
 
-def _is_result_url(href: str) -> bool:
-    if not href.startswith("http"):
-        return False
-    return not any(x in href for x in _SKIP_HOSTS)
+def _result_url(href: str, engine: str) -> str:
+    """Resolve a search result link before filtering out engine navigation."""
+    if not href:
+        return ""
+    try:
+        url = urljoin(_SEARCH_URLS[engine], href)
+        if engine == "bing":
+            url = _decode_bing_url(url)
+        elif engine == "duckduckgo":
+            url = _decode_ddg_url(url)
+        parts = urlsplit(url)
+        host = (parts.hostname or "").rstrip(".")
+    except ValueError:
+        return ""
+    if parts.scheme not in ("http", "https") or not host:
+        return ""
+    if any(host == domain or host.endswith("." + domain) for domain in _SKIP_DOMAINS):
+        return ""
+    if ".google." in f".{host}" or ".yandex." in f".{host}":
+        return ""
+    return url
 
 
 def _parse_results(html: str, engine: str, count: int) -> list:
@@ -75,7 +94,8 @@ def _parse_results(html: str, engine: str, count: int) -> list:
 
     def _add(title: str, url: str):
         title = " ".join((title or "").split())
-        if not title or not _is_result_url(url) or url in seen:
+        url = _result_url(url, engine)
+        if not title or not url or url in seen:
             return
         seen.add(url)
         out.append(f"- {title}\n  URL: {url}")
@@ -94,7 +114,7 @@ def _parse_results(html: str, engine: str, count: int) -> list:
         return out[:count]
 
     # Fallback: any outbound anchor with title-ish text.
-    for a in soup.select("a[href^='http']"):
+    for a in soup.select("a[href^='http'], a[href^='//']"):
         txt = a.get_text(" ", strip=True)
         if len(txt) >= 15:
             _add(txt, a.get("href", ""))

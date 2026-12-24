@@ -4,6 +4,7 @@
   "engine": "site",
   "search": "https://incisozluk.com.tr/?q={q}",
   "tags": [
+    "forum",
     "tr"
   ],
   "url_patterns": {

@@ -3,8 +3,8 @@
 > **Weasel Research documentation** · [Documentation index](README.md)
 
 
-Weasel Research does not contain an AI model itself. It talks to an **AI
-provider** over the internet. A provider gives you access to one or more
+Weasel Research does not bundle an AI model. It talks to an **AI
+provider**, either a hosted API or a local model server. A provider gives you access to one or more
 **models**.
 
 - **Provider** = the company or server you connect to (OpenAI, Anthropic, ...).
@@ -41,7 +41,7 @@ The app handles both automatically.
 | `deepseek` | DeepSeek | `deepseek-chat` | yes |
 | `mistral` | Mistral AI | `mistral-large-latest` | yes |
 | `together` | Together AI | `meta-llama/Llama-3.3-70B-Instruct-Turbo` | yes |
-| `fireworks` | Fireworks AI | `.../llama-v3p3-70b-instruct` | yes |
+| `fireworks` | Fireworks AI | `accounts/fireworks/models/llama-v3p3-70b-instruct` | yes |
 | `openrouter` | OpenRouter | `openai/gpt-4o-mini` | yes |
 | `perplexity` | Perplexity | `sonar` | yes |
 | `cerebras` | Cerebras | `llama-3.3-70b` | yes |
@@ -56,8 +56,8 @@ The app handles both automatically.
 | `lmstudio` | LM Studio (local) | `local-model` | **no** |
 | `custom_local` | Custom Local (vLLM/TGI) | `model-name` | **no** |
 
-> The default is **DeepInfra** with **DeepSeek V4.1 Flash**, chosen because it is
-> smart and inexpensive.
+> The application defaults to **DeepInfra** with **DeepSeek V4.1 Flash**. Model
+> availability and prices depend on the provider.
 
 ---
 
@@ -68,18 +68,16 @@ The app handles both automatically.
    whether you already have a key (`✔` yes, `✘` no, `·` not needed).
 3. Press Enter on an empty line to keep the current one.
 
-When you switch provider, the **model resets** to that provider's default model
-automatically (so you never keep a model name that does not exist on the new
-provider).
+Switching providers resets the model and clears the base URL override so the new
+provider's defaults apply. Reselecting the current provider preserves both settings.
 
 ---
 
-## Local providers (no key, no cost, offline)
+## Local providers
 
-If you run a model on your own computer, you pay nothing and your data never
-leaves your machine. **This is the way to get unlimited research**: the token
-budget only exists to protect a paid API bill, so a local model turns the agent
-into a free, always-on research tool.
+Inference on your own computer does not require a hosted API key or incur
+hosted token charges. Web tools still send requests to external sites and
+search engines. The application's round and token limits also apply to local sessions.
 
 - **Ollama:** install Ollama (<https://ollama.com>), then pull a model:
   ```
@@ -95,15 +93,15 @@ into a free, always-on research tool.
 
 ### How local is handled differently
 
-`core/llm.py` detects a local endpoint (`provider_key` in
-`ollama`/`lmstudio`/`custom_local`, or a `localhost`/`127.0.0.1` base URL) and then:
+`core/llm.py` detects a local endpoint by the configured provider key
+(`ollama`, `lmstudio`, or `custom_local`) or by a loopback hostname or IP address.
 
 | Hosted API | Local server |
 |---|---|
-| Key required | No key sent |
-| `usage.total_tokens` present | Tokens **estimated** from the messages, so the budget guard still works |
+| Most hosted providers require a key | The built-in local options do not require one |
+| Uses provider usage counters when present | OpenAI-compatible requests estimate tokens if usage is missing |
 | 120 s timeout | 600 s timeout (a 32B model needs patience) |
-| Tools always accepted | Retries once without tools if the server rejects the schema |
+| Tools depend on provider and model support | A reported tool-related error triggers one retry without tools on the local OpenAI-compatible path |
 
 ### Picking a local model
 
@@ -130,8 +128,6 @@ list of known-good models:
 | `llama3.1:8b` | 8B | Light fallback |
 | `mistral-nemo` | 12B | Decent tools |
 | `deepseek-r1:32b` | 32B | Reasoning-heavy, slower |
-
-The status bar shows `· free/local` when a local model is active.
 
 ---
 
@@ -173,7 +169,9 @@ has one in `data/providers.json`. You can override it in
 - a custom OpenAI-compatible server,
 - Azure (where the URL includes your resource/deployment name).
 
-Leave it empty to use the provider's default.
+Leave it empty to use the provider's default. Remote endpoints must use HTTPS;
+HTTP is permitted only for loopback servers. The app does not follow API
+redirects, so configure the final base URL.
 
 ---
 
@@ -188,8 +186,9 @@ In `core/llm.py`:
   `x-api-key` header.
 - Both return `(text, tool_calls, tokens)`.
 
-If the provider returns an error status, the app raises a clear error message
-including the HTTP code and a short body, so you can see what went wrong.
+The configured endpoint receives the system prompt, the request's conversation
+context, and relevant tool results. The final synthesis request disables tool
+use. An HTTP error is reported with its status code and a short response body.
 
 ---
 

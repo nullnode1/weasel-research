@@ -5,10 +5,10 @@
 # LADDER of free search strategies and returns the first that produces useful
 # results, reporting what it tried:
 #
-#   1) web_search  (parallel free engines: DDG/Bing/Brave/Mojeek/Wikipedia)
+#   1) web_search  (DuckDuckGo and Bing in parallel)
 #   2) if empty/noisy -> browser_search (real browser; the USER solves any CAPTCHA)
 #
-# Use it when a query is niche/technical and plain web_search looks weak. It NEVER
+# Use it as the first search for a niche query likely to need a browser. It NEVER
 # fabricates: if every step fails it says so and tells the user how to help.
 # All produced text is prompt-injection-guarded by the underlying tools.
 # =============================================================================
@@ -24,8 +24,8 @@ SCHEMA = {
             "Best-effort web search that tries multiple strategies automatically: "
             "first the free multi-engine web_search; if that returns nothing useful, "
             "it opens a REAL browser (browser_search) where the USER can solve any "
-            "CAPTCHA. Returns the first useful result set and what was tried. Use for "
-            "niche/technical queries where web_search alone may be weak."
+            "CAPTCHA. Use as the first search for niche queries. If you already ran "
+            "web_search for the same query, call browser_search directly instead."
         ),
         "parameters": {
             "type": "object",
@@ -39,15 +39,6 @@ SCHEMA = {
         },
     },
 }
-
-
-def _weak(text: str) -> bool:
-    """Heuristic: does a web_search result look empty/useless?"""
-    if not text:
-        return True
-    low = text.lower()
-    return ("no relevant results" in low or low.startswith("no results")
-            or "returned nothing" in low)
 
 
 def run(args: dict) -> str:
@@ -71,7 +62,7 @@ def run(args: dict) -> str:
     except Exception as e:
         web = f"(web_search error: {type(e).__name__})"
     steps.append(f"[1] web_search (multi-engine): {_first_line(web)}")
-    if not _weak(web):
+    if _has_result_url(web):
         return (f"Smart search results for '{query}' (via web_search):\n{web}\n\n"
                 f"Ladder:\n" + "\n".join(steps))
 
@@ -95,7 +86,7 @@ def run(args: dict) -> str:
     except Exception as e:
         res = f"(browser_search error: {type(e).__name__})"
     steps.append(f"[2] browser_search ({engine}): {_first_line(res)}")
-    if _browser_useful(res):
+    if _has_result_url(res):
         return (f"Smart search results for '{query}' (via browser_search/{engine}):\n"
                 f"{res}\n\nLadder:\n" + "\n".join(steps))
 
@@ -114,11 +105,7 @@ def _first_line(text: str) -> str:
     return (line[0][:90] if line else "(empty)")
 
 
-def _browser_useful(text: str) -> bool:
-    """A browser_search result is useful if it contains at least one URL line."""
-    if not text:
-        return False
-    low = text.lower()
-    if "could not parse" in low or "needs playwright" in low or "could not run" in low:
-        return False
-    return "URL:" in text and text.count("URL:") >= 1
+def _has_result_url(text: str) -> bool:
+    """Both search tools use a dedicated URL line for each result."""
+    return any(line.lstrip().startswith(("URL: https://", "URL: http://"))
+               for line in (text or "").splitlines())

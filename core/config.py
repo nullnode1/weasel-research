@@ -6,8 +6,9 @@
 # =============================================================================
 
 import json
-import os
 from pathlib import Path
+
+from core.storage import atomic_write_text
 
 
 # Project root and data folder
@@ -158,15 +159,9 @@ def merge_last_session(config: dict, explicit_keys, last: dict) -> dict:
 
 
 def save_config(config: dict) -> None:
-    """Write config with 600 permission from the first byte."""
-    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-    fd = os.open(str(CONFIG_FILE), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8") as fh:
-        fh.write(json.dumps(config, indent=2, ensure_ascii=False))
-    try:
-        os.chmod(CONFIG_FILE, 0o600)
-    except Exception:
-        pass
+    """Replace the config atomically with a private file."""
+    CONFIG_DIR.mkdir(parents=True, exist_ok=True, mode=0o700)
+    atomic_write_text(CONFIG_FILE, json.dumps(config, indent=2, ensure_ascii=False))
 
 
 def set_key(config: dict, provider_key: str, api_key: str) -> dict:

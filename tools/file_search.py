@@ -4,7 +4,7 @@
 
 import json
 from urllib.parse import quote_plus
-from core.security import sanitize_text
+from core.security import clean_untrusted, sanitize_tool_result
 from tools.common import safe_get
 from tools import web_search
 from tools.common import arg
@@ -40,7 +40,7 @@ def _github_code(query: str) -> str:
     out = ["GitHub repositories:"]
     for item in data.get("items", [])[:5]:
         out.append(f"- {item.get('full_name')}  ({item.get('html_url')})  stars {item.get('stargazers_count',0)}")
-    return "\n".join(out)
+    return clean_untrusted("\n".join(out))
 
 
 def _archive(query: str) -> str:
@@ -56,7 +56,7 @@ def _archive(query: str) -> str:
     out = ["Internet Archive:"]
     for d in docs[:5]:
         out.append(f"- {d.get('title','(no title)')} [{d.get('mediatype','')}]  https://archive.org/details/{d.get('identifier','')}")
-    return "\n".join(out)
+    return clean_untrusted("\n".join(out))
 
 
 def _web(query: str, ext: str) -> str:
@@ -90,7 +90,9 @@ def _web(query: str, ext: str) -> str:
 
     hits = [b for b in blocks if f".{ext}".lower() in "\n".join(b).lower()]
     if hits:
-        return f"Web (.{ext} matches):\n" + "\n".join("\n".join(b) for b in hits)
+        matched = "\n".join(line for block in hits for line in block
+                            if line not in ("<untrusted>", "</untrusted>"))
+        return f"Web (.{ext} matches):\n" + clean_untrusted(matched)
     # Be explicit: the engine may have ignored filetype:, so the caller knows the
     # extension filter did not apply rather than assuming there were no results.
     return f"Web (no exact .{ext} match; showing unfiltered results):\n{raw}"
@@ -111,4 +113,4 @@ def run(args: dict) -> str:
         blocks.append(_archive(query))
     if source in ("web", "all"):
         blocks.append(_web(query, ext))
-    return sanitize_text("\n\n".join(blocks), 7000)
+    return sanitize_tool_result("\n\n".join(blocks), 7000)
