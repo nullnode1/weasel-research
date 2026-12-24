@@ -1,4 +1,5 @@
 <div align="center">
+  
 # Weasel Research
 
 **A modular, multi-provider research agent for the terminal.**
