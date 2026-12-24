@@ -1,7 +1,4 @@
 <div align="center">
-
-<img src="Logo.png" alt="Weasel Research" width="180">
-
 # Weasel Research
 
 **A modular, multi-provider research agent for the terminal.**
